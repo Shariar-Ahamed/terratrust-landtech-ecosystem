@@ -97,12 +97,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const switchRole = async (targetRole: UserRole) => {
     setIsLoading(true);
+    // 1. Immediately switch role state & storage so UI and headers update synchronously
+    setCurrentRole(targetRole);
+    localStorage.setItem('terratrust_role', targetRole);
+    localStorage.removeItem('terratrust_token');
+    setToken(null);
+
     try {
-      // Attempt backend demo switch
+      // 2. Fetch authenticated JWT token for the target role persona
       const res = await fetch(`${API_BASE}/auth/demo-switch/${targetRole}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(2000)
+        signal: AbortSignal.timeout(3000)
       });
       if (res.ok) {
         const data = await res.json();
@@ -110,10 +116,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('terratrust_token', data.access_token);
       }
     } catch {
-      // Offline fallback: purely client-side role switch
+      // Offline fallback: role is already active locally
     } finally {
-      setCurrentRole(targetRole);
-      localStorage.setItem('terratrust_role', targetRole);
       setIsLoading(false);
     }
   };

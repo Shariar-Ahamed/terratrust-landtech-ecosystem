@@ -143,3 +143,43 @@ export interface SystemHealth {
     status: string;
   };
 }
+
+export interface AddressInfo {
+  division: string;
+  district: string;
+  upazila: string;
+  post_code: string;
+  address_line: string;
+}
+
+export interface UserProfile {
+  user_id: string;
+  username: string;
+  role: UserRole | string;
+  organization: string;
+  name: string;
+  name_en?: string;
+  phone: string;
+  email: string;
+  father_name?: string;
+  father_name_en?: string;
+  mother_name?: string;
+  mother_name_en?: string;
+  marital_status?: string;
+  dob?: string;
+  birth_place?: string;
+  religion?: string;
+  gender?: string;
+  nid: string;
+  birth_reg_no?: string;
+  blood_group?: string;
+  occupation?: string;
+  nationality?: string;
+  disability?: string;
+  is_expat?: string;
+  present_address?: AddressInfo;
+  permanent_address?: AddressInfo;
+  is_verified?: boolean;
+  profile_completeness?: number;
+}
+

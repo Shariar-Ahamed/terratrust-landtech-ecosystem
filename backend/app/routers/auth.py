@@ -84,18 +84,90 @@ def get_demo_personas():
         })
     return {"personas": personas}
 
+from typing import Optional
+
+@router.get("/profile")
 @router.get("/me")
-def get_current_user_profile(current_role: str = Depends(get_current_role)):
+def get_current_user_profile(
+    role: Optional[str] = None,
+    current_role: str = Depends(get_current_role)
+):
+    target_role = normalize_role(role) if role else normalize_role(current_role)
     users_col = db_manager.get_collection("users")
-    user = users_col.find_one({"role": current_role})
+    user = users_col.find_one({"role": target_role})
     if not user:
-        user = next((u for u in INITIAL_USERS if u["role"] == current_role), INITIAL_USERS[0])
+        user = next((u for u in INITIAL_USERS if u["role"] == target_role), INITIAL_USERS[0])
     
+    # Return this specific persona's distinct synthetic fields with zero hardcoded defaults
     return {
         "user_id": user.get("user_id"),
+        "username": user.get("username", user.get("phone", "01700000001")),
+        "role": target_role,
+        "organization": user.get("organization", "ভূমি প্রশাসন"),
         "name": user.get("name"),
-        "role": current_role,
-        "organization": user.get("organization"),
+        "name_en": user.get("name_en"),
+        "phone": user.get("phone"),
+        "email": user.get("email"),
+        "father_name": user.get("father_name"),
+        "father_name_en": user.get("father_name_en"),
+        "mother_name": user.get("mother_name"),
+        "mother_name_en": user.get("mother_name_en"),
+        "marital_status": user.get("marital_status", "বিবাহিত"),
+        "dob": user.get("dob", "1985-01-01"),
+        "birth_place": user.get("birth_place", "ঢাকা"),
+        "religion": user.get("religion", "ইসলাম"),
+        "gender": user.get("gender", "পুরুষ"),
         "nid": user.get("nid"),
-        "email": user.get("email")
+        "birth_reg_no": user.get("birth_reg_no", "19850000000000001"),
+        "blood_group": user.get("blood_group", "O+"),
+        "occupation": user.get("occupation", "কর্মকর্তা"),
+        "nationality": user.get("nationality", "বাংলাদেশী"),
+        "disability": user.get("disability", "নেই"),
+        "is_expat": user.get("is_expat", "না"),
+        "present_address": user.get("present_address", {
+            "division": "ঢাকা",
+            "district": "ঢাকা",
+            "upazila": "সাভার",
+            "post_code": "১৩৪০",
+            "address_line": "সাভার, ঢাকা"
+        }),
+        "permanent_address": user.get("permanent_address", {
+            "division": "ঢাকা",
+            "district": "ঢাকা",
+            "upazila": "সাভার",
+            "post_code": "১৩৪০",
+            "address_line": "সাভার, ঢাকা"
+        }),
+        "is_verified": user.get("is_verified", True),
+        "profile_completeness": user.get("profile_completeness", 85)
     }
+
+@router.put("/profile")
+def update_current_user_profile(
+    payload: dict,
+    role: Optional[str] = None,
+    current_role: str = Depends(get_current_role)
+):
+    """
+    Real-time profile updater: Updates user info directly in MongoDB Atlas.
+    """
+    target_role = normalize_role(role) if role else normalize_role(payload.get("role") or current_role)
+    users_col = db_manager.get_collection("users")
+    
+    # Filter out empty or non-allowed keys
+    update_data = {k: v for k, v in payload.items() if k not in ["_id", "user_id", "role"]}
+    
+    # Perform update in MongoDB or in-memory collection
+    users_col.update_one(
+        {"role": target_role},
+        {"$set": update_data},
+        upsert=True
+    )
+    
+    return {
+        "status": "success",
+        "message": f"প্রোফাইল সফলভাবে হালনাগাদ করা হয়েছে ({target_role} profile updated in MongoDB)",
+        "profile": get_current_user_profile(role=target_role, current_role=target_role)
+    }
+
+

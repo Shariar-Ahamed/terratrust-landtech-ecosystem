@@ -10,6 +10,7 @@ import { DigitizationPage } from './features/digitization/DigitizationPage';
 import { VerificationPage } from './features/verification/VerificationPage';
 import { MutationPage } from './features/mutation/MutationPage';
 import { AuditLedgerPage } from './features/ledger/AuditLedgerPage';
+import { ProfilePage } from './features/profile/ProfilePage';
 import { DocsPage } from './features/docs/DocsPage';
 
 const AppContent: React.FC = () => {
@@ -56,6 +57,7 @@ const AppContent: React.FC = () => {
               <Route path="/verify" element={<VerificationPage />} />
               <Route path="/mutation" element={<MutationPage />} />
               <Route path="/ledger" element={<AuditLedgerPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/docs" element={<DocsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

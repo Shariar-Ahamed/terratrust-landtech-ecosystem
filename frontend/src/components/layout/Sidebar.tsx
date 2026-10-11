@@ -11,7 +11,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Landmark,
-  Layers
+  Layers,
+  User
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -58,6 +59,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
       desc: language === 'bn' ? 'ক্রিপ্টোগ্রাফিক টাইমস্ট্যাম্প' : 'Immutable audit trail',
       icon: History,
       badge: 'LOGS'
+    },
+    {
+      to: '/profile',
+      label: language === 'bn' ? 'ব্যবহারকারী প্রোফাইল' : 'User Profile',
+      desc: language === 'bn' ? 'রিয়েল-টাইম তথ্য ও NID ভেরিফিকেশন' : 'Real-time profile & NID',
+      icon: User,
+      badge: 'LIVE'
     },
     {
       to: '/docs',

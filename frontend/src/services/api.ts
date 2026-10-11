@@ -1,7 +1,11 @@
-import type { LandRecord, MutationApplication, SystemHealth, AuditLogEntry, RegisteredDeed } from '../types';
+import type { LandRecord, MutationApplication, SystemHealth, AuditLogEntry, RegisteredDeed, UserProfile } from '../types';
 import { initialLandRecords, initialMutations, initialAuditLogs, initialDeeds, defaultSystemHealth } from '../data/mockData';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://terratrust-backend-xg63.onrender.com/api/v1';
+const API_BASE = import.meta.env.VITE_API_URL || (
+  typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://127.0.0.1:8000/api/v1'
+    : 'https://terratrust-backend-xg63.onrender.com/api/v1'
+);
 
 function getHeaders(customHeaders: Record<string, string> = {}): HeadersInit {
   const role = localStorage.getItem('terratrust_role') || 'CITIZEN';
@@ -15,6 +19,233 @@ function getHeaders(customHeaders: Record<string, string> = {}): HeadersInit {
     headers['Authorization'] = `Bearer ${token}`;
   }
   return headers;
+}
+
+export function getSyntheticProfileForRole(role: string): UserProfile {
+  const norm = (role || 'CITIZEN').toUpperCase();
+  if (norm === 'LAND_OFFICER' || norm === 'TAHSILDAR') {
+    return {
+      user_id: 'USR-OFFICER-002',
+      username: '01819234567',
+      role: 'LAND_OFFICER',
+      organization: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার)',
+      name: 'মোঃ কামরুল হাসান',
+      name_en: 'Md. Kamrul Hasan',
+      phone: '01819-234567',
+      email: 'officer@terratrust.gov.bd',
+      father_name: 'মোঃ মাহবুবুল আলম',
+      father_name_en: 'Md. Mahbubul Alam',
+      mother_name: 'জাহানারা বেগম',
+      mother_name_en: 'Jahanara Begum',
+      marital_status: 'বিবাহিত',
+      dob: '1978-08-20',
+      birth_place: 'কুমিল্লা',
+      religion: 'ইসলাম',
+      gender: 'পুরুষ',
+      nid: 'SYNTH-NID-1978051214',
+      birth_reg_no: '19781990004455667',
+      blood_group: 'A+',
+      occupation: 'রাজস্ব কর্মকর্তা (ভূমি প্রশাসন)',
+      nationality: 'বাংলাদেশী',
+      disability: 'নেই',
+      is_expat: 'না',
+      present_address: {
+        division: 'ঢাকা',
+        district: 'ঢাকা',
+        upazila: 'সাভার',
+        post_code: '১৩৪০',
+        address_line: 'বিরুলিয়া ইউনিয়ন ভূমি অফিস কোয়ার্টার, সাভার, ঢাকা'
+      },
+      permanent_address: {
+        division: 'চট্টগ্রাম',
+        district: 'কুমিল্লা',
+        upazila: 'চৌদ্দগ্রাম',
+        post_code: '৩৫০০',
+        address_line: 'গ্রাম: নোয়াপাড়া, ডাকঘর: গুণবতী, চৌদ্দগ্রাম, কুমিল্লা'
+      },
+      is_verified: true,
+      profile_completeness: 95
+    };
+  }
+
+  if (norm === 'APPROVING_OFFICER' || norm === 'AC_LAND') {
+    return {
+      user_id: 'USR-ACLAND-003',
+      username: '01700000003',
+      role: 'APPROVING_OFFICER',
+      organization: 'সহকারী কমিশনার (ভূমি) / এসি ল্যান্ড',
+      name: 'সালমা বেগম',
+      name_en: 'Salma Begum (BCS Admin)',
+      phone: '01700-000003',
+      email: 'acland@terratrust.gov.bd',
+      father_name: 'ড. মোজাম্মেল হক',
+      father_name_en: 'Dr. Mozammel Haque',
+      mother_name: 'সুফিয়া খাতুন',
+      mother_name_en: 'Sufia Khatun',
+      marital_status: 'বিবাহিত',
+      dob: '1982-11-05',
+      birth_place: 'ময়মনসিংহ',
+      religion: 'ইসলাম',
+      gender: 'নারী',
+      nid: 'SYNTH-NID-1982030999',
+      birth_reg_no: '19826190007788990',
+      blood_group: 'O+',
+      occupation: 'বিসিএস প্রশাসন ক্যাডার কর্মকর্তা',
+      nationality: 'বাংলাদেশী',
+      disability: 'নেই',
+      is_expat: 'না',
+      present_address: {
+        division: 'ঢাকা',
+        district: 'ঢাকা',
+        upazila: 'সাভার',
+        post_code: '১৩৪০',
+        address_line: 'অফিসার্স কোয়ার্টার, উপজেলা পরিষদ চত্বর, সাভার, ঢাকা'
+      },
+      permanent_address: {
+        division: 'ময়মনসিংহ',
+        district: 'ময়মনসিংহ',
+        upazila: 'সদর',
+        post_code: '২২০০',
+        address_line: 'আকুয়া হাউজিং স্টেট, ময়মনসিংহ সদর, ময়মনসিংহ'
+      },
+      is_verified: true,
+      profile_completeness: 100
+    };
+  }
+
+  if (norm === 'AUDITOR') {
+    return {
+      user_id: 'USR-AUDITOR-004',
+      username: '01700000004',
+      role: 'AUDITOR',
+      organization: 'সিস্টেম ও ক্রিপ্টোগ্রাফিক কমপ্লায়েন্স অডিটর',
+      name: 'তানভীর আহমেদ',
+      name_en: 'Tanvir Ahmed, CISA',
+      phone: '01700-000004',
+      email: 'auditor@terratrust.gov.bd',
+      father_name: 'মনসুর আহমেদ',
+      father_name_en: 'Mansur Ahmed',
+      mother_name: 'সেলিনা আক্তার',
+      mother_name_en: 'Selina Akhter',
+      marital_status: 'অবিবাহিত',
+      dob: '1989-08-14',
+      birth_place: 'ঢাকা',
+      religion: 'ইসলাম',
+      gender: 'পুরুষ',
+      nid: 'SYNTH-NID-1989112233',
+      birth_reg_no: '19892690003344556',
+      blood_group: 'AB+',
+      occupation: 'তথ্যপ্রযুক্তি অডিট বিশেষজ্ঞ',
+      nationality: 'বাংলাদেশী',
+      disability: 'নেই',
+      is_expat: 'না',
+      present_address: {
+        division: 'ঢাকা',
+        district: 'ঢাকা',
+        upazila: 'মিরপুর',
+        post_code: '১২১৬',
+        address_line: 'প্লট-২৪, ব্লক-সি, মিরপুর-২, ঢাকা'
+      },
+      permanent_address: {
+        division: 'ঢাকা',
+        district: 'ঢাকা',
+        upazila: 'মিরপুর',
+        post_code: '১২১৬',
+        address_line: 'প্লট-২৪, ব্লক-সি, মিরপুর-২, ঢাকা'
+      },
+      is_verified: true,
+      profile_completeness: 90
+    };
+  }
+
+  if (norm === 'SYSTEM_ADMIN' || norm === 'ADMIN') {
+    return {
+      user_id: 'USR-ADMIN-005',
+      username: '01700000005',
+      role: 'SYSTEM_ADMIN',
+      organization: 'ভূমি রেকর্ড ও জরিপ অধিদপ্তর',
+      name: 'ইঞ্জিনিয়ার শরিফুল হক',
+      name_en: 'Engr. Shariful Haque',
+      phone: '01700-000005',
+      email: 'admin@terratrust.gov.bd',
+      father_name: 'শামসুল হক',
+      father_name_en: 'Shamsul Haque',
+      mother_name: 'মমতাজ বেগম',
+      mother_name_en: 'Momtaz Begum',
+      marital_status: 'বিবাহিত',
+      dob: '1990-01-20',
+      birth_place: 'রাজশাহী',
+      religion: 'ইসলাম',
+      gender: 'পুরুষ',
+      nid: 'SYNTH-NID-1990001122',
+      birth_reg_no: '19908190001199887',
+      blood_group: 'O+',
+      occupation: 'সিস্টেম অ্যাডমিনিস্ট্রেটর',
+      nationality: 'বাংলাদেশী',
+      disability: 'নেই',
+      is_expat: 'না',
+      present_address: {
+        division: 'ঢাকা',
+        district: 'ঢাকা',
+        upazila: 'তেজগাঁও',
+        post_code: '১২০৮',
+        address_line: 'ভূমি ভবন, ৭ম তলা, তেজগাঁও শিল্প এলাকা, ঢাকা'
+      },
+      permanent_address: {
+        division: 'রাজশাহী',
+        district: 'রাজশাহী',
+        upazila: 'বোয়ালিয়া',
+        post_code: '৬০০০',
+        address_line: 'উপশহর, সেক্টর-৩, বোয়ালিয়া, রাজশাহী'
+      },
+      is_verified: true,
+      profile_completeness: 100
+    };
+  }
+
+  // Default CITIZEN
+  return {
+    user_id: 'USR-CITIZEN-001',
+    username: '01700000001',
+    role: 'CITIZEN',
+    organization: 'সাধারণ নাগরিক / জমির মালিক',
+    name: 'মোছাঃ ফারহানা ইসলাম',
+    name_en: 'Farhana Islam',
+    phone: '01700-000001',
+    email: 'citizen@terratrust.gov.bd',
+    father_name: 'মরহুম আব্দুল জলিল',
+    father_name_en: 'Late Abdul Jalil',
+    mother_name: 'ফাতেমা খাতুন',
+    mother_name_en: 'Fatema Khatun',
+    marital_status: 'বিবাহিত',
+    dob: '1985-04-12',
+    birth_place: 'ঢাকা',
+    religion: 'ইসলাম',
+    gender: 'নারী',
+    nid: 'SYNTH-NID-1985010203',
+    birth_reg_no: '19852690001122334',
+    blood_group: 'B+',
+    occupation: 'গৃহিণী ও জমির মালিক',
+    nationality: 'বাংলাদেশী',
+    disability: 'নেই',
+    is_expat: 'না',
+    present_address: {
+      division: 'ঢাকা',
+      district: 'ঢাকা',
+      upazila: 'সাভার',
+      post_code: '১৩৪০',
+      address_line: 'গ্রাম: বিরুলিয়া, পোস্ট: বিরুলিয়া-১৩৪০, সাভার, ঢাকা'
+    },
+    permanent_address: {
+      division: 'ঢাকা',
+      district: 'ঢাকা',
+      upazila: 'সাভার',
+      post_code: '১৩৪০',
+      address_line: 'গ্রাম: বিরুলিয়া, পোস্ট: বিরুলিয়া-১৩৪০, সাভার, ঢাকা'
+    },
+    is_verified: true,
+    profile_completeness: 85
+  };
 }
 
 export const apiService = {
@@ -179,5 +410,56 @@ export const apiService = {
         consensus_status: '100% Cryptographic Consensus (Local Fallback)'
       };
     }
+  },
+
+  async getUserProfile(forcedRole?: string): Promise<UserProfile> {
+    const role = forcedRole || localStorage.getItem('terratrust_role') || 'CITIZEN';
+    try {
+      const res = await fetch(`${API_BASE}/auth/profile?role=${encodeURIComponent(role)}`, {
+        headers: getHeaders({ 'X-User-Role': role }),
+        signal: AbortSignal.timeout(3500)
+      });
+      if (!res.ok) throw new Error('Failed to fetch profile from server');
+      const data = await res.json();
+      if (data && data.name) {
+        localStorage.setItem(`terratrust_profile_${role}`, JSON.stringify(data));
+        return data;
+      }
+      throw new Error('Empty profile data');
+    } catch {
+      // Offline / fallback cache check
+      const cached = localStorage.getItem(`terratrust_profile_${role}`);
+      if (cached) {
+        try {
+          return JSON.parse(cached);
+        } catch {
+          // ignore
+        }
+      }
+      return getSyntheticProfileForRole(role);
+    }
+  },
+
+  async updateUserProfile(payload: Partial<UserProfile>): Promise<UserProfile> {
+    const role = (payload as any).role || localStorage.getItem('terratrust_role') || 'CITIZEN';
+    try {
+      const res = await fetch(`${API_BASE}/auth/profile?role=${encodeURIComponent(role)}`, {
+        method: 'PUT',
+        headers: getHeaders({ 'X-User-Role': role }),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Failed to update profile on server');
+      const data = await res.json();
+      const updated = data.profile;
+      localStorage.setItem(`terratrust_profile_${role}`, JSON.stringify(updated));
+      return updated;
+    } catch (e) {
+      // Local fallback persistence so refresh NEVER loses edits
+      const current = await apiService.getUserProfile(role);
+      const merged = { ...current, ...payload };
+      localStorage.setItem(`terratrust_profile_${role}`, JSON.stringify(merged));
+      return merged as UserProfile;
+    }
   }
 };
+

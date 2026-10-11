@@ -63,20 +63,24 @@ def get_current_role(
     authorization: Optional[str] = Header(None)
 ) -> str:
     """
-    Extracts and validates user role either from X-User-Role header or Bearer JWT token.
-    Defaults to CITIZEN if neither is provided.
+    Extracts and validates user role.
+    X-User-Role header takes precedence for fast demo persona switching,
+    followed by Bearer token, defaulting to CITIZEN.
     """
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ")[1]
-        payload = decode_access_token(token)
-        role = payload.get("role", "CITIZEN")
-        normalized = normalize_role(role)
-        if normalized in VALID_ROLES:
-            return normalized
-
     if x_user_role:
         normalized = normalize_role(x_user_role)
         if normalized in VALID_ROLES:
             return normalized
+
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split(" ")[1]
+        try:
+            payload = decode_access_token(token)
+            role = payload.get("role", "CITIZEN")
+            normalized = normalize_role(role)
+            if normalized in VALID_ROLES:
+                return normalized
+        except Exception:
+            pass
 
     return "CITIZEN"

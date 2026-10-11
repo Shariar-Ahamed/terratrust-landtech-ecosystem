@@ -5,7 +5,8 @@ import {
   ShieldCheck,
   Landmark,
   Menu,
-  X
+  X,
+  User
 } from 'lucide-react';
 import { PersonaSwitcher } from './PersonaSwitcher';
 
@@ -68,10 +69,20 @@ export const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }
             {language === 'bn' ? 'ডিজিটাল ভূমি রেকর্ড, যাচাইকরণ ও ই-নামজারি প্ল্যাটফর্ম' : 'Digital Land Records, Verification & e-Mutation Platform'}
           </div>
 
-          {/* Right Utility Bar: Persona Switcher & Language Switcher */}
+          {/* Right Utility Bar: Persona Switcher, Profile & Language Switcher */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Quick Demo Persona Switcher */}
             <PersonaSwitcher />
+
+            {/* Profile Page Quick Link */}
+            <NavLink
+              to="/profile"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-[#07361E]/90 hover:bg-[#07361E] text-white border border-[#D4AF37]/50 rounded-full text-xs font-bold shadow-xs transition-all cursor-pointer"
+              title={language === 'bn' ? 'ব্যবহারকারী প্রোফাইল' : 'User Profile'}
+            >
+              <User className="w-3.5 h-3.5 text-[#F3E5AB]" />
+              <span className="hidden md:inline">{language === 'bn' ? 'প্রোফাইল' : 'Profile'}</span>
+            </NavLink>
 
             {/* Symmetrical [বাং | EN] Language Switcher */}
             <div className="flex items-center bg-[#07361E]/90 rounded-full p-0.5 sm:p-1 border border-[#D4AF37]/40 shadow-xs shrink-0">

@@ -50,6 +50,6 @@ def root():
 
 @app.on_event("startup")
 def startup_event():
-    print(f"🚀 {settings.PROJECT_NAME} v{settings.VERSION} started.")
-    print(f"📊 Database Engine: {db_manager.mode}")
-    print(f"📡 CORS origins enabled: {settings.cors_origins}")
+    print(f"[STARTUP] {settings.PROJECT_NAME} v{settings.VERSION} started.")
+    print(f"[DATABASE] Engine: {db_manager.mode}")
+    print(f"[CORS] Origins enabled: {settings.cors_origins}")
