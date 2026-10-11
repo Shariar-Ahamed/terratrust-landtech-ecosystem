@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #115E39;
+  --color-primary-hover: #0C4B2C;
+  --color-primary-light: #E5F3EB;
+  --color-primary-dark: #093B22;
+  --color-page-bg: #EDF5F0;
+  --color-surface: #FFFFFF;
+  --color-border: #CFE0D5;
+  --color-text: #1C2E24;
+  --color-muted: #526659;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #EDF5F0;
+  color: #1C2E24;
+  font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, button, input, select, textarea, p, span, a, label {
+  font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Inter', system-ui, -apple-system, sans-serif;
+  letter-spacing: normal;
+}
+
+/* Custom scrollbars for document viewers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #E2ECE5;
+}
+::-webkit-scrollbar-thumb {
+  background: #A9C5B3;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #7DA48B;
+}
+
+/* Print styling for certificates and DCR receipts */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background-color: white !important;
+  }
+}

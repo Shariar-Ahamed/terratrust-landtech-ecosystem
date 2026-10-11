@@ -1,82 +1,107 @@
-# 🛠️ TECHNOLOGY STACK & DEPENDENCIES
+# 🛠️ TerraTrust: Technology Stack & Dependency Matrix
 
-**Project:** TerraTrust LandTech Ecosystem  
-**Target:** LandTech Innovation Hackathon 2026 (DIU)  
-**Philosophy:** Production-grade, lightweight, high performance, authentic government portal aesthetics.
-
----
-
-## 1. Stack Overview
-
-```
-┌────────────────────────────────────────────────────────┐
-│             Frontend: React 18 + Vite                  │
-│   • Custom Vanilla CSS (Bangladesh Govt Theme)         │
-│   • Lucide Icons • QR Code Generator & Scanner         │
-│   • HTML5 Canvas Document Inspector • Print Engine     │
-└───────────────────────────┬────────────────────────────┘
-                            │ REST API (JSON)
-┌───────────────────────────▼────────────────────────────┐
-│            Backend: Python 3.12 + FastAPI              │
-│   • Pydantic v2 Schemas • Uvicorn ASGI Server          │
-│   • OpenCV & Pillow Image Pre-processing               │
-│   • PyTesseract / EasyOCR Bangla Recognition           │
-│   • Cryptographic SHA-256 Hasher & Ledger Engine       │
-│   • Smart e-Mutation State Machine                     │
-└───────────────────────────┬────────────────────────────┘
-                            │
-┌───────────────────────────▼────────────────────────────┐
-│              Data & Cryptographic Layer                │
-│   • SQLite Database + SQLAlchemy Core                  │
-│   • Linear Chained Hash Block Ledger (Immutable)       │
-│   • 100% Synthetic Compliant Land Records Dataset      │
-└────────────────────────────────────────────────────────┘
-```
+**System:** TerraTrust — LandTech Ecosystem  
+**Event:** LandTech Innovation Hackathon 2026  
+**Core Principles:** Production-grade performance, maintainable code, honest capability reporting, authentic civic-tech aesthetics.
 
 ---
 
-## 2. Frontend Technologies & Libraries
+## 1. Complete Technology Matrix
 
-| Package / Tool | Version | Role in Project | Rationale |
+| Layer | Technology | Version | Purpose & Description |
 |---|---|---|---|
-| **Node.js** | `v24+` | JavaScript Runtime | Pre-installed and ready. |
-| **Vite** | `v5+` | Frontend Build Tool | Ultra-fast HMR and lightweight bundle size. |
-| **React** | `v18.3+` | UI Component Framework | Declarative components, robust state management. |
-| **Vanilla CSS** | Modern CSS3 | Custom Govt Design System | Avoids generic AI template look; full control over Bangladesh government color tokens. |
-| **lucide-react** | `latest` | Vector Icons | Clean, pixel-perfect government icons (Shield, Seal, File, User, Alert). |
-| **qrcode.react** | `latest` | QR Code Generator | Instant SVG/Canvas QR generation for deed verification. |
-| **html5-qrcode** | `latest` | QR Code Scanner | Live browser camera scanning of deed QR codes. |
-| **Google Fonts** | Hosted | Bengali & Latin Typography | `Hind Siliguri`, `Noto Sans Bengali`, and `Inter`. |
+| **Frontend Framework** | React | 18.3+ | Component-driven Single Page Application (SPA). |
+| **Language (Frontend)** | TypeScript | 5.5+ | Strict type safety across UI models, API responses, and state. |
+| **Build Tool & Dev Server**| Vite | 5.4+ | Lightning-fast Hot Module Replacement (HMR) and optimized build bundles. |
+| **Styling & Design System**| Tailwind CSS | 3.4+ | High-performance CSS utility framework configured with custom Bangladesh Civic-Tech palette. |
+| **Vector Icons** | Lucide React | Latest | Clean, accessible vector icons (Shield, Landmark, FileText, CheckCircle, AlertTriangle). |
+| **QR Code Engine** | qrcode.react | Latest | Canvas/SVG QR code generation for document verification links. |
+| **Routing** | React Router DOM | 6.26+ | Client-side declarative routing (`/`, `/digitize`, `/verify`, `/mutation`). |
+| **Backend Framework** | FastAPI | 0.115+ | High-performance asynchronous REST API framework with automated OpenAPI Swagger UI. |
+| **ASGI Server** | Uvicorn | Standard | Asynchronous server gateway interface for FastAPI. |
+| **Language (Backend)** | Python | 3.12+ | Pre-installed Python environment on Windows system. |
+| **Data Validation** | Pydantic v2 | 2.9+ | Data parsing, type enforcement, and request/response serialization. |
+| **Computer Vision** | OpenCV (`opencv-python-headless`) | 4.10+ | Document image grayscale, deskewing, thresholding, and noise filtering. |
+| **OCR Engine** | Tesseract OCR + `pytesseract` | 5.3+ | Bengali (`ben`) and English (`eng`) optical character recognition with honest availability detection. |
+| **Image Processing** | Pillow (PIL) | 10.4+ | Image reading, thumbnail generation, and metadata inspection. |
+| **Database** | MongoDB + PyMongo | 4.8+ | Document-oriented database for records, applications, and audit logs. |
+| **Cryptography** | Python Standard `hashlib` | Built-in | Cryptographic SHA-256 deterministic digests for document integrity. |
+| **Backend Testing** | Pytest + FastAPI TestClient | 8.3+ | Automated unit tests, security edge-case tests, and route validation. |
+| **Frontend Testing** | Vitest + React Testing Library | 2.1+ | Unit and integration testing for UI components and localization. |
 
 ---
 
-## 3. Backend Technologies & Libraries (Python)
+## 2. Dependency Manifest Specifications
 
-| Library / Tool | Version | Role in Project | Rationale |
-|---|---|---|---|
-| **Python** | `3.12.10` | Core Language | Already installed on user system. |
-| **FastAPI** | `0.115+` | Web API Framework | Fast, asynchronous, auto-generates Swagger/OpenAPI docs. |
-| **Uvicorn** | `standard` | ASGI Production Server | High-performance asynchronous HTTP server. |
-| **Pydantic** | `v2+` | Data Validation | Strict data validation for land records and deeds. |
-| **OpenCV-Python** | `headless` | Computer Vision Pre-processing | Grayscale conversion, adaptive thresholding, deskewing old khatians. |
-| **Pillow (PIL)** | `latest` | Image Handling | Resizing, cropping, and serving document previews. |
-| **PyTesseract / EasyOCR** | `latest` | Bangla OCR Engine [P1] | Recognizes printed and handwritten Bangla characters & numerals (`০-৯`). |
-| **hashlib** | Standard Lib | Cryptographic SHA-256 [P2] | Deterministic hashing of land deed data payloads. |
-| **pycryptodome** | `latest` | Digital Signatures | Asymmetric signing and verification proofs. |
-| **SQLAlchemy** | `2.0+` | ORM & DB Engine | Structured storage for records, applications, and blocks. |
-| **SQLite3** | Standard Lib | Embedded Database | Zero setup required, completely portable and robust. |
+### Frontend (`frontend/package.json`)
+```json
+{
+  "name": "terratrust-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.453.0",
+    "qrcode.react": "^4.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2",
+    "tailwind-merge": "^2.5.4"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.10",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.2",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "typescript": "^5.6.2",
+    "vite": "^5.4.8",
+    "vitest": "^2.1.2"
+  }
+}
+```
+
+### Backend (`backend/requirements.txt`)
+```text
+fastapi>=0.115.0
+uvicorn[standard]>=0.31.0
+pydantic>=2.9.2
+pydantic-settings>=2.5.2
+pymongo>=4.8.0
+python-multipart>=0.0.12
+pillow>=10.4.0
+opencv-python-headless>=4.10.0.84
+pytesseract>=0.3.10
+pytest>=8.3.3
+httpx>=0.27.2
+```
 
 ---
 
-## 4. Development & Running Scripts
+## 3. Execution Commands (PowerShell)
 
-- **Backend Start Command:**
-  ```bash
-  cd backend
-  uvicorn app.main:app --reload --port 8000
-  ```
-- **Frontend Start Command:**
-  ```bash
-  cd frontend
-  npm run dev
-  ```
+### Backend:
+```powershell
+cd E:\GitLab\terratrust-landtech-ecosystem\backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### Frontend:
+```powershell
+cd E:\GitLab\terratrust-landtech-ecosystem\frontend
+npm install
+npm run dev
+```
+- Frontend Dev URL: `http://localhost:5173/`
+- Backend API Docs: `http://127.0.0.1:8000/docs`

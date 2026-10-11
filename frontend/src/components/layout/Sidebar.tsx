@@ -1,0 +1,198 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { useLanguage } from '../../i18n/LanguageContext';
+import {
+  LayoutDashboard,
+  FileScan,
+  ShieldCheck,
+  GitBranch,
+  History,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Landmark,
+  Layers
+} from 'lucide-react';
+
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onToggle: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) => {
+  const { t, language } = useLanguage();
+
+  const navItems = [
+    {
+      to: '/',
+      label: t.navDashboard,
+      desc: language === 'bn' ? 'সিস্টেম সারাংশ ও মেট্রিক্স' : 'Overview & analytics',
+      icon: LayoutDashboard,
+      badge: null
+    },
+    {
+      to: '/digitize',
+      label: t.navDigitization,
+      desc: language === 'bn' ? 'বাংলা OCR ও হিউম্যান রিভিউ' : 'Bangla OCR & field review',
+      icon: FileScan,
+      badge: 'P1'
+    },
+    {
+      to: '/verify',
+      label: t.navVerification,
+      desc: language === 'bn' ? 'SHA-256 হ্যাশ ও টেম্পার টেস্ট' : 'SHA-256 integrity check',
+      icon: ShieldCheck,
+      badge: 'P2'
+    },
+    {
+      to: '/mutation',
+      label: t.navMutation,
+      desc: language === 'bn' ? '6-ধাপের নামজারি কর্মপ্রবাহ' : '6-stage state machine',
+      icon: GitBranch,
+      badge: 'P4'
+    },
+    {
+      to: '/ledger',
+      label: t.navLedger,
+      desc: language === 'bn' ? 'ক্রিপ্টোগ্রাফিক টাইমস্ট্যাম্প' : 'Immutable audit trail',
+      icon: History,
+      badge: 'LOGS'
+    },
+    {
+      to: '/docs',
+      label: t.navDocs,
+      desc: language === 'bn' ? 'হ্যাকাথন ও টেক ডকুমেন্টেশন' : 'Rules & architecture',
+      icon: BookOpen,
+      badge: null
+    }
+  ];
+
+  return (
+    <>
+      {/* 1. Floating Quick-Open Tab on the Left Edge when Collapsed */}
+      {!isOpen && (
+        <button
+          type="button"
+          onClick={onToggle}
+          className="fixed left-0 top-32 z-30 bg-[#0B4D2C] hover:bg-[#0F5433] text-white px-2.5 py-3 rounded-r-xl shadow-lg border-y border-r border-[#D4AF37] flex items-center gap-1.5 transition-all transform hover:translate-x-1 group cursor-pointer"
+          title={language === 'bn' ? 'সেবা মেনু খুলুন (ক্লিক করুন)' : 'Open Services Menu'}
+        >
+          <ChevronRight className="w-4 h-4 text-[#A3D9B8] group-hover:text-white transition-transform group-hover:scale-125" />
+          <span className="text-[11px] font-bold [writing-mode:vertical-lr] rotate-180 tracking-widest text-[#E5F3EB]">
+            {language === 'bn' ? 'সেবা মেনু খুলুন' : 'Open Menu'}
+          </span>
+        </button>
+      )}
+
+      {/* 2. Mobile Backdrop (when open on small screens) */}
+      {isOpen && (
+        <div
+          onClick={onClose}
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs z-30 md:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* 3. Collapsible Left Sidebar */}
+      <aside
+        className={`fixed md:sticky top-[90px] left-0 z-40 md:z-20 h-[calc(100vh-90px)] bg-white border-r border-[#CFE0D5] flex flex-col justify-between p-4 shadow-xl md:shadow-xs transition-all duration-300 ease-in-out ${
+          isOpen
+            ? 'w-72 translate-x-0 opacity-100'
+            : '-translate-x-full md:w-0 md:p-0 md:border-r-0 md:opacity-0 overflow-hidden pointer-events-none'
+        }`}
+      >
+        <div className="space-y-4 min-w-[250px]">
+          {/* Sidebar Header & Collapse Toggle */}
+          <div className="flex items-center justify-between pb-3 border-b border-[#CFE0D5]">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-[#0B4D2C] text-white flex items-center justify-center font-bold text-xs shadow-xs border border-[#D4AF37]/50">
+                <Layers className="w-4 h-4 text-[#A3D9B8]" />
+              </div>
+              <div>
+                <span className="text-xs font-black text-[#0B4D2C] block">
+                  {language === 'bn' ? 'সেবা মডিউলস' : 'Service Modules'}
+                </span>
+                <span className="text-[10px] text-[#526659] font-medium">TerraTrust Ecosystem</span>
+              </div>
+            </div>
+
+            {/* Collapse Button */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-[#3B5A47] hover:text-[#0B4D2C] bg-[#F0F5F2] hover:bg-[#E5F3EB] border border-[#CFE0D5] transition-colors cursor-pointer"
+              title={language === 'bn' ? 'সাইডবার বন্ধ / কোল্যাপ্স করুন' : 'Collapse Sidebar'}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>{language === 'bn' ? 'কোল্যাপ্স' : 'Collapse'}</span>
+            </button>
+          </div>
+
+          {/* Navigation Items */}
+          <nav className="space-y-1.5">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => {
+                  // On mobile, auto close drawer on item selection
+                  if (window.innerWidth < 768) {
+                    onClose();
+                  }
+                }}
+                className={({ isActive }) =>
+                  `flex items-start gap-3 p-2.5 rounded-xl text-xs font-bold transition-all ${
+                    isActive
+                      ? 'bg-[#E5F3EB] text-[#0B4D2C] shadow-xs border-l-4 border-l-[#0B4D2C]'
+                      : 'text-[#1C2E24] hover:bg-[#F2F8F4] hover:text-[#0B4D2C]'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <div
+                      className={`p-2 rounded-lg flex-shrink-0 mt-0.5 transition-colors ${
+                        isActive
+                          ? 'bg-[#0B4D2C] text-white shadow-xs'
+                          : 'bg-[#E5F3EB] text-[#0B4D2C]'
+                      }`}
+                    >
+                      <item.icon className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="leading-tight truncate">{item.label}</span>
+                        {item.badge && (
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-white text-[#0B4D2C] border border-[#CFE0D5] shadow-2xs">
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-[#526659] font-normal mt-0.5 truncate">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        {/* Footer Info Box */}
+        <div className="min-w-[250px] pt-3 border-t border-[#CFE0D5] text-xs text-[#526659] space-y-1 bg-[#F5FAF7] p-3 rounded-xl border border-[#CFE0D5]/70">
+          <div className="flex items-center gap-1.5 font-bold text-[#0B4D2C] text-[11px]">
+            <Landmark className="w-3.5 h-3.5 text-[#0B4D2C]" />
+            <span>{language === 'bn' ? 'স্মার্ট ভূমি সেবা প্ল্যাটফর্ম' : 'Smart LandTech Platform'}</span>
+          </div>
+          <p className="text-[10px] text-[#526659] leading-tight">
+            {language === 'bn'
+              ? 'ডিজিটাল রেকর্ড, ক্রিপ্টোগ্রাফিক যাচাই ও ই-নামজারি'
+              : 'Digital Records, Verification & e-Mutation'}
+          </p>
+        </div>
+      </aside>
+    </>
+  );
+};

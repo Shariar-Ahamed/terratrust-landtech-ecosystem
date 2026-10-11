@@ -1,0 +1,33 @@
+{
+  "record_id": "DEMO-LR-0001",
+  "document_type": "KHATIAN",
+  "survey_type": "RS",
+  "district": "ঢাকা",
+  "upazila": "সাভার",
+  "mouza": "বিরুলিয়া",
+  "jl_number": "42",
+  "khatian_number": "512",
+  "dag_number": "205",
+  "land_type": "নাল",
+  "land_area": {
+    "value": 24.50,
+    "unit": "decimal"
+  },
+  "ownership_share": "১.০০০০",
+  "owners": [
+    {
+      "name": "মোঃ রফিকুল ইসলাম",
+      "father_name": "মরহুম আব্দুল জলিল",
+      "nid": "SYNTH-NID-1980010101",
+      "share": "১.০০০০"
+    }
+  ],
+  "boundaries": {
+    "north": "করিম বক্সের জমি",
+    "south": "কাঁচা রাস্তা",
+    "east": "আনোয়ার হোসেনের দাগ",
+    "west": "খাল"
+  },
+  "reference_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "is_synthetic": true
+}

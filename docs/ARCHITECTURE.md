@@ -1,158 +1,154 @@
-# 🏗️ SYSTEM ARCHITECTURE & TECHNICAL SPECIFICATION
+# 🏛️ TerraTrust: System Architecture & Design Specification
 
-**Project:** TerraTrust LandTech Ecosystem  
-**Target Architecture:** Full-Stack Modular Service Architecture  
-**Primary Components:** FastAPI Backend + React/Vite Frontend + Immutable Hash Ledger + Synthetic Land Data Store  
+**System:** TerraTrust — LandTech Ecosystem  
+**Target Event:** LandTech Innovation Hackathon 2026  
+**Pattern:** Modular Service-Oriented Monolith (FastAPI + React SPA) with MongoDB Persistence  
 
 ---
 
-## 1. High-Level Architecture Diagram
+## 1. High-Level System Architecture
 
 ```mermaid
 graph TD
-    subgraph ClientLayer ["Client Layer (React + Vite)"]
-        UI_Portal["Bangladesh Govt Style Web Portal"]
-        M1_UI["P1: Khatian Digitization Studio"]
-        M2_UI["P2: Cryptographic Verification & QR Scanner"]
-        M3_UI["P4: Smart e-Mutation Workflow Tracker"]
-        UI_Portal --> M1_UI
-        UI_Portal --> M2_UI
-        UI_Portal --> M3_UI
+    subgraph Client ["Frontend Layer (React 18 + Vite + Tailwind CSS)"]
+        UI_Dash["Civic-Tech Dashboard"]
+        UI_P1["P1 Digitization Studio"]
+        UI_P2["P2 Verification Station"]
+        UI_P4["P4 e-Mutation Workflow"]
+        State["i18n & Shared State"]
     end
 
-    subgraph APILayer ["FastAPI Gateway & Logic Layer"]
-        Router["FastAPI Application Router"]
-        OCR_Engine["Bangla OCR & Layout Extractor"]
-        Crypto_Engine["Cryptographic Hasher & QR Engine (SHA-256)"]
-        Workflow_Engine["Smart e-Mutation State Machine"]
-        Router --> OCR_Engine
-        Router --> Crypto_Engine
-        Router --> Workflow_Engine
+    subgraph API_Gateway ["Backend REST API (Python 3.12 + FastAPI)"]
+        Health_Route["/api/v1/health"]
+        Doc_Route["/api/v1/documents"]
+        OCR_Route["/api/v1/ocr"]
+        Verify_Route["/api/v1/verifications"]
+        Mutation_Route["/api/v1/mutations"]
     end
 
-    subgraph DataLayer ["Data & Ledger Storage"]
-        Ledger["Immutable Audit Hash Ledger (Blockchain-Style Chain)"]
-        RecordDB["Synthetic Land Database (CS/SA/RS/BS & Deeds)"]
-        WorkflowDB["Mutation Cases & Status Store"]
+    subgraph Processing_Engines ["Core Engines"]
+        CV_Engine["OpenCV Image Preprocessor (Deskew, Denoise, Contrast)"]
+        OCR_Engine["Tesseract OCR Pipeline (ben + eng)"]
+        Crypto_Engine["SHA-256 Hasher & QR Generator"]
+        State_Machine["6-Stage Mutation State Machine"]
     end
 
-    ClientLayer -- "REST API / JSON" --> APILayer
-    Crypto_Engine --> Ledger
-    Workflow_Engine --> RecordDB
-    Workflow_Engine --> WorkflowDB
-    OCR_Engine --> RecordDB
+    subgraph Data_Layer ["Persistence Layer"]
+        Mongo_DB[("MongoDB Database")]
+        Demo_Fallback[("Local Seed Memory Fallback")]
+        Upload_Store["Local Uploads Directory (Secure Storage)"]
+    end
+
+    Client -->|REST API over HTTP| API_Gateway
+    API_Gateway --> Processing_Engines
+    API_Gateway --> Data_Layer
+    Processing_Engines --> Upload_Store
 ```
 
 ---
 
-## 2. Core Subsystems
+## 2. Component Breakdown
 
-### 2.1 Historical Record Digitization Engine [P1]
-- **Ingestion:** Receives multi-part file uploads (PNG, JPEG, PDF) or pre-configured synthetic historical records.
-- **Processing:** Normalizes image contrast, applies segmentation heuristics, and runs text recognition for Bangla characters and numerals (`০-৯`).
-- **Data Normalization:** Maps recognized tokens into canonical Khatian schema (`district`, `upazila`, `mouza`, `jl_no`, `khatian_no`, `dag_no`, `land_type`, `area_decimal`, `owners`).
+### 2.1 Frontend Architecture (`frontend/`)
+The frontend is a single-page application built on Vite, React 18, and TypeScript with Tailwind CSS configured with custom Bangladesh civic-tech color tokens.
 
-### 2.2 Cryptographic Verification & Tamper-Detection Engine [P2]
-- **Deterministic Canonicalization:** Converts deed/khatian payloads into a sorted, deterministic JSON string before hashing to prevent whitespace discrepancies.
-- **Hash Algorithm:** Standard SHA-256 producing 64-character hexadecimal digests.
-- **Verification Routine:**
-  ```python
-  def verify_integrity(original_hash: str, current_payload: dict) -> bool:
-      computed_hash = hashlib.sha256(canonical_json(current_payload).encode()).hexdigest()
-      return computed_hash == original_hash
-  ```
-- **QR Code Encoding:** Generates verifiable SVG/PNG QR payloads pointing to direct digital verification endpoints containing signed proofs.
-- **Immutable Ledger:** Each transaction is linked to the previous block via `previous_hash`, ensuring an unbroken chain of custody.
-
-### 2.3 Smart e-Mutation State Machine [P4]
-- **State Transition Flow:**
-  ```
-  [1. DRAFT / REGISTERED] ──(Sub-Registry Validation)──▶ [2. TAHSILDAR_INVESTIGATION]
-                                                                  │
-                                                        (Field Report Filed)
-                                                                  ▼
-  [4. MUTATION_COMPLETE] ◀──(AC Land Order & DCR)─── [3. AC_LAND_HEARING]
-  ```
-- **Automated Validation Checks:**
-  1. Title Verification: Confirms seller is registered in the active RS/BS Khatian.
-  2. Share Integrity: Verifies seller's transferred share does not exceed unencumbered balance.
-  3. Khas/Acquisition Check: Cross-references plot against government reserved/khas land flags.
-
----
-
-## 3. Data Models & Schemas
-
-### 3.1 Khatian Model (Synthetic Record)
-```json
-{
-  "khatian_id": "KH-DH-2026-9041",
-  "survey_type": "RS",
-  "district": "ঢাকা",
-  "upazila": "সাভার",
-  "mouza": "বিরুলিয়া",
-  "jl_number": "42",
-  "khatian_number": "1482",
-  "dag_number": "502",
-  "land_category": "ভিটি",
-  "total_area_decimal": 24.50,
-  "owners": [
-    {
-      "name": "আব্দুল করিম",
-      "father_name": "মরহুম রমিজ উদ্দিন",
-      "share_portion": 0.5000,
-      "owned_area_decimal": 12.25
-    },
-    {
-      "name": "আমেনা বেগম",
-      "husband_name": "আব্দুল করিম",
-      "share_portion": 0.5000,
-      "owned_area_decimal": 12.25
-    }
-  ],
-  "cryptographic_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "status": "ACTIVE"
-}
+```
+frontend/
+├── public/
+│   ├── favicon.ico
+│   └── locales/             # Static translations (en.json, bn.json)
+├── src/
+│   ├── assets/              # SVG logos and icons
+│   ├── components/
+│   │   ├── common/          # Button, Badge, Modal, Alert, FormInput
+│   │   ├── layout/          # Header, Sidebar, Footer, Breadcrumbs
+│   │   └── ui/              # Table, Card, Tabs, Stepper
+│   ├── features/
+│   │   ├── dashboard/       # Metric cards, recent activity, system health
+│   │   ├── digitization/    # File uploader, image preview, OCR field editor
+│   │   ├── verification/    # Hash check, QR code inspector, audit log
+│   │   └── mutation/        # Application wizard, officer review, tracker
+│   ├── hooks/               # useLanguage, useApi, useToast
+│   ├── services/            # Typed API client services
+│   ├── types/               # TypeScript interfaces matching backend Pydantic models
+│   ├── App.tsx              # Root router & layout wrapper
+│   ├── index.css            # Tailwind directives and CSS variables
+│   └── main.tsx             # Application bootstrap
+├── package.json
+├── tailwind.config.js       # Bangladesh civic-tech color palette
+├── tsconfig.json
+└── vite.config.ts
 ```
 
-### 3.2 Deed Model (Synthetic Transaction)
-```json
-{
-  "deed_number": "DEED-2026-SR-8841",
-  "sub_registry_office": "সাভার সাব-রেজিস্ট্রি অফিস",
-  "registration_date": "2026-10-11",
-  "seller": {
-    "name": "আব্দুল করিম",
-    "synthetic_nid": "DUMMY-NID-19802611",
-    "khatian_reference": "KH-DH-2026-9041",
-    "transferred_share": 0.2500,
-    "transferred_area_decimal": 6.125
-  },
-  "buyer": {
-    "name": "মোঃ শফিকুল ইসলাম",
-    "synthetic_nid": "DUMMY-NID-19922688"
-  },
-  "plot_details": {
-    "mouza": "বিরুলিয়া",
-    "dag_number": "502",
-    "deed_value_bdt": 1850000
-  },
-  "deed_hash": "9f83c6051888229f64fd617b2f0f8a29928288b8e05f6e80b2d6a59b5840b2f5",
-  "qr_payload_url": "/api/verify/DEED-2026-SR-8841"
-}
+### 2.2 Backend Architecture (`backend/`)
+The backend is structured into clear layers using FastAPI, Pydantic v2, and PyMongo:
+
+```
+backend/
+├── app/
+│   ├── api/
+│   │   └── v1/
+│   │       ├── health.py        # System health and dependency checks
+│   │       ├── documents.py     # Document upload and retrieval
+│   │       ├── ocr.py           # OCR processing and field extraction
+│   │       ├── records.py       # Sample land records CRUD
+│   │       ├── verification.py  # Hash checking and record comparison
+│   │       └── mutation.py      # e-Mutation application state machine
+│   ├── core/
+│   │   ├── config.py        # Environment variables and settings
+│   │   ├── security.py      # File validation, MIME detection, hashing
+│   │   └── errors.py        # Custom exception handlers
+│   ├── db/
+│   │   ├── mongo.py         # MongoDB connection & collection helpers
+│   │   └── seed_data.py     # Deterministic synthetic seed data
+│   ├── models/              # Pydantic data schemas (Request & Response)
+│   │   ├── document.py
+│   │   ├── record.py
+│   │   ├── verification.py
+│   │   └── mutation.py
+│   ├── services/
+│   │   ├── ocr_service.py       # OpenCV preprocessing + Tesseract OCR
+│   │   ├── crypto_service.py    # SHA-256 calculation & QR generation
+│   │   └── mutation_service.py  # Status machine transitions & validation
+│   └── main.py              # FastAPI application factory & CORS configuration
+├── data/                    # Storage for demo documents and seed files
+├── tests/
+│   ├── test_health.py
+│   ├── test_crypto.py
+│   ├── test_ocr.py
+│   └── test_mutation.py
+└── requirements.txt
 ```
 
 ---
 
-## 4. REST API Endpoint Blueprint
+## 3. Data Flow Pipelines
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/khatians` | List synthetic khatians with filters (survey, mouza, dag) |
-| `GET` | `/api/khatians/{id}` | Get specific khatian details and ledger proof |
-| `POST` | `/api/ocr/digitize` | Ingest scanned document, run OCR and return structured fields |
-| `POST` | `/api/deeds/register` | Register deed at Sub-Registry, compute hash, auto-trigger e-Mutation |
-| `POST` | `/api/verify/deed` | Cryptographic tamper check (detects modifications in deed payload) |
-| `GET` | `/api/ledger/blocks` | Retrieve immutable audit hash chain |
-| `GET` | `/api/mutation/cases` | List e-Mutation applications with workflow stage |
-| `POST` | `/api/mutation/{case_id}/advance` | Advance e-Mutation workflow (Tahsildar ➔ Hearing ➔ Approval) |
-| `GET` | `/api/mutation/track/{tracking_no}` | Public citizen tracking endpoint |
+### 3.1 P1 Digitization Pipeline
+1. **Upload:** Citizen/Officer uploads document scan (`.pdf`, `.jpg`, `.png`).
+2. **Validation:** Backend verifies file size (<15MB), extension, and MIME type.
+3. **Preprocessing:** OpenCV loads image, performs grayscale conversion, bilateral filtering (noise removal), and Otsu thresholding.
+4. **Extraction:**
+   - If Tesseract is available with Bengali language data (`ben`), extracts text.
+   - If Tesseract is unavailable, reports explicit `status: "OCR_UNAVAILABLE"` and returns pre-curated structured candidate fields with `confidence: 0.0` to prevent fabrication.
+5. **Human Review:** Operator edits candidate fields in the UI and clicks "Confirm". The confirmed record is persisted into MongoDB `land_records`.
+
+### 3.2 P2 Verification Pipeline
+1. **Hash Generation:** SHA-256 digest is generated from document binary bytes and normalized JSON fields.
+2. **Registry Lookup:** System searches MongoDB for registered reference records matching the computed hash or Record ID.
+3. **Multi-Factor Evaluation:**
+   - File Integrity: Does file hash match reference hash? (Yes ➔ `HASH_VERIFIED`; No ➔ `TAMPER_DETECTED`).
+   - Field Consistency: Do extracted Mouza, Khatian, Dag numbers match the canonical ledger?
+4. **Audit Trail Logging:** All verification attempts (passed/failed) are appended to the immutable `audit_logs` collection.
+
+### 3.3 P4 e-Mutation Workflow Pipeline
+1. **Application Submission:** User submits application linking a deed to a target khatian.
+2. **State Machine Progression:**
+   - `DRAFT` ➔ `SUBMITTED` ➔ `IN_REVIEW` (Tahsildar inspection) ➔ `NEEDS_CORRECTION` / `APPROVED` (AC Land signature) ➔ `REJECTED`.
+3. **Audit & Certificate:** On approval, an updated digital khatian view is generated with an official prototype disclaimer.
+
+---
+
+## 4. Extensibility for Future Modules (P3 & P5)
+- **P3 (Fraud & Double Selling Detection):** Can query the `land_records` and `mutation_applications` collections to detect whether the same Mouza + Dag number is pledged in simultaneous pending applications.
+- **P5 (Citizen Pre-Purchase Verification):** Can expose an open public endpoint querying deed history, pending litigation flags, and khas/acquisition tags from `land_records`.

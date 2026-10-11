@@ -1,0 +1,33 @@
+{
+  "record_id": "DEMO-LR-0003",
+  "document_type": "KHATIAN",
+  "survey_type": "SA",
+  "district": "ঢাকা",
+  "upazila": "সাভার",
+  "mouza": "বিরুলিয়া",
+  "jl_number": "42",
+  "khatian_number": "240",
+  "dag_number": "205",
+  "land_type": "নাল",
+  "land_area": {
+    "value": 48.00,
+    "unit": "decimal"
+  },
+  "ownership_share": "১.০০০০",
+  "owners": [
+    {
+      "name": "আব্দুল জলিল",
+      "father_name": "করিম বক্স মণ্ডল",
+      "nid": "SYNTH-NID-1955000002",
+      "share": "০.৫০০০"
+    },
+    {
+      "name": "আনোয়ার হোসেন",
+      "father_name": "করিম বক্স মণ্ডল",
+      "nid": "SYNTH-NID-1958000003",
+      "share": "০.৫০০০"
+    }
+  ],
+  "reference_sha256": "7b8c9d0e1f23456789abcdef0123456789abcdef0123456789abcdef01234567",
+  "is_synthetic": true
+}

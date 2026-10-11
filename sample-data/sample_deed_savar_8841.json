@@ -1,0 +1,29 @@
+{
+  "deed_number": "DEED-2026-8841",
+  "document_type": "DEED",
+  "sub_registry_office": "সাভার সাব-রেজিস্ট্রি অফিস, ঢাকা",
+  "registration_date": "2026-09-15",
+  "seller": {
+    "name": "মোঃ রফিকুল ইসলাম",
+    "nid": "SYNTH-NID-1980010101",
+    "address": "গ্রাম: বিরুলিয়া, সাভার, ঢাকা"
+  },
+  "buyer": {
+    "name": "তানভীর আহমেদ",
+    "nid": "SYNTH-NID-1992050505",
+    "address": "মিরপুর, ঢাকা"
+  },
+  "plot_details": {
+    "district": "ঢাকা",
+    "upazila": "সাভার",
+    "mouza": "বিরুলিয়া",
+    "jl_number": "42",
+    "khatian_number": "512",
+    "dag_number": "205",
+    "transferred_area": 12.00,
+    "unit": "decimal"
+  },
+  "deed_value_bdt": 2400000,
+  "reference_sha256": "c5d6e7f8a90123456789abcdef0123456789abcdef0123456789abcdef012345",
+  "is_synthetic": true
+}

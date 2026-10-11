@@ -1,93 +1,99 @@
-# 🎨 UI/UX DESIGN SYSTEM & VISUAL GUIDELINES
+# 🎨 TerraTrust: Bangladesh Civic-Tech UI/UX Design System
 
-**Design Philosophy:** Official Bangladesh E-Governance Standard  
-**Aesthetic Theme:** Light Green & White National Portal Identity (স্মার্ট বাংলাদেশ - ভূমি সেবা)  
-**Objective:** Create an authentic, ultra-crisp, trustworthy government web application that looks like a live production portal under the Ministry of Land (ভূমি মন্ত্রণালয়) — completely avoiding generic AI template styles.
+**Target Aesthetic:** Credible, professional, Bangladesh-inspired Civic Technology platform.  
+**Inspiration:** Contemporary e-governance standards, official Land Ministry portals (with clean modern refinement), and accessible public service dashboards.  
+**Strict Prohibition:** No generic AI-generated dark neon themes, floating blobs, random gradients, emojis as UI icons, or fabricated statistics.
 
 ---
 
-## 1. Color Palette Tokens
+## 1. Color Palette & Design Tokens
 
-The color scheme is rooted in the national identity of Bangladesh, combining deep emerald and forest greens with clean, breathable whites, crisp borders, and subtle gold accents:
+TerraTrust uses a restrained, high-contrast, Bangladesh-inspired palette centered on forest green, soft mint, clean white, and neutral slate.
 
 ```css
 :root {
-  /* Government Greens */
-  --gov-primary: #006a4e;        /* Bangladesh National Flag Deep Green */
-  --gov-primary-hover: #00523c;  /* Darker shade for active/hover */
-  --gov-primary-light: #e8f5e9;  /* Soft mint background tint */
-  --gov-secondary: #0d5c3a;      /* Deep Forest Green header & accents */
-  --gov-accent-green: #2e7d32;   /* Success / Verified Badge Green */
-  
-  /* Backgrounds & Neutrals */
-  --gov-bg-page: #f6faf7;        /* Ultra-light sage/mint tint page bg */
-  --gov-bg-card: #ffffff;        /* Pure Crisp White card surfaces */
-  --gov-bg-alt: #edf5ef;         /* Alternate row & section light bg */
-  
-  /* Text & Typography */
-  --gov-text-title: #0f291e;     /* Deep dark green-black for primary titles */
-  --gov-text-body: #2d3748;      /* Neutral slate body text */
-  --gov-text-muted: #5a6a60;     /* Muted secondary labels */
-  
-  /* Status & Security Accents */
-  --gov-gold: #c59b27;           /* Golden Seal / Official Emblem accent */
-  --gov-gold-light: #fef9e7;     /* Light gold background for notice boxes */
-  --gov-danger: #c5221f;         /* Red alert for Tampered/Forged Deed warning */
-  --gov-danger-light: #fde8e8;   /* Light red background for tamper alert */
-  --gov-warning: #d97706;        /* Orange for pending verification */
-  
-  /* Borders & Shadows */
-  --gov-border: #d0e1d4;         /* Soft natural green border */
-  --gov-border-focus: #006a4e;   /* Sharp green outline on input focus */
-  --gov-shadow-sm: 0 1px 3px rgba(0, 50, 25, 0.06);
-  --gov-shadow-md: 0 4px 12px rgba(0, 50, 25, 0.08);
-  --gov-shadow-lg: 0 10px 25px rgba(0, 50, 25, 0.12);
+  /* Primary Green Palette */
+  --color-primary: #176B45;        /* Deep Forest Green (Action buttons, active tabs, header accent) */
+  --color-primary-hover: #125638;  /* Darkened Green for hover states */
+  --color-primary-light: #E8F4EC;  /* Soft Mint Tint (Badges, active item backgrounds) */
+  --color-primary-dark: #0F3F29;   /* Deep Evergreen for emphasized text */
+
+  /* Surface & Background */
+  --color-page-bg: #F6F9F6;        /* Subtle Off-White/Sage Page Canvas */
+  --color-surface: #FFFFFF;        /* Pure White Cards and Form Containers */
+  --color-surface-hover: #F0F4F1;  /* Subtle card/row hover tint */
+  --color-border: #DCE6DE;         /* Muted Slate-Green Borders */
+  --color-border-focus: #176B45;   /* Focus outline ring */
+
+  /* Typography Colors */
+  --color-text: #24332A;           /* Deep Charcoal-Slate (Maximum readability) */
+  --color-muted: #66736A;          /* Neutral Muted Green-Grey (Subtitles, labels, helpers) */
+
+  /* Status Colors (Used Sparingly & Deliberately) */
+  --color-success: #1E824C;        /* Verified, Approved, Consistent */
+  --color-success-bg: #EAF5ED;
+  --color-warning: #B25E00;        /* In Review, Needs Correction, Pending */
+  --color-warning-bg: #FEF7EE;
+  --color-danger: #C0392B;         /* Tampered, Rejected, Security Alert */
+  --color-danger-bg: #FDEDEB;
+  --color-info: #1F618D;           /* Informational notices, draft status */
+  --color-info-bg: #EBF5FB;
 }
 ```
 
 ---
 
-## 2. Typography & Bilingual Interface
+## 2. Typography & Bilingual Localization
 
-- **Bangla Font Family:** `'SolaimanLipi'`, `'Hind Siliguri'`, `'Noto Sans Bengali'`, sans-serif.
-- **English Font Family:** `'Inter'`, system-ui, -apple-system, sans-serif.
-- **Header Elements:**
-  - Official Top Banner: `গণপ্রজাতন্ত্রী বাংলাদেশ সরকার | ভূমি মন্ত্রণালয়` (13px, uppercase, subtle gold/white).
-  - Main Brand: **TerraTrust** | **টেরাট্রাস্ট - স্মার্ট ভূমি সেবা ইকোসিস্টেম**.
-  - Dual Language Toggle: Instant Bangla (বাংলা) ↔ English (EN) switch.
+TerraTrust provides first-class bilingual support for **Bangla (বাংলা)** and **English**:
 
----
+### 2.1 Font Stack
+- **Bangla Primary:** `'Hind Siliguri'`, `'Noto Sans Bengali'`, `'Kalpurush'`, system-ui, sans-serif.
+- **Latin/English:** `'Inter'`, system-ui, -apple-system, BlinkMacSystemFont, sans-serif.
+- **Line Heights:** Generous line heights (`1.6` for body text, `1.3` for headings) to prevent Bangla vowel marks (হ্রস্ব-ই কার, দীর্ঘ-ঈ কার, য-ফলা) from clipping.
 
-## 3. Structural Layout & Components
-
-### 3.1 Official Government Top Banner
-- Features the Bangladesh Government Seal emblem, Ministry tagline, hotline `১৬১২২` (National Land Service Hotline), and Helpdesk shortcut.
-
-### 3.2 Main Navigation Bar
-- Crisp white bar with deep green text, active indicator pill (`#e8f5e9` with `#006a4e` bold text):
-  1. **হোম (Overview & Ecosystem Dashboard)**
-  2. **খতিয়ান ডিজিটাইজেশন [P1] (OCR Studio)**
-  3. **দলিল ও স্বত্ব প্রতিপাদন [P2] (Tamper-Proof Verification & QR)**
-  4. **স্মার্ট ই-নামজারি [P4] (Sub-Registry ➔ AC Land Pipeline)**
-  5. **অডিট লেজার (Immutable Ledger Chain)**
-  6. **নাগরিক ট্র্যাকিং (Citizen Status Tracker)**
-
-### 3.3 Interactive Visual Components
-1. **P1 OCR Studio:**
-   - Left side: High-contrast document viewport showing scanned Porcha with bounding-box overlays.
-   - Right side: Clean, structured government data form with automatic confidence badges (`৯৮% নির্ভুলতা`).
-2. **P2 Cryptographic Verification Station:**
-   - Real-time QR Code preview.
-   - **Tamper Simulation Playground:** An interactive sandbox where judges can click "Simulate Deed Tampering" to change a plot area or owner name, immediately turning the badge from **🟢 বৈধ ও অপরিবর্তিত (Verified Hash)** to **🔴 জাল দলিল শনাক্ত (Tampered Hash Mismatch)**.
-3. **P4 e-Mutation Workflow Stepper:**
-   - 4-step responsive stepper connecting Sub-Registry directly to AC Land:
-     - `১. সাব-রেজিস্ট্রিতে নিবন্ধন সম্পন্ন` ➔ `২. তহশিলদার তদন্ত ও প্রস্তাব` ➔ `৩. এসি ল্যান্ড শুনানি ও আদেশ` ➔ `৪. নামজারি খতিয়ান ও DCR জারি`.
-   - Actionable buttons to simulate officer approvals in real time.
+### 2.2 Authentic LandTech Terminology
+| English Term | Standard Bengali (বাংলা) | UI Usage |
+|---|---|---|
+| Land Record | ভূমি রেকর্ড | Section headers, table columns |
+| Khatian Number | খতিয়ান নম্বর | Identification badges |
+| Dag / Plot Number | দাগ নম্বর | Parcel identifiers |
+| Mouza & J.L. No | মৌজা ও জে.এল. নং | Geographical hierarchy |
+| Ownership Share | অংশ / হিস্যা | Share calculations (e.g. ০.৫০০০) |
+| Digitization | ডিজিটাইজেশন | P1 Module title |
+| Verification | নথি যাচাইকরণ | P2 Module title |
+| Mutation | নামজারি | P4 Module title |
+| Status: Approved | অনুমোদিত | State badges |
+| Status: In Review | তদন্তাধীন / পর্যালোচনায় | State badges |
+| Status: Tampered | জাল / পরিবর্তিত | Alert banners |
 
 ---
 
-## 4. Key Design Rules to Avoid "AI Template" Look
-1. **No generic dark mode neon gradients** or floating purple/pink cyber shapes.
-2. **Authentic Bangladesh Land terminology:** Use exact terms (খতিয়ান, পর্চা, মৌজা, জে.এল. নম্বর, দাগ নম্বর, হিস্যা, নামজারি, খারিজ, ডিসিআর, তৌজি, খাস জমি, সাব-রেজিস্ট্রি).
-3. **Official Seals & Badges:** Official-looking badge seals, verified stamps, and print-ready e-Khatian layout mimicking actual Ministry forms.
-4. **Real-world responsiveness:** Fluid CSS Grid and Flexbox with zero broken wrappers on standard 1080p, laptop, and mobile screens.
+## 3. Information Architecture & Layout Conventions
+
+1. **Top Civic Header:**
+   - Left: Platform Name (TerraTrust) + Tagline ("Smarter Land • Safer Future") + Bengali Subtitle ("ডিজিটাল ভূমি সেবা ইকোসিস্টেম").
+   - Center/Right: Prototype Disclaimer Badge ("গবেষণা প্রোটোটাইপ • কৃত্রিম নমুনা ডেটা"), Language Switcher (`EN` / `বাং`), System Status Indicator (API Connected / Offline).
+2. **Left Navigation Sidebar (Desktop):**
+   - Dashboard (ড্যাশবোর্ড)
+   - Record Digitization (রেকর্ড ডিজিটাইজেশন [P1])
+   - Document Verification (নথি যাচাইকরণ [P2])
+   - e-Mutation Workflow (ই-নামজারি কর্মপ্রবাহ [P4])
+   - Audit Ledger (অডিট লেজার)
+   - Documentation & Setup (ডকুমেন্টেশন)
+3. **Structured Working Areas:**
+   - Clear Breadcrumbs (`হোম / ডিজিটাইজেশন / নতুন নথি আপলোড`).
+   - Action-oriented page headers with concise instructions.
+   - Side-by-side verification and inspection layouts (left: document scan preview; right: extracted editable form fields).
+4. **Mandatory Prototype Watermark on Generated Documents:**
+   - Any generated printable DCR, Khatian, or Mutation certificate features an unambiguous watermark:
+     `DEMO PROTOTYPE ONLY • NOT AN OFFICIAL GOVERNMENT DOCUMENT`
+
+---
+
+## 4. Anti-Pattern Checklist (What TerraTrust Avoids)
+- ❌ **No glowing neon cards or cyber-punk aesthetics.**
+- ❌ **No fake government logos or seals that deceive citizens into believing this is an official ministry portal.**
+- ❌ **No emoji icons in place of professional SVG vector icons.**
+- ❌ **No empty filler lorem-ipsum paragraphs.**
+- ❌ **No fake statistics presented as real national land data.**

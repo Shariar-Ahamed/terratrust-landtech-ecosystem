@@ -1,0 +1,27 @@
+{
+  "record_id": "DEMO-LR-0004",
+  "document_type": "KHATIAN",
+  "survey_type": "BS",
+  "district": "গাজীপুর",
+  "upazila": "কালিয়াকৈর",
+  "mouza": "চন্দ্রা",
+  "jl_number": "77",
+  "khatian_number": "3304",
+  "dag_number": "819",
+  "land_type": "ভিটি",
+  "land_area": {
+    "value": 15.00,
+    "unit": "decimal"
+  },
+  "ownership_share": "১.০০০০",
+  "owners": [
+    {
+      "name": "মোছাঃ শাহিদা বেগম",
+      "father_name": "বজলুর রহমান",
+      "nid": "SYNTH-NID-1985020202",
+      "share": "১.০০০০"
+    }
+  ],
+  "reference_sha256": "8c9d0e1f2a3456789abcdef0123456789abcdef0123456789abcdef012345678",
+  "is_synthetic": true
+}

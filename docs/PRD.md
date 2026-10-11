@@ -1,72 +1,92 @@
-# 📄 PRODUCT REQUIREMENT DOCUMENT (PRD)
+# 📄 TerraTrust: Product Requirement Document (PRD)
 
-**Product Name:** TerraTrust LandTech Ecosystem (টেরাট্রাস্ট ল্যান্ডটেক ইকোসিস্টেম)  
-**Target Domain:** Smart Land Governance, Verification, and e-Mutation in Bangladesh  
-**Release Target:** LandTech Innovation Hackathon 2026 (Preliminary & Final Round)  
+**Product Name:** TerraTrust — LandTech Ecosystem (টেরাট্রাস্ট ল্যান্ডটেক ইকোসিস্টেম)  
+**Tagline:** *Smarter Land • Safer Future* (স্মার্ট ভূমি • নিরাপদ ভবিষ্যৎ)  
+**Target Domain:** Civic Technology & Smart Land Administration in Bangladesh  
+**Release Target:** LandTech Innovation Hackathon 2026  
 
 ---
 
 ## 1. Executive Summary
-TerraTrust is a next-generation Land Tech software ecosystem designed to eliminate paper-based forgery, accelerate land record digitization, and unify Sub-Registry deed transactions with Assistant Commissioner (Land) e-Mutation workflows.
+TerraTrust is a modular civic-technology web application engineered to address foundational vulnerabilities in Bangladeshi land records management: paper forgery, unverified historical records, disparate registries, and disconnected mutation procedures.
 
-The system targets three interdependent challenges:
-1. **P1 — Historical Record Digitization:** Transforming scanned, legacy Bangla Khatians (CS, SA, RS, BS) into structured, queryable digital records.
-2. **P2 — Deed & Ownership Verification:** Imbuing land deeds and khatians with cryptographic fingerprints (SHA-256), tamper-alert indicators, and verifiable QR codes.
-3. **P4 — Smart e-Mutation & Registry Workflow:** Bridging the traditional divide between deed registration (Sub-Registry) and mutation (AC Land) with an automated, trackable digital pipeline.
+By bridging document digitization (P1), cryptographic verification (P2), and simulated e-mutation (P4), TerraTrust delivers a verifiable, end-to-end prototype designed to inspire nationwide e-governance modernization.
 
 ---
 
-## 2. User Personas & Use Cases
+## 2. Target Personas & User Journeys
 
-### Persona 1: General Citizen & Land Buyer (মোঃ রফিকুল ইসলাম - ক্রেতা)
-- **Goal:** Wants to verify whether a seller's deed and khatian are genuine before purchasing land, and wants their post-purchase mutation done automatically without bureaucratic delays or bribes.
-- **Pain Points:** Fear of buying disputed/forged land; multiple visits to AC Land and Sub-Registry offices; weeks of uncertainty.
+### Persona A: Citizen / Land Buyer (নাগরিক / ক্রেতা)
+- **Profile:** Wants to purchase a parcel of land in Savar, Dhaka.
+- **Pain Points:** Fear of altered deeds, conflicting khatian numbers, double-selling, and lengthy manual visits to AC Land and Sub-Registry offices.
+- **Need:** Ability to view transparent document hashes, examine extracted khatian details, and submit/track an e-mutation application with instant status updates.
 
-### Persona 2: Sub-Registry Officer (সাব-রেজিস্ট্রার)
-- **Goal:** Verify that the seller actually owns the stated share (হিস্যা) in the latest RS/BS Khatian before approving registration.
-- **Pain Points:** Lack of real-time link with AC Land database; relying on easily forged physical stamp paper copies.
+### Persona B: Sub-Registry Officer (সাব-রেজিস্ট্রি কর্মকর্তা)
+- **Profile:** Manages deed registration under the Ministry of Law.
+- **Pain Points:** Lacks automated tools to verify physical khatian copies against digitized records before registering transfer deeds.
+- **Need:** Document scanning, OCR parsing, SHA-256 hash comparison, and automatic handoff of deed data to the AC Land office.
 
-### Persona 3: Assistant Commissioner of Land / AC Land (সহকারী কমিশনার - ভূমি)
-- **Goal:** Automatically receive verified deed data upon registration; review surveyor/tahsildar reports; approve or reject mutation with automated share deduction.
-- **Pain Points:** Backlog of manual mutation petitions; difficulty checking historical chain of title across CS/SA/RS.
+### Persona C: Assistant Commissioner of Land / AC Land (সহকারী কমিশনার - ভূমি)
+- **Profile:** Evaluates mutation (নামজারি) applications under the Ministry of Land.
+- **Pain Points:** Overwhelming backlog of manual mutation petitions, delayed field reports from Union Land Officers (তহশিলদার), and no automated chain-of-title checks.
+- **Need:** An integrated review workspace where applicant deed records, digitized khatians, and surveyor notes are reviewed with auditable status approvals.
 
 ---
 
 ## 3. Functional Requirements
 
-### 3.1 Module 1: Historical Record Digitizer & OCR Studio [P1]
-- **FR-1.1 Document Ingestion:** Allow users to upload scanned images or PDFs of Khatians/Porchas (or pick from pre-curated synthetic templates: CS, SA, RS, BS).
-- **FR-1.2 Bangla OCR Engine:** Process handwritten/printed Bangla text from documents and extract bounding-box annotations.
-- **FR-1.3 Field Extraction & Structuring:** Automatically isolate key fields:
+### 3.1 Module A: Central Civic-Tech Dashboard
+- **FR-D.1:** Real-time summary metrics calculated directly from persisted demo database records:
+  - Total Digitized Records (ডিজিটাইজড রেকর্ড)
+  - Documents Verified & Integrity Status (যাচাইকৃত নথি)
+  - Active e-Mutation Applications (চলমান নামজারি আবেদন)
+  - Pending Review Tasks (পর্যালোচনাধীন কাজ)
+- **FR-D.2:** Clear visual banner marking the platform as an experimental civic-tech prototype using synthetic demo data.
+- **FR-D.3:** Direct navigation to Digitization, Verification, and Mutation modules.
+
+### 3.2 Module B: Historical Land Record Digitization [P1]
+- **FR-P1.1 Ingestion:** File upload supporting `.pdf`, `.jpg`, `.jpeg`, and `.png` formats with a 15 MB file size limit and MIME-type validation.
+- **FR-P1.2 Computer Vision Preprocessing:** Grayscale conversion, Otsu thresholding, noise reduction, and deskewing via OpenCV.
+- **FR-P1.3 OCR Engine:** Tesseract OCR pipeline processing Bengali (`ben`) and English (`eng`) scripts with explicit fallback when system binaries are not present.
+- **FR-P1.4 Field Structuring:** Automatic extraction of candidate fields:
+  - Record ID (রেকর্ড আইডি)
+  - Mouza & J.L. No (মৌজা ও জে.এল. নং)
+  - Khatian Number (খতিয়ান নং)
+  - Dag / Plot Number (দাগ নং)
   - Survey Type (`CS`, `SA`, `RS`, `BS / City Survey`)
-  - Location: District (জেলা), Upazila/Thana (উপজেলা), Mouza (মৌজা), J.L. No (জে.এল. নং)
-  - Records: Khatian No (খতিয়ান নং), Dag No (দাগ নং)
-  - Ownership: Owner Name (মালিকের নাম), Father/Husband Name, Ownership Share (অংশ/হিস্যা, e.g. `০.৫০০০` or `১৬ আনা`)
-  - Land Classification: Land Type (জমির শ্রেণী - নাল, ভিটি, ধানী, বাড়ি) & Area (শতক / একর)
-- **FR-1.4 Human-in-the-Loop Validation:** Provide a side-by-side view where an operator can inspect extracted fields against the original document scan, make edits, and save to the structured database.
+  - Land Area & Measurement Unit (জমির পরিমাণ ও একক - শতক/একর)
+- **FR-P1.5 Human-in-the-Loop Review:** Side-by-side view presenting the uploaded document scan and editable candidate fields. The user can correct OCR extraction inaccuracies and submit as `Reviewed & Confirmed`.
+- **FR-P1.6 Distinction of Data State:** Unprocessed OCR text is distinctly separated from user-confirmed digital records.
 
-### 3.2 Module 2: Cryptographic Verification & Tamper Detection [P2]
-- **FR-2.1 Digital Fingerprint Generation:** Compute deterministic SHA-256 hashes of complete deed data payloads (including buyer, seller, plot coordinates, shares, registration date).
-- **FR-2.2 Verifiable QR Code Generator:** Embed a tamper-resistant cryptographic verification payload into a standard QR code suitable for printing onto deed covers or khatian certificates.
-- **FR-2.3 Live Tamper Detection Engine:** Interactive simulation where modifying even 1 character in the deed payload immediately breaks hash consensus and triggers an emphatic visual alert:
-  - 🟢 **VALID / VERIFIED:** "দলিল ক্রিপ্টোগ্রাফিকভাবে সুরক্ষিত ও অপরিবর্তিত (Verified Authenticity)"
-  - 🔴 **TAMPERED / FORGED:** "সতর্কবার্তা: অননুমোদিত পরিবর্তন বা জাল দলিল শনাক্ত হয়েছে! (Hash Mismatch Detected)"
-- **FR-2.4 Immutable Audit Ledger:** Maintain a linear hash-chained audit log recording every creation, update, and transfer event.
+### 3.3 Module C: Document & Record Verification [P2]
+- **FR-P2.1 Document Hashing:** Deterministic SHA-256 calculation on uploaded files and document payloads.
+- **FR-P2.2 Reference Integrity Check:** Compares the computed SHA-256 hash against pre-registered synthetic reference records.
+- **FR-P2.3 Prototype QR Code:** Generates safe, internal SVG/Canvas QR codes linking to prototype verification summaries (never pointing to external live systems).
+- **FR-P2.4 Sample Consistency Check:** Compares extracted metadata (Mouza, Dag, Khatian, Owner) against canonical reference records, highlighting field mismatches.
+- **FR-P2.5 Honest Outcome Reporting:** Displays distinct results:
+  - `FILE_INTEGRITY_MATCH` / `FILE_TAMPERED`
+  - `SAMPLE_RECORD_CONSISTENT` / `FIELD_MISMATCH`
+  - Explicit disclaimer: *"Hash matching validates file integrity against known digital copies; it does not confer legal ownership."*
+- **FR-P2.6 Audit Trail:** Chronological immutable log of verification timestamps, inspector roles, and remarks.
 
-### 3.3 Module 3: Smart e-Mutation & Registry Pipeline [P4]
-- **FR-3.1 Automated Deed-to-Mutation Trigger:** Once a deed is registered at the Sub-Registry module, it automatically spawns an e-Mutation application into the AC Land workflow.
-- **FR-3.2 Share & Title Cross-Check:** Check if the seller's registered share matches the remaining unencumbered share in the seller's active Khatian.
-- **FR-3.3 4-Stage Workflow State Machine:**
-  1. `SUBMITTED`: Deed completed at Sub-Registry; e-Mutation ticket generated.
-  2. `TAHSILDAR_REVIEW`: Union Land Officer (তহশিলদার) field report & boundary inquiry.
-  3. `HEARING_NOTICE`: Notice generated for interested parties / AC Land order.
-  4. `APPROVED_MUTATED`: New digital Khatian generated for buyer, old Khatian updated/deducted, DCR fee receipt issued.
-- **FR-3.4 Application Tracking:** Provide a public/citizen tracking interface where entering the Tracking Number displays real-time progress, stage timestamps, and printable digital DCR/Khatian.
+### 3.4 Module D: Simulated e-Mutation Workflow [P4]
+- **FR-P4.1 Application Creation:** Citizens/officers can create synthetic mutation applications with applicant name, deed number, khatian reference, transfer area, and required document checklist.
+- **FR-P4.2 6-Stage State Machine:**
+  1. `DRAFT` (খসড়া)
+  2. `SUBMITTED` (দাখিলকৃত)
+  3. `IN_REVIEW` (তদন্তাধীন / পর্যালোচনায়)
+  4. `NEEDS_CORRECTION` (সংশোধন প্রয়োজন)
+  5. `APPROVED` (অনুমোদিত)
+  6. `REJECTED` (বাতিলকৃত)
+- **FR-P4.3 Role-Based Actions:** Simulated Officer roles (Citizen, Tahsildar, AC Land Officer) with role-guarded state transitions.
+- **FR-P4.4 Application Tracking:** Public tracking screen where entering an Application ID reveals current stage, reviewer timeline, and audit logs.
+- **FR-P4.5 Digital Certificate / DCR:** Printable summary certificate with a prominent watermark: `DEMO PROTOTYPE ONLY • NOT A LEGAL DOCUMENT`.
 
 ---
 
-## 4. Non-Functional Requirements
-- **NFR-1 Security & Privacy Compliance:** Zero collection of real personally identifiable information (PII). All records use realistic synthetic Bangladeshi personas.
-- **NFR-2 Performance:** OCR parsing & extraction under 3 seconds; cryptographic verification in under 200 milliseconds.
-- **NFR-3 Accessibility & Localization:** Dual language support (Bangla primary, English secondary); high-contrast government color palette compliant with WCAG AA standards.
-- **NFR-4 Responsiveness:** Fluid layouts functioning seamlessly on desktop monitors, tablets, and mobile devices.
+## 4. Non-Functional Requirements (NFR)
+- **NFR-1 Privacy & Compliance:** 100% compliant with LandTech 2026 Section 8 rules (Zero PII, no scraping).
+- **NFR-2 Performance:** Initial page load under 1.5 seconds; API health and verification endpoints response under 200ms; OCR processing under 5s.
+- **NFR-3 Accessibility & Design:** High-contrast government color palette (WCAG AA), accessible form labels, keyboard navigation, and responsive layouts across mobile (360px+), tablet, and desktop viewports.
+- **NFR-4 Localization:** Complete bilingual support (English and বাংলা Unicode) with standard Bangladeshi LandTech vocabulary.
+- **NFR-5 Extensibility:** Modular folder structure allowing future modules (P3, P5) without re-architecting existing features.

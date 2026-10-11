@@ -1,132 +1,189 @@
-# 📡 API SPECIFICATION & DATA CONTRACTS
+# 📡 TerraTrust: REST API Specification (v1)
 
-**Backend Base URL:** `http://localhost:8000/api`  
-**Protocol:** RESTful over HTTP/JSON  
-**Authentication:** Header-based Role Simulating (`X-User-Role: citizen | officer | admin`)  
-
----
-
-## 1. P1: Historical Record Digitization Endpoints
-
-### 1.1 Ingest & Digitization
-- **POST** `/ocr/digitize`
-  - **Description:** Accepts a scanned image or selects a synthetic sample to extract Bangla text & structured fields.
-  - **Request Body (Multipart Form or JSON):**
-    ```json
-    {
-      "sample_id": "RS_SAVAR_502", 
-      "survey_type_hint": "RS"
-    }
-    ```
-  - **Response (200 OK):**
-    ```json
-    {
-      "status": "success",
-      "extracted_data": {
-        "survey_type": "RS",
-        "district": "ঢাকা",
-        "upazila": "সাভার",
-        "mouza": "বিরুলিয়া",
-        "jl_no": "42",
-        "khatian_no": "1482",
-        "dag_no": "502",
-        "land_category": "ভিটি",
-        "total_area_decimal": 24.5,
-        "confidence_score": 0.98,
-        "owners": [
-          {"name": "আব্দুল করিম", "share": 0.5},
-          {"name": "আমেনা বেগম", "share": 0.5}
-        ]
-      },
-      "bounding_boxes": [
-        {"field": "khatian_no", "box": [120, 45, 80, 25]},
-        {"field": "dag_no", "box": [210, 45, 60, 25]}
-      ]
-    }
-    ```
+**Base URL:** `/api/v1`  
+**Protocol:** HTTP/1.1 REST (JSON)  
+**Interactive Docs:** Swagger UI available at `/docs`, ReDoc at `/redoc`
 
 ---
 
-## 2. P2: Cryptographic Verification Endpoints
+## 1. System Health & Environment Status
 
-### 2.1 Verify Document Integrity (Tamper Detection)
-- **POST** `/verify/deed`
-  - **Description:** Compares payload against ledger hash; triggers tamper alert if mismatched.
-  - **Request Body:**
-    ```json
-    {
-      "deed_number": "DEED-2026-SR-8841",
-      "payload": {
-        "seller_name": "আব্দুল করিম",
-        "buyer_name": "মোঃ শফিকুল ইসলাম",
-        "transferred_area_decimal": 6.125,
-        "dag_number": "502"
-      }
-    }
-    ```
-  - **Response (200 OK):**
-    ```json
-    {
-      "is_valid": true,
-      "computed_hash": "9f83c6051888229f64fd617b2f0f8a29928288b8e05f6e80b2d6a59b5840b2f5",
-      "ledger_hash": "9f83c6051888229f64fd617b2f0f8a29928288b8e05f6e80b2d6a59b5840b2f5",
-      "status_label": "VERIFIED_AUTHENTIC",
-      "tampered_fields": []
-    }
-    ```
+### `GET /api/v1/health`
+Checks backend server status, database connectivity, and environment parameters.
 
-### 2.2 Get Immutable Audit Ledger
-- **GET** `/ledger/chain`
-  - **Response (200 OK):**
-    ```json
-    {
-      "total_blocks": 5,
-      "chain": [
-        {
-          "block_index": 1,
-          "timestamp": "2026-10-11T08:00:00Z",
-          "action": "DEED_REGISTERED",
-          "deed_id": "DEED-2026-SR-8841",
-          "current_hash": "9f83c60518...",
-          "previous_hash": "0000000000..."
-        }
-      ]
-    }
-    ```
+**Response `200 OK`:**
+```json
+{
+  "status": "healthy",
+  "version": "1.0.0",
+  "timestamp": "2026-10-11T13:00:00Z",
+  "database": {
+    "engine": "MongoDB",
+    "connected": true,
+    "database_name": "terratrust"
+  },
+  "ocr_engine": {
+    "tesseract_installed": false,
+    "bengali_language_pack": false,
+    "opencv_available": true,
+    "status": "OCR_DEPENDENCY_REQUIRED"
+  }
+}
+```
 
 ---
 
-## 3. P4: Smart e-Mutation Workflow Endpoints
+## 2. Document Ingestion & Storage [P1]
 
-### 3.1 List e-Mutation Cases
-- **GET** `/mutation/cases`
-  - **Query Params:** `?stage=TAHSILDAR_REVIEW&district=ঢাকা`
+### `POST /api/v1/documents`
+Uploads a scanned land document (PDF, PNG, JPG). Validates size (max 15MB) and MIME type.
 
-### 3.2 Advance Workflow Stage
-- **POST** `/mutation/{case_id}/advance`
-  - **Request Body:**
-    ```json
+**Form Data:**
+- `file`: Binary file stream
+- `document_type`: `KHATIAN` | `DEED` | `PORCHA`
+- `survey_type`: `CS` | `SA` | `RS` | `BS` (optional)
+
+**Response `201 Created`:**
+```json
+{
+  "document_id": "DOC-2026-0001",
+  "filename": "rs_khatian_birulia_42.png",
+  "content_type": "image/png",
+  "file_size_bytes": 1420580,
+  "sha256_hash": "a1b2c3d4e5f6...32bytes",
+  "upload_timestamp": "2026-10-11T13:01:00Z",
+  "preview_url": "/api/v1/documents/DOC-2026-0001/preview"
+}
+```
+
+### `GET /api/v1/documents/{id}`
+Retrieves document metadata by ID.
+
+---
+
+## 3. Optical Character Recognition (OCR) [P1]
+
+### `POST /api/v1/documents/{id}/ocr`
+Executes OpenCV image preprocessing and Tesseract OCR parsing.
+
+**Response `200 OK`:**
+```json
+{
+  "document_id": "DOC-2026-0001",
+  "status": "COMPLETED",
+  "ocr_raw_text": "বাংলাদেশ ফরম নং ১০৭\nখতিয়ান নং ৫১২\nমৌজা: বিরুলিয়া...",
+  "extracted_fields": {
+    "mouza": "বিরুলিয়া",
+    "jl_number": "42",
+    "khatian_number": "512",
+    "dag_number": "205",
+    "survey_type": "RS",
+    "land_area": 12.5,
+    "unit": "decimal",
+    "owner_name": "মোঃ রফিকুল ইসলাম"
+  },
+  "confidence_score": 0.88,
+  "review_status": "NEEDS_REVIEW"
+}
+```
+
+---
+
+## 4. Land Records Registry
+
+### `GET /api/v1/records/{id}`
+Returns a canonical structured digital land record.
+
+### `PATCH /api/v1/records/{id}`
+Updates human-verified corrections to an extracted record.
+
+---
+
+## 5. Cryptographic Verification & Tamper Detection [P2]
+
+### `POST /api/v1/verifications`
+Evaluates a document's SHA-256 fingerprint and metadata consistency against canonical records.
+
+**Request Body:**
+```json
+{
+  "document_id": "DOC-2026-0001",
+  "sha256_hash": "a1b2c3d4e5f6...",
+  "candidate_fields": {
+    "khatian_number": "512",
+    "dag_number": "205",
+    "mouza": "বিরুলিয়া"
+  }
+}
+```
+
+**Response `200 OK`:**
+```json
+{
+  "verification_id": "VER-2026-8812",
+  "timestamp": "2026-10-11T13:02:00Z",
+  "file_integrity": {
+    "status": "MATCH",
+    "computed_hash": "a1b2c3d4...",
+    "reference_hash": "a1b2c3d4...",
+    "is_tampered": false
+  },
+  "record_consistency": {
+    "status": "CONSISTENT",
+    "matched_fields": ["mouza", "khatian_number", "dag_number"],
+    "discrepancies": []
+  },
+  "qr_payload": "https://terratrust.diu.edu.bd/verify?ref=VER-2026-8812",
+  "disclaimer": "This cryptographic verification confirms digital file integrity against internal synthetic reference copies. It does not confer legal ownership."
+}
+```
+
+---
+
+## 6. Simulated e-Mutation Workflow [P4]
+
+### `POST /api/v1/mutations`
+Submits a simulated mutation application.
+
+**Request Body:**
+```json
+{
+  "applicant_name": "মোঃ রফিকুল ইসলাম",
+  "applicant_nid": "SYNTH-NID-1980010101",
+  "deed_number": "DEED-2026-4401",
+  "target_khatian_number": "512",
+  "mouza": "বিরুলিয়া",
+  "proposed_area": 12.5,
+  "unit": "decimal"
+}
+```
+
+**Response `201 Created`:**
+```json
+{
+  "application_id": "MUT-2026-0091",
+  "tracking_number": "TT-MUT-2026-0091",
+  "status": "SUBMITTED",
+  "submitted_at": "2026-10-11T13:03:00Z",
+  "timeline": [
     {
-      "next_stage": "HEARING_NOTICE",
-      "officer_notes": "সরেজমিন তদন্তে দাগ ও সীমানা সঠিক পাওয়া গেছে।",
-      "action_by": "ইউনিয়ন ভূমি সহকারী কর্মকর্তা"
+      "stage": "SUBMITTED",
+      "timestamp": "2026-10-11T13:03:00Z",
+      "actor_role": "CITIZEN",
+      "note": "Application submitted with attached deed and porcha."
     }
-    ```
+  ]
+}
+```
 
-### 3.3 Public Citizen Tracking
-- **GET** `/mutation/track/{tracking_number}`
-  - **Response (200 OK):**
-    ```json
-    {
-      "tracking_number": "MUT-2026-DH-7712",
-      "current_stage": "APPROVED_MUTATED",
-      "current_stage_bangla": "নামজারি খতিয়ান ও DCR প্রস্তুত",
-      "timeline": [
-        {"stage": "SUBMITTED", "timestamp": "2026-10-01", "completed": true},
-        {"stage": "TAHSILDAR_REVIEW", "timestamp": "2026-10-04", "completed": true},
-        {"stage": "HEARING", "timestamp": "2026-10-08", "completed": true},
-        {"stage": "APPROVED_MUTATED", "timestamp": "2026-10-11", "completed": true}
-      ],
-      "generated_khatian_id": "KH-MUT-2026-0041"
-    }
-    ```
+### `PATCH /api/v1/mutations/{id}/status`
+Transitions application state with role authentication.
+
+**Request Body:**
+```json
+{
+  "next_status": "IN_REVIEW",
+  "actor_role": "TAHSILDAR",
+  "reviewer_note": "Union Land Office boundary verification in progress."
+}
+```
