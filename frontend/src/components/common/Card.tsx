@@ -18,15 +18,15 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div className={`bg-white border border-[#CFE0D5] rounded-xl shadow-xs overflow-hidden ${className}`}>
       {(title || action) && (
-        <div className="px-5 py-3.5 bg-[#FAFDFB] border-b border-[#CFE0D5] flex items-center justify-between">
-          <div className="border-l-3 border-[#115E39] pl-2.5">
-            {title && <h3 className="font-bold text-[#1C2E24] text-sm sm:text-base leading-snug">{title}</h3>}
+        <div className="px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAFDFB] border-b border-[#CFE0D5] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+          <div className="border-l-3 border-[#115E39] pl-2.5 min-w-0">
+            {title && <h3 className="font-bold text-[#1C2E24] text-sm sm:text-base leading-snug truncate">{title}</h3>}
             {subtitle && <p className="text-xs text-[#526659] mt-0.5 font-medium">{subtitle}</p>}
           </div>
-          {action && <div>{action}</div>}
+          {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-3.5 sm:p-5">{children}</div>
     </div>
   );
 };

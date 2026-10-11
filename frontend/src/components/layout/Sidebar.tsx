@@ -70,12 +70,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
 
   return (
     <>
-      {/* 1. Floating Quick-Open Tab on the Left Edge when Collapsed */}
+      {/* 1. Floating Quick-Open Tab on the Left Edge when Collapsed (Desktop Only) */}
       {!isOpen && (
         <button
           type="button"
           onClick={onToggle}
-          className="fixed left-0 top-32 z-30 bg-[#0B4D2C] hover:bg-[#0F5433] text-white px-2.5 py-3 rounded-r-xl shadow-lg border-y border-r border-[#D4AF37] flex items-center gap-1.5 transition-all transform hover:translate-x-1 group cursor-pointer"
+          className="hidden lg:flex fixed left-0 top-32 z-30 bg-[#0B4D2C] hover:bg-[#0F5433] text-white px-2.5 py-3 rounded-r-xl shadow-lg border-y border-r border-[#D4AF37] items-center gap-1.5 transition-all transform hover:translate-x-1 group cursor-pointer"
           title={language === 'bn' ? 'সেবা মেনু খুলুন (ক্লিক করুন)' : 'Open Services Menu'}
         >
           <ChevronRight className="w-4 h-4 text-[#A3D9B8] group-hover:text-white transition-transform group-hover:scale-125" />
@@ -85,21 +85,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
         </button>
       )}
 
-      {/* 2. Mobile Backdrop (when open on small screens) */}
+      {/* 2. Mobile & Tablet Backdrop (when open on small screens) */}
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-black/40 backdrop-blur-xs z-30 md:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 lg:hidden"
           aria-hidden="true"
         />
       )}
 
       {/* 3. Collapsible Left Sidebar */}
       <aside
-        className={`fixed md:sticky top-[90px] left-0 z-40 md:z-20 h-[calc(100vh-90px)] bg-white border-r border-[#CFE0D5] flex flex-col justify-between p-4 shadow-xl md:shadow-xs transition-all duration-300 ease-in-out ${
+        className={`fixed lg:sticky top-0 lg:top-[90px] left-0 z-50 lg:z-20 h-full lg:h-[calc(100vh-90px)] bg-white border-r border-[#CFE0D5] flex flex-col justify-between p-4 shadow-2xl lg:shadow-xs transition-all duration-300 ease-in-out ${
           isOpen
             ? 'w-72 translate-x-0 opacity-100'
-            : '-translate-x-full md:w-0 md:p-0 md:border-r-0 md:opacity-0 overflow-hidden pointer-events-none'
+            : '-translate-x-full lg:w-0 lg:p-0 lg:border-r-0 lg:opacity-0 overflow-hidden pointer-events-none'
         }`}
       >
         <div className="space-y-4 min-w-[250px]">

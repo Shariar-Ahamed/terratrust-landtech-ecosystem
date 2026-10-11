@@ -236,7 +236,7 @@ export const DigitizationPage: React.FC = () => {
               }}
               className="space-y-4"
             >
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gov-text block mb-1">{t.fieldRecordId}</label>
                   <input
@@ -262,7 +262,7 @@ export const DigitizationPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gov-text block mb-1">{t.fieldMouza}</label>
                   <input
@@ -283,7 +283,7 @@ export const DigitizationPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gov-text block mb-1">{t.fieldDagNo}</label>
                   <input
@@ -304,7 +304,7 @@ export const DigitizationPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gov-text block mb-1">{t.fieldOwnerName}</label>
                   <input
@@ -327,7 +327,7 @@ export const DigitizationPage: React.FC = () => {
               </div>
 
               {/* Confirmation Button */}
-              <div className="pt-4 border-t border-gov-border flex items-center justify-between">
+              <div className="pt-4 border-t border-gov-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <span className="text-xs text-gov-muted">
                   {language === 'bn' ? 'স্ট্যাটাস: পর্যালোচনাধীন' : 'Status: Human Review Active'}
                 </span>

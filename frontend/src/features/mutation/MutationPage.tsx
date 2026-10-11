@@ -193,7 +193,7 @@ export const MutationPage: React.FC = () => {
           >
             {/* Visual Stepper */}
             <div className="py-4 border-b border-gov-border">
-              <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 text-center">
                 {stages.map((st, idx) => {
                   const isPassed =
                     st.stage === activeApp.status ||
@@ -341,8 +341,8 @@ export const MutationPage: React.FC = () => {
 
       {/* Printable Certificate Modal */}
       {showCertificateModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-8 shadow-2xl relative border-4 border-gov-primary/20">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-8 shadow-2xl relative border-4 border-gov-primary/20 max-h-[90vh] overflow-y-auto">
             {/* Watermark Overlay */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.06] select-none rotate-[-30deg]">
               <span className="text-6xl font-extrabold text-gov-primary text-center leading-none">
@@ -427,8 +427,8 @@ export const MutationPage: React.FC = () => {
 
       {/* New Mutation Application Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setShowNewModal(false)}
               className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg"
@@ -454,7 +454,7 @@ export const MutationPage: React.FC = () => {
                   className="w-full px-3 py-2 border rounded-lg focus:ring-1 focus:ring-gov-primary"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold block mb-1">দলিল নম্বর</label>
                   <input

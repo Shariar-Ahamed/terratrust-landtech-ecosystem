@@ -3,36 +3,59 @@ import { NavLink } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
   ShieldCheck,
-  Globe,
   Landmark,
+  Menu,
+  X
 } from 'lucide-react';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  isSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }) => {
   const { language, setLanguage, t } = useLanguage();
 
   return (
     <header className="sticky top-0 z-40 shadow-sm">
       {/* 1. Main Unified Slim Government Navigation Bar (h-16 / 64px) Full Width Flex */}
       <div className="bg-[#0B4D2C] text-white border-b-2 border-[#D4AF37] w-full">
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
           
-          {/* Left: Brand Identity (Pinned to Far Left) */}
-          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
+          {/* Left: Brand Identity & Mobile Menu Toggle */}
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+            {/* Mobile Sidebar Hamburger Toggle Button */}
+            {onToggleSidebar && (
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                className="lg:hidden p-1.5 sm:p-2 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/30 text-white border border-white/20 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                aria-label="Toggle navigation menu"
+                title={isSidebarOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
+              >
+                {isSidebarOpen ? (
+                  <X className="w-5 h-5 text-white" />
+                ) : (
+                  <Menu className="w-5 h-5 text-white" />
+                )}
+              </button>
+            )}
+
             {/* Brand Logo & Name */}
-            <NavLink to="/" className="flex items-center gap-2.5 flex-shrink-0 group">
-              <div className="w-9 h-9 rounded-lg bg-white text-[#0B4D2C] flex items-center justify-center shadow font-black border border-[#D4AF37]">
-                <Landmark className="w-5 h-5 text-[#0B4D2C]" />
+            <NavLink to="/" className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0 group">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white text-[#0B4D2C] flex items-center justify-center shadow font-black border border-[#D4AF37] shrink-0">
+                <Landmark className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-[#0B4D2C]" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-black tracking-tight text-white group-hover:text-[#E2F7EA] transition-colors">
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <span className="text-sm sm:text-lg font-black tracking-tight text-white group-hover:text-[#E2F7EA] transition-colors whitespace-nowrap">
                     {t.brandName}
                   </span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-white/15 text-[#C4E8D1] border border-white/20">
+                  <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-white/15 text-[#C4E8D1] border border-white/20 whitespace-nowrap">
                     {language === 'bn' ? 'স্মার্ট ভূমি সেবা' : 'CivicTech'}
                   </span>
                 </div>
-                <p className="text-[10px] text-[#A3D9B8] leading-tight font-medium hidden sm:block">
+                <p className="text-[10px] text-[#A3D9B8] leading-tight font-medium hidden md:block">
                   {t.brandTagline}
                 </p>
               </div>
@@ -44,18 +67,14 @@ export const Header: React.FC = () => {
             {language === 'bn' ? 'ডিজিটাল ভূমি রেকর্ড, যাচাইকরণ ও ই-নামজারি প্ল্যাটফর্ম' : 'Digital Land Records, Verification & e-Mutation Platform'}
           </div>
 
-          {/* Right Utility Bar: Optimized Language Switcher (Pinned to Far Right) */}
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-            {/* Optimized Segmented Language Switcher */}
-            <div className="flex items-center bg-[#07361E]/90 rounded-full p-1 border border-[#D4AF37]/40 shadow-xs">
-              <div className="pl-2 pr-1 flex items-center text-[#F3E5AB]">
-                <Globe className="w-3.5 h-3.5 text-[#A3D9B8]" />
-              </div>
-              <div className="flex items-center gap-1">
+          {/* Right Utility Bar: Pure Symmetrical [বাং | EN] Language Switcher */}
+          <div className="flex items-center shrink-0">
+            <div className="flex items-center bg-[#07361E]/90 rounded-full p-0.5 sm:p-1 border border-[#D4AF37]/40 shadow-xs shrink-0">
+              <div className="flex items-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
-                  className={`px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
                     language === 'bn'
                       ? 'bg-white text-[#0B4D2C] shadow-sm ring-1 ring-black/10'
                       : 'text-[#C4E8D1] hover:text-white hover:bg-white/10'
@@ -67,7 +86,7 @@ export const Header: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
                     language === 'en'
                       ? 'bg-white text-[#0B4D2C] shadow-sm ring-1 ring-black/10'
                       : 'text-[#C4E8D1] hover:text-white hover:bg-white/10'

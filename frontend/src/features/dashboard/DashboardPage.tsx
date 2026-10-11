@@ -43,22 +43,32 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Service Action Buttons */}
-          <div className="flex flex-wrap sm:flex-nowrap gap-3 w-full lg:w-auto">
+          {/* Quick Service Action Buttons (Optimized Compact & Proportional) */}
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
             <Link
               to="/digitize"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0B4D2C] hover:bg-[#F0F7F2] font-extrabold text-xs shadow transition-all hover:scale-[1.02]"
+              className="group inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white text-[#0B4D2C] font-bold text-xs shadow-xs hover:shadow-md hover:bg-[#F4FAF6] border border-white/80 hover:border-emerald-200 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
             >
-              <FileScan className="w-4 h-4 text-[#0B4D2C]" />
-              <span>{t.btnStartDigitize}</span>
+              <div className="w-6 h-6 rounded-md bg-[#E5F3EB] text-[#0B4D2C] flex items-center justify-center shrink-0 group-hover:bg-[#0B4D2C] group-hover:text-white transition-colors duration-200">
+                <FileScan className="w-3.5 h-3.5" />
+              </div>
+              <span className="whitespace-nowrap">
+                {language === 'bn' ? 'খতিয়ান আপলোড (OCR)' : 'Upload Khatian'}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#0B4D2C]/40 group-hover:text-[#0B4D2C] group-hover:translate-x-0.5 transition-all duration-200 shrink-0" />
             </Link>
 
             <Link
               to="/verify"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#E5F3EB] text-[#0B4D2C] hover:bg-white font-extrabold text-xs shadow transition-all hover:scale-[1.02]"
+              className="group inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white text-[#0B4D2C] font-bold text-xs shadow-xs hover:shadow-md hover:bg-[#F4FAF6] border border-white/80 hover:border-emerald-200 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
             >
-              <ShieldCheck className="w-4 h-4 text-[#0B4D2C]" />
-              <span>{t.btnVerifyDocument}</span>
+              <div className="w-6 h-6 rounded-md bg-[#E5F3EB] text-[#0B4D2C] flex items-center justify-center shrink-0 group-hover:bg-[#0B4D2C] group-hover:text-white transition-colors duration-200">
+                <ShieldCheck className="w-3.5 h-3.5" />
+              </div>
+              <span className="whitespace-nowrap">
+                {language === 'bn' ? 'দলিল যাচাই' : 'Verify Document'}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#0B4D2C]/40 group-hover:text-[#0B4D2C] group-hover:translate-x-0.5 transition-all duration-200 shrink-0" />
             </Link>
           </div>
         </div>
@@ -66,12 +76,12 @@ export const DashboardPage: React.FC = () => {
 
       {/* 2. Key System Metrics (Spacious 4-Column Grid) */}
       <div>
-        <div className="flex items-center justify-between mb-3 px-1">
-          <h2 className="text-sm font-bold text-[#0B4D2C] uppercase tracking-wider flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 px-1 gap-1">
+          <h2 className="text-xs sm:text-sm font-bold text-[#0B4D2C] uppercase tracking-wider flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#115E39]" />
             <span>{language === 'bn' ? 'বাস্তব ডেটাভিত্তিক পরিসংখ্যান ও মেট্রিক্স' : 'System Metrics & Operational Stats'}</span>
           </h2>
-          <span className="text-xs text-[#526659]">
+          <span className="text-[11px] sm:text-xs text-[#526659]">
             {language === 'bn' ? '100% সিন্থেটিক ডেটাসেট' : '100% Synthetic Dataset'}
           </span>
         </div>

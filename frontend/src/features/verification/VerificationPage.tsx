@@ -75,9 +75,9 @@ export const VerificationPage: React.FC = () => {
       </div>
 
       {/* Deed Selection Tabs */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <label className="text-xs font-semibold text-gov-text">{t.selectDeedToVerify}</label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {initialDeeds.map((deed, index) => (
             <button
               key={deed.deed_number}
