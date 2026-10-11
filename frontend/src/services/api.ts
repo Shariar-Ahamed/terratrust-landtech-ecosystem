@@ -1,7 +1,7 @@
 import type { LandRecord, MutationApplication, SystemHealth, AuditLogEntry, RegisteredDeed } from '../types';
 import { initialLandRecords, initialMutations, initialAuditLogs, initialDeeds, defaultSystemHealth } from '../data/mockData';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://terratrust-backend-xg63.onrender.com/api/v1';
 
 function getHeaders(customHeaders: Record<string, string> = {}): HeadersInit {
   const role = localStorage.getItem('terratrust_role') || 'CITIZEN';
