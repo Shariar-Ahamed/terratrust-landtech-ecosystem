@@ -2,7 +2,13 @@
 
 **Base URL:** `/api/v1`  
 **Protocol:** HTTP/1.1 REST (JSON)  
-**Interactive Docs:** Swagger UI available at `/docs`, ReDoc at `/redoc`
+**Interactive Docs:** Swagger UI available at `/docs`, ReDoc at `/redoc`  
+**Role-Based Access Control (RBAC):** Request authorization is governed by the `X-User-Role` header:
+- `CITIZEN`: Land searches, OCR ingestion, deed verification, application submission & tracking
+- `LAND_OFFICER`: Application inbox, field investigation reports, correction requests, deed sealing
+- `APPROVING_OFFICER`: Evaluation, mutation approval/rejection, new khatian allocation, DCR issuance
+- `AUDITOR`: Immutable audit ledger block inspection, hash consensus verification, tamper alerts
+- `SYSTEM_ADMIN`: Platform configuration, user/role management, seed database resets
 
 ---
 

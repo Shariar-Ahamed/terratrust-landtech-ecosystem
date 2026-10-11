@@ -120,6 +120,17 @@ backend/
 └── requirements.txt
 ```
 
+### 2.3 Role-Based Access Control (RBAC) Architecture
+The system integrates an authorization framework enforcing 5 distinct user roles via header/token claims (`X-User-Role`):
+
+| Role Identifier | Role Name | Permissions & Endpoint Scope |
+|---|---|---|
+| `CITIZEN` | সাধারণ নাগরিক / জমির মালিক | • `POST /api/v1/ocr/upload` (Ingest & run OCR)<br>• `GET /api/v1/records/{id}` (View public land records)<br>• `POST /api/v1/verifications/verify` (Verify deed hash)<br>• `POST /api/v1/mutations/apply` (Submit e-Mutation application)<br>• `GET /api/v1/mutations/track/{id}` (Track status & print DCR) |
+| `LAND_OFFICER` | মাঠ কর্মকর্তা / তহশিলদার | • `GET /api/v1/mutations/inbox` (Review assigned applications)<br>• `POST /api/v1/mutations/{id}/field-report` (Submit inquiry report)<br>• `POST /api/v1/mutations/{id}/request-correction` (Flag missing data)<br>• `POST /api/v1/deeds/seal-hash` (Cryptographic deed sealing) |
+| `APPROVING_OFFICER` | অনুমোদনকারী কর্মকর্তা / এসি ল্যান্ড | • `GET /api/v1/mutations/hearing-list` (Evaluate applications)<br>• `POST /api/v1/mutations/{id}/approve` (Approve mutation & seal new khatian)<br>• `POST /api/v1/mutations/{id}/reject` (Reject application with legal grounds)<br>• `POST /api/v1/mutations/{id}/issue-dcr` (Issue DCR receipt & seal) |
+| `AUDITOR` | নিরাপত্তা ও কমপ্লায়েন্স অডিটর | • `GET /api/v1/ledger/blocks` (Inspect cryptographic hash stream)<br>• `GET /api/v1/ledger/verify-chain` (Validate mathematical block consensus)<br>• `GET /api/v1/ledger/tamper-alerts` (Monitor intrusion & mismatch events) |
+| `SYSTEM_ADMIN` | সিস্টেম অ্যাডমিনিস্ট্রেটর | • `GET /api/v1/admin/users` (User & role assignment management)<br>• `POST /api/v1/admin/seed-database` (Deterministic demo data reset)<br>• `GET /api/v1/admin/system-health` (Resource metrics & OCR diagnostics) |
+
 ---
 
 ## 3. Data Flow Pipelines

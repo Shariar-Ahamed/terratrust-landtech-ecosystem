@@ -1,23 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { apiService } from '../../services/api';
 import {
   ShieldCheck,
   Globe,
   Landmark,
-  PhoneCall,
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const { language, setLanguage, t } = useLanguage();
-  const [isOnline, setIsOnline] = useState<boolean>(true);
-
-  useEffect(() => {
-    apiService.getHealth().then((health) => {
-      setIsOnline(health.backend_connected);
-    });
-  }, []);
 
   return (
     <header className="sticky top-0 z-40 shadow-sm">
@@ -53,48 +44,39 @@ export const Header: React.FC = () => {
             {language === 'bn' ? 'ডিজিটাল ভূমি রেকর্ড, যাচাইকরণ ও ই-নামজারি প্ল্যাটফর্ম' : 'Digital Land Records, Verification & e-Mutation Platform'}
           </div>
 
-          {/* Right Utility Bar: Hotline, Status, Language Switch (Pinned to Far Right) */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {/* National Land Hotline 16122 */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#F3E5AB] font-bold bg-white/10 px-3 py-1.5 rounded-lg border border-white/15">
-              <PhoneCall className="w-3.5 h-3.5 text-[#F3E5AB]" />
-              <span>16122</span>
-            </div>
-
-            {/* Server Connectivity Dot */}
-            <div
-              className="flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-md bg-white/10 border border-white/15 font-semibold"
-              title={isOnline ? 'Backend Online' : 'Local Seed Mode'}
-            >
-              <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-              <span className="text-[#C4E8D1] text-[11px] hidden sm:inline">
-                {isOnline ? 'অনলাইন' : 'ডেমো'}
-              </span>
-            </div>
-
-            {/* Language Switcher Pill */}
-            <div className="flex items-center bg-black/25 rounded-lg p-0.5 border border-white/20">
-              <Globe className="w-3.5 h-3.5 ml-1.5 mr-1 text-[#C4E8D1]" />
-              <button
-                onClick={() => setLanguage('bn')}
-                className={`px-2.5 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                  language === 'bn'
-                    ? 'bg-white text-[#0B4D2C] shadow-xs'
-                    : 'text-[#E5F3EB] hover:text-white'
-                }`}
-              >
-                বাং
-              </button>
-              <button
-                onClick={() => setLanguage('en')}
-                className={`px-2.5 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-white text-[#0B4D2C] shadow-xs'
-                    : 'text-[#E5F3EB] hover:text-white'
-                }`}
-              >
-                EN
-              </button>
+          {/* Right Utility Bar: Optimized Language Switcher (Pinned to Far Right) */}
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
+            {/* Optimized Segmented Language Switcher */}
+            <div className="flex items-center bg-[#07361E]/90 rounded-full p-1 border border-[#D4AF37]/40 shadow-xs">
+              <div className="pl-2 pr-1 flex items-center text-[#F3E5AB]">
+                <Globe className="w-3.5 h-3.5 text-[#A3D9B8]" />
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setLanguage('bn')}
+                  className={`px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
+                    language === 'bn'
+                      ? 'bg-white text-[#0B4D2C] shadow-sm ring-1 ring-black/10'
+                      : 'text-[#C4E8D1] hover:text-white hover:bg-white/10'
+                  }`}
+                  title="বাংলা ভাষা নির্বাচন করুন"
+                >
+                  বাং
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
+                    language === 'en'
+                      ? 'bg-white text-[#0B4D2C] shadow-sm ring-1 ring-black/10'
+                      : 'text-[#C4E8D1] hover:text-white hover:bg-white/10'
+                  }`}
+                  title="Switch to English"
+                >
+                  EN
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -58,6 +58,75 @@ export const DocsPage: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* 5 System Roles & RBAC Matrix Section */}
+      <Card
+        title={language === 'bn' ? 'ব্যবহারকারী রোল ও অনুমতি ম্যাট্রিক্স (RBAC)' : 'User Roles & Access Control Matrix (RBAC)'}
+        subtitle={
+          language === 'bn'
+            ? 'সিস্টেমে ৫টি প্রধান ব্যবহারকারী রোল এবং তাদের নির্দিষ্ট কার্যপরিধি'
+            : 'Five defined system roles and their authorized functional scopes'
+        }
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-gov-border text-gov-muted uppercase tracking-wider bg-gov-bg/60">
+                <th className="py-3 px-3 font-bold">Role</th>
+                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'পদবী / ভূমিকা' : 'Title / Persona'}</th>
+                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'কী করতে পারবে (অনুমতি ও দায়িত্ব)' : 'Scope & Permissions'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gov-border">
+              <tr className="hover:bg-gov-bg/50 transition-colors">
+                <td className="py-3 px-3 font-mono font-bold text-gov-primary">1. CITIZEN</td>
+                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'সাধারণ নাগরিক / জমির মালিক' : 'Citizen / Land Owner'}</td>
+                <td className="py-3 px-3 text-gov-muted">
+                  {language === 'bn'
+                    ? 'নিজের জমির তথ্য ও পর্চা আপলোড/OCR করা, দলিল হ্যাশ যাচাই, ই-নামজারি আবেদন দাখিল ও লাইভ ট্র্যাকিং, অনুমোদিত DCR রশিদ ও সনদ প্রিন্ট।'
+                    : 'View personal land records, run OCR on khatians, verify deed hashes, apply for e-Mutation, track status & print DCR certificate.'}
+                </td>
+              </tr>
+              <tr className="hover:bg-gov-bg/50 transition-colors">
+                <td className="py-3 px-3 font-mono font-bold text-gov-primary">2. LAND_OFFICER</td>
+                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'মাঠ কর্মকর্তা / তহশিলদার / সাব-রেজিস্ট্রার' : 'Field / Registry Officer'}</td>
+                <td className="py-3 px-3 text-gov-muted">
+                  {language === 'bn'
+                    ? 'ইনবক্সে নির্ধারিত আবেদন ও নথি যাচাই করা, সরজমিন তদন্ত ও ফিল্ড রিপোর্ট প্রদান, নথির ত্রুটি থাকলে Needs Correction চিহ্নিত করা, দলিলের হ্যাশ সিল করা।'
+                    : 'Review assigned mutation cases and deeds, conduct on-ground inquiry, submit field report, flag corrections, seal deed hashes.'}
+                </td>
+              </tr>
+              <tr className="hover:bg-gov-bg/50 transition-colors">
+                <td className="py-3 px-3 font-mono font-bold text-gov-primary">3. APPROVING_OFFICER</td>
+                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'অনুমোদনকারী কর্মকর্তা / এসি ল্যান্ড (AC Land)' : 'Approving Officer / AC Land'}</td>
+                <td className="py-3 px-3 text-gov-muted">
+                  {language === 'bn'
+                    ? 'অনুমোদিত দায়িত্ব অনুযায়ী শুনানি পরিচালনা ও আবেদন Approve/Reject করা, নতুন জমাভাগ খতিয়ান নম্বর ইস্যু করা এবং ডিসিআর ফি আদায়ের পর অনুমোদন সিল করা।'
+                    : 'Evaluate hearing records, approve/reject mutation cases per authority, issue new mutation khatian number and approve DCR clearance.'}
+                </td>
+              </tr>
+              <tr className="hover:bg-gov-bg/50 transition-colors">
+                <td className="py-3 px-3 font-mono font-bold text-gov-primary">4. AUDITOR</td>
+                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'নিরাপত্তা ও কমপ্লায়েন্স অডিটর' : 'Compliance & Security Auditor'}</td>
+                <td className="py-3 px-3 text-gov-muted">
+                  {language === 'bn'
+                    ? 'Cryptographic Audit Ledger ও hash verification তদারকি করা, পূর্ববর্তী ও বর্তমান হ্যাশ চেইনিং অক্ষত আছে কি না তা যাচাই করা এবং Tamper Alerts তদন্ত করা।'
+                    : 'Inspect Cryptographic Audit Ledger, verify mathematical block hash consensus, and investigate real-time tamper alerts.'}
+                </td>
+              </tr>
+              <tr className="hover:bg-gov-bg/50 transition-colors">
+                <td className="py-3 px-3 font-mono font-bold text-gov-primary">5. SYSTEM_ADMIN</td>
+                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'সিস্টেম অ্যাডমিনিস্ট্রেটর' : 'System Administrator'}</td>
+                <td className="py-3 px-3 text-gov-muted">
+                  {language === 'bn'
+                    ? 'User, role ও system configuration পরিচালনা করা, ডেটাবেজ সিডিং ও ব্যাকআপ নিরীক্ষা এবং প্ল্যাটফর্ম হেলথ মনিটর করা।'
+                    : 'Manage users, assign roles, configure platform settings, trigger synthetic database seeds, and monitor system health.'}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 };

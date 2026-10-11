@@ -14,22 +14,43 @@ By bridging document digitization (P1), cryptographic verification (P2), and sim
 
 ---
 
-## 2. Target Personas & User Journeys
+## 2. User Roles & Access Control Matrix (RBAC)
 
-### Persona A: Citizen / Land Buyer (নাগরিক / ক্রেতা)
-- **Profile:** Wants to purchase a parcel of land in Savar, Dhaka.
-- **Pain Points:** Fear of altered deeds, conflicting khatian numbers, double-selling, and lengthy manual visits to AC Land and Sub-Registry offices.
-- **Need:** Ability to view transparent document hashes, examine extracted khatian details, and submit/track an e-mutation application with instant status updates.
+The TerraTrust ecosystem enforces structured Role-Based Access Control (RBAC) across five defined user roles:
 
-### Persona B: Sub-Registry Officer (সাব-রেজিস্ট্রি কর্মকর্তা)
-- **Profile:** Manages deed registration under the Ministry of Law.
-- **Pain Points:** Lacks automated tools to verify physical khatian copies against digitized records before registering transfer deeds.
-- **Need:** Document scanning, OCR parsing, SHA-256 hash comparison, and automatic handoff of deed data to the AC Land office.
+| # | System Role | পদবী / ভূমিকা | কার্যপরিধি ও দায়িত্ব (Responsibilities & Scope) | অ্যাক্সেস অনুমতি (Permissions & Actions) |
+|---|---|---|---|---|
+| **1** | **`CITIZEN`** | সাধারণ নাগরিক ও জমির মালিক | নিজের জমির তথ্য, আবেদন ও history দেখতে পারবে | • খতিয়ান/পর্চা আপলোড ও বাংলা OCR এক্সট্রাকশন<br>• দলিলের SHA-256 হ্যাশ যাচাই ও জাল দলিল পরীক্ষা<br>• নতুন ই-নামজারি আবেদন দাখিল (`apply`)<br>• ট্র্যাকিং আইডি দিয়ে লাইভ অগ্রগতি ও হিস্ট্রি দেখা<br>• অনুমোদিত DCR রশিদ ও খতিয়ান সনদ প্রিন্ট |
+| **2** | **`LAND_OFFICER`** | মাঠ কর্মকর্তা / তহশিলদার / সাব-রেজিস্ট্রার | নির্ধারিত আবেদন ও নথি যাচাই করতে পারবে | • অ্যাসাইনকৃত নামজারি আবেদন ও দলিলপত্র পর্যালোচনা<br>• সরেজমিন তদন্ত ও মাঠ প্রতিবেদন (Field Report) দাখিল<br>• তথ্যের অমিল থাকলে সংশোধন তলব (`Needs Correction`)<br>• রেজিস্ট্রিকৃত দলিলের ক্রিপ্টোগ্রাফিক ফিঙ্গারপ্রিন্ট সিল |
+| **3** | **`APPROVING_OFFICER`** | অনুমোদনকারী কর্মকর্তা / এসি ল্যান্ড (AC Land) | অনুমোদিত দায়িত্ব অনুযায়ী আবেদন approve/reject করতে পারবে | • নামজারি শুনানির পর্যবেক্ষণ ও তদন্ত রিপোর্ট মূল্যায়ন<br>• আবেদন চূড়ান্ত মঞ্জুর (`Approved`) বা খারিজ (`Rejected`)<br>• নতুন জমাভাগ খতিয়ান নম্বর ইস্যু ও রেকর্ড সিল<br>• ডিসিআর ফি আদায় ও ডিজিটাল খতিয়ান প্রত্যয়ন |
+| **4** | **`AUDITOR`** | সিস্টেম ও সিকিউরিটি অডিটর | Cryptographic Audit Ledger ও hash verification দেখতে পারবে | • ক্রিপ্টোগ্রাফিক অডিট লেজার ব্লকস্ট্রিম তদারকি<br>• Previous Hash ও Current Hash চেইনিং ভেরিফিকেশন<br>• ডেটাবেজে কোনো অবৈধ হস্তক্ষেপ হলে Tamper Alert সনাক্তকরণ |
+| **5** | **`SYSTEM_ADMIN`** | সিস্টেম অ্যাডমিনিস্ট্রেটর | User, role ও system configuration পরিচালনা করতে পারবে | • ব্যবহারকারী ও তাদের ভূমিকা (Role Management) নির্ধারণ<br>• সিস্টেম কনফিগারেশন, এপিআই রেট-লিমিট ও লগ মনিটরিং<br>• ডেটাবেজ সিডিং, ব্যাকআপ ও প্ল্যাটফর্ম ইন্টিগ্রিটি নিয়ন্ত্রণ |
 
-### Persona C: Assistant Commissioner of Land / AC Land (সহকারী কমিশনার - ভূমি)
-- **Profile:** Evaluates mutation (নামজারি) applications under the Ministry of Land.
-- **Pain Points:** Overwhelming backlog of manual mutation petitions, delayed field reports from Union Land Officers (তহশিলদার), and no automated chain-of-title checks.
-- **Need:** An integrated review workspace where applicant deed records, digitized khatians, and surveyor notes are reviewed with auditable status approvals.
+---
+
+### 2.1 Role-Based User Journeys
+
+#### Journey 1: `CITIZEN`
+1. নাগরিক নিজের পুরনো সিএস/আরএস খতিয়ান আপলোড করে OCR দিয়ে ডেটা এক্সট্রাক্ট করে নির্ভুলতা নিশ্চিত করে।
+2. সাব-রেজিস্ট্রি থেকে জমি কেনার পর দলিল নম্বর ও হ্যাশ দিয়ে যাচাই করে দেখে দলিলটি অক্ষত ও বৈধ।
+3. সিটিজেন পোর্টালে ই-নামজারি আবেদন দাখিল করে ট্র্যাকিং আইডি সংগ্রহ করে অগ্রগতি পর্যবেক্ষণ করে।
+4. নামজারি অনুমোদিত হলে কিউআর কোডসহ সরকারি ডিসিআর সনদ ডাউনলোড ও প্রিন্ট করে।
+
+#### Journey 2: `LAND_OFFICER`
+1. অফিসিয়াল ইনবক্সে জমা হওয়া নতুন আবেদনসমূহ পর্যালোচনা করে।
+2. সরেজমিন জমি পরিমাপ, দখল ও সাবেক রেকর্ডের সাথে মিল যাচাই করে মাঠ প্রতিবেদন তৈরি করে।
+3. কোনো গরমিল থাকলে সংশোধনের জন্য ফেরত পাঠায় বা এসি ল্যান্ডের বিবেচনার জন্য ফরোয়ার্ড করে।
+
+#### Journey 3: `APPROVING_OFFICER`
+1. ইউনিয়ন ভূমি সহকারী কর্মকর্তার রিপোর্ট পর্যালোচনা করে নামজারি শুনানির সিদ্ধান্ত নেয়।
+2. আবেদন চূড়ান্ত অনুমোদন (`Approved`) করে সিস্টেমে নতুন জমাভাগ খতিয়ান সৃষ্টি করে।
+
+#### Journey 4: `AUDITOR`
+1. যে কোনো পরিবর্তনের পর ক্রিপ্টোগ্রাফিক অডিট লেজারে গিয়ে ব্লক ইন্টিগ্রিটি (`Hash check passed`) চেক করে।
+2. কোনো রেকর্ডে অমিল থাকলে তাৎক্ষণিক অডিট নোটিফিকেশন পায়।
+
+#### Journey 5: `SYSTEM_ADMIN`
+1. কর্মকর্তা ও নাগরিকদের ভূমিকা বরাদ্দ করে, ডাটাবেজ হেলথ নিরীক্ষা করে এবং সিস্টেমের সার্বিক নিরাপত্তা নিশ্চিত করে।
 
 ---
 

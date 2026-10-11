@@ -10,7 +10,14 @@ export type VerificationStatus = 'VERIFIED' | 'TAMPER_DETECTED' | 'SAMPLE_MATCH'
 
 export type MutationStage = 'DRAFT' | 'SUBMITTED' | 'IN_REVIEW' | 'NEEDS_CORRECTION' | 'APPROVED' | 'REJECTED';
 
-export type UserRole = 'CITIZEN' | 'TAHSILDAR' | 'AC_LAND' | 'AUDITOR';
+export type UserRole =
+  | 'CITIZEN'
+  | 'LAND_OFFICER'
+  | 'APPROVING_OFFICER'
+  | 'AUDITOR'
+  | 'SYSTEM_ADMIN'
+  | 'TAHSILDAR'
+  | 'AC_LAND';
 
 export interface LandArea {
   value: number;
@@ -101,13 +108,24 @@ export interface MutationApplication {
 }
 
 export interface AuditLogEntry {
-  log_id: string;
-  timestamp: string;
-  action_type: 'OCR_EXTRACTION' | 'RECORD_CONFIRMED' | 'VERIFICATION_CHECK' | 'TAMPER_ALERT' | 'MUTATION_STATE_CHANGE';
-  reference_id: string;
-  actor_role: UserRole;
-  details: string;
-  sha256_snapshot: string;
+  // Primary Cryptographic Ledger Fields (Image Match)
+  record_id: string; // e.g. 'AUD-2026-00142'
+  action: string;    // e.g. 'Land record updated'
+  actor: string;     // e.g. 'USR-DEMO-008'
+  role: string;      // e.g. 'Demo Officer'
+  timestamp: string; // e.g. '2026-10-11 10:42:18'
+  result: 'Success' | 'Failed' | 'Tamper Alert';
+  previous_hash: string; // e.g. '8b2fa41c8802d7e9...a91c'
+  current_hash: string;  // e.g. '3d71e2c20491ba4f...c204'
+  integrity_status: 'Hash check passed' | 'Tamper detected' | 'Verified';
+
+  // Legacy/Compatibility fields
+  log_id?: string;
+  action_type?: 'OCR_EXTRACTION' | 'RECORD_CONFIRMED' | 'VERIFICATION_CHECK' | 'TAMPER_ALERT' | 'MUTATION_STATE_CHANGE' | string;
+  reference_id?: string;
+  actor_role?: UserRole | string;
+  details?: string;
+  sha256_snapshot?: string;
 }
 
 export interface SystemHealth {

@@ -1,96 +1,361 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { initialAuditLogs } from '../../data/mockData';
+import type { AuditLogEntry } from '../../types';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
-import { Filter } from 'lucide-react';
+import {
+  CheckCircle2,
+  Copy,
+  Check,
+  Filter,
+  ArrowLeft,
+  ChevronRight,
+  ShieldCheck,
+  Lock
+} from 'lucide-react';
 
 export const AuditLedgerPage: React.FC = () => {
-  const { t, language } = useLanguage();
-  const [filterAction, setFilterAction] = useState<string>('ALL');
+  const { language } = useLanguage();
+  const [logs] = useState<AuditLogEntry[]>(initialAuditLogs);
+  const [selectedRecord, setSelectedRecord] = useState<AuditLogEntry | null>(null);
+  const [filterResult, setFilterResult] = useState<string>('ALL');
+  const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [showFullHash, setShowFullHash] = useState<Record<string, boolean>>({});
+
+  const formatHash = (hash: string, id: string, type: 'prev' | 'curr') => {
+    const key = `${id}-${type}`;
+    if (showFullHash[key]) {
+      return hash;
+    }
+    if (hash === '0000000000000000000000000000000000000000000000000000000000000000') {
+      return '0000...0000 (Genesis Block)';
+    }
+    if (hash.length > 12) {
+      return `${hash.slice(0, 4)}...${hash.slice(-4)}`;
+    }
+    return hash;
+  };
+
+  const toggleHashView = (id: string, type: 'prev' | 'curr') => {
+    const key = `${id}-${type}`;
+    setShowFullHash((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const copyToClipboard = (text: string, key: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedHash(key);
+    setTimeout(() => setCopiedHash(null), 2000);
+  };
 
   const filteredLogs =
-    filterAction === 'ALL'
-      ? initialAuditLogs
-      : initialAuditLogs.filter((l) => l.action_type === filterAction);
+    filterResult === 'ALL'
+      ? logs
+      : logs.filter((log) => log.result === filterResult);
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
+      {/* 1. Page Header */}
       <div className="border-b border-gov-border pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs px-2 py-0.5 rounded bg-gov-primary-light text-gov-primary font-bold">
+            <span className="text-xs px-2.5 py-0.5 rounded-md bg-gov-primary-light text-gov-primary font-bold border border-gov-border">
               SECURITY AUDIT TRAIL
             </span>
             <Badge variant="success" size="sm">Immutable Ledger</Badge>
           </div>
-          <h1 className="text-2xl font-bold text-gov-text mt-1">{t.ledgerTitle}</h1>
-          <p className="text-sm text-gov-muted">{t.ledgerSubtitle}</p>
+          <h1 className="text-2xl font-black text-gov-text mt-1.5">
+            Cryptographic Audit Ledger
+          </h1>
+          <p className="text-xs sm:text-sm text-gov-muted">
+            {language === 'bn'
+              ? 'একটি রেকর্ডের উদাহরণ — শুধু demo data (SHA-256 হ্যাশ চেইনিং ও ইন্টিগ্রিটি ভেরিফিকেশন)'
+              : 'Example record trail — demo data (SHA-256 hash chaining & integrity verification)'}
+          </p>
         </div>
 
-        {/* Filter Bar */}
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-gov-muted" />
-          <select
-            value={filterAction}
-            onChange={(e) => setFilterAction(e.target.value)}
-            className="text-xs bg-gov-surface border border-gov-border rounded-lg px-3 py-2 text-gov-text focus:ring-1 focus:ring-gov-primary"
-          >
-            <option value="ALL">সকল কার্যক্রম (All Actions)</option>
-            <option value="OCR_EXTRACTION">OCR_EXTRACTION</option>
-            <option value="VERIFICATION_CHECK">VERIFICATION_CHECK</option>
-            <option value="MUTATION_STATE_CHANGE">MUTATION_STATE_CHANGE</option>
-          </select>
+        {/* Right Filter & Back to Table Control */}
+        <div className="flex items-center gap-2.5">
+          {selectedRecord ? (
+            <button
+              onClick={() => setSelectedRecord(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-gov-primary-light text-gov-primary font-bold text-xs rounded-lg border border-gov-border shadow-2xs transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{language === 'bn' ? 'সকল রেকর্ডে ফিরে যান' : 'Back to All Records'}</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 bg-white border border-gov-border rounded-lg px-2.5 py-1.5 shadow-2xs">
+              <Filter className="w-3.5 h-3.5 text-gov-muted" />
+              <select
+                value={filterResult}
+                onChange={(e) => setFilterResult(e.target.value)}
+                className="text-xs bg-transparent text-gov-text font-semibold focus:outline-hidden cursor-pointer"
+              >
+                <option value="ALL">সকল রেকর্ড (All Records)</option>
+                <option value="Success">Success (সফল)</option>
+                <option value="Tamper Alert">Tamper Alert (সতর্কতা)</option>
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Main Ledger Table Card */}
-      <Card
-        title={language === 'bn' ? 'অপরিবর্তনীয় ক্রিপ্টোগ্রাফিক ব্লক হিস্ট্রি' : 'Immutable Cryptographic Block Stream'}
-        subtitle={language === 'bn' ? 'প্রতিটি ট্রানজিশনের সাথে SHA-256 স্ন্যাপশট সংযুক্ত' : 'Every state mutation is locked with a SHA-256 payload snapshot'}
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-gov-border text-gov-muted uppercase tracking-wider">
-                <th className="pb-3 font-semibold">{t.colTimestamp}</th>
-                <th className="pb-3 font-semibold">{t.colAction}</th>
-                <th className="pb-3 font-semibold">{t.colRefId}</th>
-                <th className="pb-3 font-semibold">{t.colRole}</th>
-                <th className="pb-3 font-semibold">{t.colDetails}</th>
-                <th className="pb-3 font-semibold">{t.colHash}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gov-border">
-              {filteredLogs.map((log) => (
-                <tr key={log.log_id} className="hover:bg-gov-bg/60 transition-colors">
-                  <td className="py-3.5 font-mono text-gov-muted">
-                    {new Date(log.timestamp).toLocaleString()}
-                  </td>
-                  <td className="py-3.5">
-                    <Badge variant={log.action_type === 'TAMPER_ALERT' ? 'danger' : 'success'} size="sm">
-                      {log.action_type}
-                    </Badge>
-                  </td>
-                  <td className="py-3.5 font-mono font-bold text-gov-primary">
-                    {log.reference_id}
-                  </td>
-                  <td className="py-3.5">
-                    <span className="px-2 py-0.5 rounded bg-gov-bg border border-gov-border font-medium">
-                      {log.actor_role}
-                    </span>
-                  </td>
-                  <td className="py-3.5 text-gov-text">{log.details}</td>
-                  <td className="py-3.5 font-mono text-[10px] text-gray-500 max-w-[140px] truncate" title={log.sha256_snapshot}>
-                    {log.sha256_snapshot}
-                  </td>
+      {/* 2. Main View Condition: Table View (Initial) OR Single Block View (On Click) */}
+      {!selectedRecord ? (
+        /* Initial State: Table View */
+        <Card
+          title={language === 'bn' ? 'অপরিবর্তনীয় ক্রিপ্টোগ্রাফিক লেজার তালিকা' : 'Cryptographic Ledger Table View'}
+          subtitle={
+            language === 'bn'
+              ? 'যে কোনো রেকর্ডের উপর ক্লিক করে তার নির্দিষ্ট ব্লক ভিউ দেখুন'
+              : 'Click on any record row to inspect its dedicated cryptographic block view'
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-gov-border text-gov-muted uppercase tracking-wider bg-gov-bg/60">
+                  <th className="py-3 px-3 font-bold">Record ID</th>
+                  <th className="py-3 px-3 font-bold">Timestamp</th>
+                  <th className="py-3 px-3 font-bold">Action</th>
+                  <th className="py-3 px-3 font-bold">Actor / Role</th>
+                  <th className="py-3 px-3 font-bold">Prev Hash</th>
+                  <th className="py-3 px-3 font-bold">Current Hash</th>
+                  <th className="py-3 px-3 font-bold">Result</th>
+                  <th className="py-3 px-3 font-bold">Integrity</th>
+                  <th className="py-3 px-3 font-bold text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gov-border">
+                {filteredLogs.map((log) => (
+                  <tr
+                    key={log.record_id}
+                    onClick={() => setSelectedRecord(log)}
+                    className="hover:bg-gov-primary-light/40 transition-colors cursor-pointer group"
+                  >
+                    <td className="py-3.5 px-3 font-mono font-bold text-gov-primary whitespace-nowrap group-hover:underline">
+                      {log.record_id}
+                    </td>
+                    <td className="py-3.5 px-3 font-mono text-gov-muted whitespace-nowrap">
+                      {log.timestamp}
+                    </td>
+                    <td className="py-3.5 px-3 font-bold text-gov-text">
+                      {log.action}
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <div className="font-mono text-gov-text font-semibold">{log.actor}</div>
+                      <div className="text-[11px] text-gov-muted">{log.role}</div>
+                    </td>
+                    <td className="py-3.5 px-3 font-mono text-[11px] text-gray-500 max-w-[120px] truncate" title={log.previous_hash}>
+                      {log.previous_hash.slice(0, 4)}...{log.previous_hash.slice(-4)}
+                    </td>
+                    <td className="py-3.5 px-3 font-mono text-[11px] text-gray-500 max-w-[120px] truncate" title={log.current_hash}>
+                      {log.current_hash.slice(0, 4)}...{log.current_hash.slice(-4)}
+                    </td>
+                    <td className="py-3.5 px-3 whitespace-nowrap">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        {log.result}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 text-emerald-700 font-bold text-[11px]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>{log.integrity_status}</span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gov-primary bg-white group-hover:bg-gov-primary group-hover:text-white px-2.5 py-1 rounded-md border border-gov-border transition-all">
+                        <span>{language === 'bn' ? 'ব্লক ভিউ' : 'Block View'}</span>
+                        <ChevronRight className="w-3 h-3" />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : (
+        /* Selected Record State: Specific Single Block View */
+        <div className="space-y-4 max-w-3xl mx-auto animate-in fade-in">
+          {/* Back Action Bar */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setSelectedRecord(null)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-gov-primary hover:text-gov-primary-hover hover:underline transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{language === 'bn' ? '‹ টেবিলে ফিরে যান (Back to Table)' : '‹ Back to Table'}</span>
+            </button>
+            <div className="text-xs text-gov-muted flex items-center gap-1">
+              <Lock className="w-3.5 h-3.5 text-emerald-600" />
+              <span>{language === 'bn' ? 'ক্রিপ্টোগ্রাফিক ব্লক ভিউ' : 'Cryptographic Block View'}</span>
+            </div>
+          </div>
+
+          {/* The Specific Personal Block Card */}
+          <div className="bg-white border-2 border-gov-border rounded-2xl p-6 sm:p-8 space-y-5 shadow-sm">
+            {/* Block Card Header */}
+            <div className="pb-3 border-b border-gov-border flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-gov-muted block">
+                  {language === 'bn' ? 'ব্লক বিবরণী' : 'Block Specification'}
+                </span>
+                <span className="text-base font-black text-gov-primary font-mono">
+                  {selectedRecord.record_id}
+                </span>
+              </div>
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                {selectedRecord.result}
+              </span>
+            </div>
+
+            {/* Top Metadata Grid: 2 Columns (Matching Specified Format) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
+              {/* Row 1: Record ID & Action */}
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Record ID
+                </span>
+                <span className="inline-block bg-[#F0F5F2] text-gov-primary font-mono text-xs sm:text-sm font-black px-3 py-1 rounded-lg border border-gov-border">
+                  {selectedRecord.record_id}
+                </span>
+              </div>
+
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Action
+                </span>
+                <span className="text-sm sm:text-base font-black text-gov-text block">
+                  {selectedRecord.action}
+                </span>
+              </div>
+
+              {/* Row 2: Actor & Role */}
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Actor
+                </span>
+                <span className="inline-block bg-[#F0F5F2] text-gov-text font-mono text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-gov-border">
+                  {selectedRecord.actor}
+                </span>
+              </div>
+
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Role
+                </span>
+                <span className="text-sm sm:text-base font-semibold text-gov-text block">
+                  {selectedRecord.role}
+                </span>
+              </div>
+
+              {/* Row 3: Timestamp & Result */}
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Timestamp
+                </span>
+                <span className="inline-block bg-[#F0F5F2] text-gov-text font-mono text-xs sm:text-sm px-3 py-1 rounded-lg border border-gov-border">
+                  {selectedRecord.timestamp}
+                </span>
+              </div>
+
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Result
+                </span>
+                <div>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    {selectedRecord.result}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Hash Chaining Section */}
+            <div className="space-y-3.5 pt-4 border-t border-gov-border bg-gov-bg/40 p-4 rounded-xl border border-gov-border/70">
+              {/* Previous SHA-256 Hash */}
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Previous SHA-256 hash
+                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleHashView(selectedRecord.record_id, 'prev')}
+                    className="bg-white hover:bg-gov-primary-light text-gov-text hover:text-gov-primary font-mono text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg border border-gov-border shadow-2xs tracking-wider transition-all cursor-pointer break-all"
+                    title="Click to toggle full hash"
+                  >
+                    {formatHash(selectedRecord.previous_hash, selectedRecord.record_id, 'prev')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(selectedRecord.previous_hash, `${selectedRecord.record_id}-prev`)}
+                    className="p-1.5 rounded-md hover:bg-white text-gov-muted hover:text-gov-primary transition-colors cursor-pointer border border-transparent hover:border-gov-border"
+                    title="Copy Previous Hash"
+                  >
+                    {copiedHash === `${selectedRecord.record_id}-prev` ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Current SHA-256 Hash */}
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Current SHA-256 hash
+                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleHashView(selectedRecord.record_id, 'curr')}
+                    className="bg-white hover:bg-gov-primary-light text-gov-text hover:text-gov-primary font-mono text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg border border-gov-border shadow-2xs tracking-wider transition-all cursor-pointer break-all"
+                    title="Click to toggle full hash"
+                  >
+                    {formatHash(selectedRecord.current_hash, selectedRecord.record_id, 'curr')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(selectedRecord.current_hash, `${selectedRecord.record_id}-curr`)}
+                    className="p-1.5 rounded-md hover:bg-white text-gov-muted hover:text-gov-primary transition-colors cursor-pointer border border-transparent hover:border-gov-border"
+                    title="Copy Current Hash"
+                  >
+                    {copiedHash === `${selectedRecord.record_id}-curr` ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Integrity Verification Footer */}
+            <div className="pt-2 flex items-center justify-between">
+              <div>
+                <span className="text-xs text-gov-muted font-bold block mb-1">
+                  Integrity verification
+                </span>
+                <div className="flex items-center gap-2 text-emerald-700 font-bold text-xs sm:text-sm">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  <span>{selectedRecord.integrity_status}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-gov-muted">Cryptographically Verified</span>
+                <div className="w-7 h-7 rounded-full bg-gov-primary-light border border-gov-border flex items-center justify-center text-gov-primary shadow-2xs">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </Card>
+      )}
     </div>
   );
 };

@@ -255,31 +255,58 @@ export const initialMutations: MutationApplication[] = [
 
 export const initialAuditLogs: AuditLogEntry[] = [
   {
+    record_id: 'AUD-2026-00141',
+    action: 'Historical Khatian 512 OCR Verification',
+    actor: 'USR-DEMO-004',
+    role: 'Digitization Officer',
+    timestamp: '2026-10-11 09:30:45',
+    result: 'Success',
+    previous_hash: '0000000000000000000000000000000000000000000000000000000000000000',
+    current_hash: '8b2fa41c8802d7e9b0123456789abcdef0123456789abcdef0123456789a91c',
+    integrity_status: 'Hash check passed',
+    // Compatibility fields
     log_id: 'LOG-8801',
-    timestamp: '2026-10-11T12:00:00Z',
     action_type: 'OCR_EXTRACTION',
     reference_id: 'DEMO-LR-0001',
     actor_role: 'AUDITOR',
     details: 'আরএস খতিয়ান 512 সফলভাবে ওসিআর প্রক্রিয়াকরণ ও ফিল্ড নিষ্কাশন সম্পন্ন।',
-    sha256_snapshot: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+    sha256_snapshot: '8b2fa41c8802d7e9b0123456789abcdef0123456789abcdef0123456789a91c'
   },
   {
+    record_id: 'AUD-2026-00142',
+    action: 'Land record updated',
+    actor: 'USR-DEMO-008',
+    role: 'Demo Officer',
+    timestamp: '2026-10-11 10:42:18',
+    result: 'Success',
+    previous_hash: '8b2fa41c8802d7e9b0123456789abcdef0123456789abcdef0123456789a91c',
+    current_hash: '3d71e2c20491ba4f76543210fedcba9876543210fedcba9876543210fedc204',
+    integrity_status: 'Hash check passed',
+    // Compatibility fields
     log_id: 'LOG-8802',
-    timestamp: '2026-10-11T12:15:00Z',
     action_type: 'VERIFICATION_CHECK',
     reference_id: 'DEED-2026-4401',
     actor_role: 'AC_LAND',
     details: 'সাভার সাব-রেজিস্ট্রি দলিল নং 4401 এর ডিজিটাল হ্যাশ যাচাইকরণ: অক্ষত (Match)।',
-    sha256_snapshot: 'c5d6e7f8a90123456789abcdef0123456789abcdef0123456789abcdef012345'
+    sha256_snapshot: '3d71e2c20491ba4f76543210fedcba9876543210fedcba9876543210fedc204'
   },
   {
+    record_id: 'AUD-2026-00143',
+    action: 'e-Mutation DCR Clearance & State Sealed',
+    actor: 'USR-DEMO-012',
+    role: 'AC (Land) Magistrate',
+    timestamp: '2026-10-11 11:20:00',
+    result: 'Success',
+    previous_hash: '3d71e2c20491ba4f76543210fedcba9876543210fedcba9876543210fedc204',
+    current_hash: 'f412a89c77e6d5c4b3a291807f6e5d4c3b2a109876543210fedcba987654990b',
+    integrity_status: 'Hash check passed',
+    // Compatibility fields
     log_id: 'LOG-8803',
-    timestamp: '2026-10-11T12:30:00Z',
     action_type: 'MUTATION_STATE_CHANGE',
     reference_id: 'MUT-2026-0091',
     actor_role: 'TAHSILDAR',
     details: 'আবেদন নং MUT-2026-0091 এর অবস্থা SUBMITTED থেকে IN_REVIEW এ পরিবর্তিত।',
-    sha256_snapshot: 'd4c3b2a10f9e8d7c6b5a403928172635485960718293a4b5c6d7e8f901234567'
+    sha256_snapshot: 'f412a89c77e6d5c4b3a291807f6e5d4c3b2a109876543210fedcba987654990b'
   }
 ];
 
