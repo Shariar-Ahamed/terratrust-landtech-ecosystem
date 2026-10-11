@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../auth/AuthContext';
+import { apiService } from '../../services/api';
 import { initialMutations } from '../../data/mockData';
 import type { MutationApplication, MutationStage, UserRole } from '../../types';
 import { Card } from '../../components/common/Card';
@@ -11,31 +14,66 @@ import {
   Clock,
   AlertCircle,
   Printer,
-  UserCheck,
   Send,
-  X
+  X,
+  Shield,
+  FileCheck,
+  Briefcase,
+  User
 } from 'lucide-react';
 
 export const MutationPage: React.FC = () => {
   const { t, language } = useLanguage();
+  const { currentRole, currentPersona, switchRole, isLoading: authLoading } = useAuth();
 
   const [applications, setApplications] = useState<MutationApplication[]>(initialMutations);
-  const [selectedAppId, setSelectedAppId] = useState<string>(initialMutations[0].application_id);
-  const [currentRole, setCurrentRole] = useState<UserRole>('AC_LAND');
+  const [selectedAppId, setSelectedAppId] = useState<string>(initialMutations[0]?.application_id || '');
   const [searchTracking, setSearchTracking] = useState<string>('');
   const [showNewModal, setShowNewModal] = useState<boolean>(false);
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
 
   // Reviewer comment input
   const [officerNote, setOfficerNote] = useState<string>('');
+  const [actionSuccessMsg, setActionSuccessMsg] = useState<string>('');
 
-  const activeApp = applications.find((a) => a.application_id === selectedAppId) || applications[0];
+  // Form states for new application
+  const [applicantName, setApplicantName] = useState<string>('মোছাঃ ফারহানা ইসলাম');
+  const [deedNumber, setDeedNumber] = useState<string>('DEED-2026-4401');
+  const [khatianNumber, setKhatianNumber] = useState<string>('512');
+  const [dagNumber, setDagNumber] = useState<string>('205');
+  const [mouza, setMouza] = useState<string>('বিরুলিয়া');
+  const [proposedArea, setProposedArea] = useState<number>(12.0);
+
+  // Role permissions normalization
+  const isCitizen = currentRole === 'CITIZEN';
+  const isLandOfficer = currentRole === 'LAND_OFFICER' || currentRole === 'TAHSILDAR';
+  const isApprovingOfficer = currentRole === 'APPROVING_OFFICER' || currentRole === 'AC_LAND';
+  const isAuditor = currentRole === 'AUDITOR';
+  const isAdmin = currentRole === 'SYSTEM_ADMIN' || currentRole === 'ADMIN';
+
+  // Load live mutations from backend if available
+  useEffect(() => {
+    let isMounted = true;
+    apiService.getMutations().then((data) => {
+      if (isMounted && data && data.length > 0) {
+        setApplications(data);
+        if (!selectedAppId || !data.some((a) => a.application_id === selectedAppId)) {
+          setSelectedAppId(data[0].application_id);
+        }
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const activeApp = applications.find((a) => a.application_id === selectedAppId) || applications[0] || initialMutations[0];
 
   const stages: { stage: MutationStage; labelBn: string; labelEn: string }[] = [
-    { stage: 'SUBMITTED', labelBn: 'দাখিলকৃত', labelEn: 'Submitted' },
-    { stage: 'IN_REVIEW', labelBn: 'তদন্তাধীন (তহশিলদার)', labelEn: 'Tahsildar Review' },
-    { stage: 'NEEDS_CORRECTION', labelBn: 'সংশোধন প্রয়োজন', labelEn: 'Correction' },
-    { stage: 'APPROVED', labelBn: 'অনুমোদিত (এসি ল্যান্ড)', labelEn: 'Approved' }
+    { stage: 'SUBMITTED', labelBn: '১. দাখিলকৃত', labelEn: '1. Submitted' },
+    { stage: 'IN_REVIEW', labelBn: '২. তদন্তাধীন (তহশিলদার)', labelEn: '2. Tahsildar Review' },
+    { stage: 'NEEDS_CORRECTION', labelBn: '৩. সংশোধন প্রয়োজন', labelEn: '3. Correction' },
+    { stage: 'APPROVED', labelBn: '৪. অনুমোদিত (এসি ল্যান্ড)', labelEn: '4. Approved' }
   ];
 
   const getStageVariant = (status: MutationStage) => {
@@ -54,7 +92,20 @@ export const MutationPage: React.FC = () => {
   };
 
   // State Transition Engine
-  const handleAdvanceStatus = (nextStatus: MutationStage) => {
+  const handleAdvanceStatus = async (nextStatus: MutationStage) => {
+    if (!activeApp) return;
+
+    const noteText = officerNote.trim() || (
+      nextStatus === 'APPROVED'
+        ? 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং জমাভাগ খতিয়ান অনুমোদিত।'
+        : nextStatus === 'IN_REVIEW'
+        ? 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার) সরেজমিন তদন্ত সম্পন্ন ও প্রতিবেদন দাখিল।'
+        : nextStatus === 'NEEDS_CORRECTION'
+        ? 'নথিতে তথ্যের গড়মিল পরিলক্ষিত হওয়ায় আবেদনকারীর নিকট সংশোধনের নির্দেশ।'
+        : `অবস্থা পরিবর্তিত: ${nextStatus}`
+    );
+
+    // Optimistic local update
     const updated = applications.map((app) => {
       if (app.application_id === activeApp.application_id) {
         return {
@@ -66,94 +117,275 @@ export const MutationPage: React.FC = () => {
               stage: nextStatus,
               timestamp: new Date().toISOString(),
               actor_role: currentRole,
-              note: officerNote || `অবস্থা পরিবর্তিত: ${nextStatus}`
+              note: noteText
             }
           ],
-          reviewer_comments: officerNote || app.reviewer_comments
+          reviewer_comments: noteText
         };
       }
       return app;
     });
+
     setApplications(updated);
     setOfficerNote('');
+    setActionSuccessMsg(
+      language === 'bn'
+        ? `আবেদনের স্ট্যাটাস সফলভাবে '${nextStatus}' করা হয়েছে!`
+        : `Application status advanced to '${nextStatus}' successfully!`
+    );
+    setTimeout(() => setActionSuccessMsg(''), 4000);
+
+    // Sync to backend API
+    await apiService.advanceMutationStatus(activeApp.application_id, nextStatus, noteText);
+  };
+
+  // Create new mutation application
+  const handleCreateNewApplication = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const newId = `MUT-2026-00${Math.floor(100 + Math.random() * 900)}`;
+    const newTracking = `TT-MUT-2026-${Math.floor(100 + Math.random() * 900)}`;
+
+    const newApp: MutationApplication = {
+      application_id: newId,
+      tracking_number: newTracking,
+      applicant_name: applicantName,
+      applicant_nid: currentPersona.nid,
+      applicant_phone: '01700-000001',
+      deed_number: deedNumber,
+      target_khatian_number: khatianNumber,
+      mouza: mouza,
+      dag_number: dagNumber,
+      proposed_area: proposedArea,
+      unit: 'decimal',
+      status: 'SUBMITTED',
+      submitted_at: new Date().toISOString(),
+      timeline: [
+        {
+          stage: 'SUBMITTED',
+          timestamp: new Date().toISOString(),
+          actor_role: 'CITIZEN',
+          note: 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
+        }
+      ],
+      reviewer_comments: 'আবেদন দাখিল সম্পন্ন। তহশিলদার বরাবরে তদন্তের জন্য প্রেরিত।'
+    };
+
+    setApplications([newApp, ...applications]);
+    setSelectedAppId(newId);
+    setShowNewModal(false);
+
+    // Sync to API
+    await apiService.submitMutation({
+      applicant_name: applicantName,
+      deed_number: deedNumber,
+      target_khatian_number: khatianNumber,
+      dag_number: dagNumber,
+      mouza: mouza,
+      proposed_area: proposedArea
+    });
   };
 
   // Tracking Filter
   const filteredApps = searchTracking
     ? applications.filter((a) =>
-        a.tracking_number.toLowerCase().includes(searchTracking.toLowerCase())
+        a.tracking_number.toLowerCase().includes(searchTracking.toLowerCase()) ||
+        a.applicant_name.toLowerCase().includes(searchTracking.toLowerCase()) ||
+        a.deed_number.toLowerCase().includes(searchTracking.toLowerCase())
       )
     : applications;
 
+  const rolePills: { role: UserRole; labelBn: string; labelEn: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { role: 'CITIZEN', labelBn: 'নাগরিক', labelEn: 'Citizen', icon: User },
+    { role: 'LAND_OFFICER', labelBn: 'তহশিলদার', labelEn: 'Tahsildar', icon: Briefcase },
+    { role: 'APPROVING_OFFICER', labelBn: 'এসি ল্যান্ড', labelEn: 'AC Land', icon: FileCheck },
+    { role: 'AUDITOR', labelBn: 'অডিটর', labelEn: 'Auditor', icon: Search },
+    { role: 'SYSTEM_ADMIN', labelBn: 'অ্যাডমিন', labelEn: 'Admin', icon: Shield }
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="border-b border-gov-border pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">
-              PROBLEM STATEMENT 4
-            </span>
-            <Badge variant="info" size="sm">
-              {language === 'bn' ? 'সাব-রেজিস্ট্রি ➔ এসি ল্যান্ড পাইপলাইন' : 'Registry to Mutation Link'}
-            </Badge>
-          </div>
-          <h1 className="text-2xl font-bold text-gov-text mt-1">{t.p4Title}</h1>
-          <p className="text-sm text-gov-muted">{t.p4Subtitle}</p>
-        </div>
+      {/* 1. Official Civic-Tech Role Context Banner (Cohesive Green & Gold Palette) */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B4D2C] via-[#0F5433] to-[#12663E] text-white p-5 sm:p-6 shadow-md border-b-4 border-[#D4AF37]">
+        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+          {/* Active Persona Details */}
+          <div className="space-y-2 max-w-xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#E5F3EB] text-xs font-bold border border-white/20">
+              <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse"></span>
+              <span>{language === 'bn' ? 'সক্রিয় ভূমিকা ও একসেস নিয়ন্ত্রণ' : 'Active Role & Access Control'}</span>
+            </div>
 
-        {/* Role Switcher Sandbox */}
-        <div className="flex items-center gap-2 bg-gov-surface border border-gov-border p-1.5 rounded-lg shadow-sm">
-          <span className="text-xs font-semibold text-gov-muted ml-2">{t.currentRole}</span>
-          <select
-            value={currentRole}
-            onChange={(e) => setCurrentRole(e.target.value as UserRole)}
-            className="text-xs font-bold bg-gov-bg border border-gov-border rounded px-2.5 py-1 text-gov-primary focus:outline-none"
-          >
-            <option value="CITIZEN">নাগরিক / আবেদনকারী (Citizen)</option>
-            <option value="TAHSILDAR">তহশিলদার (Union Land Officer)</option>
-            <option value="AC_LAND">সহকারী কমিশনার - ভূমি (AC Land)</option>
-          </select>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center shrink-0">
+                {isCitizen && <User className="w-6 h-6 text-[#F3E5AB]" />}
+                {isLandOfficer && <Briefcase className="w-6 h-6 text-[#F3E5AB]" />}
+                {isApprovingOfficer && <FileCheck className="w-6 h-6 text-[#F3E5AB]" />}
+                {isAuditor && <Search className="w-6 h-6 text-[#F3E5AB]" />}
+                {isAdmin && <Shield className="w-6 h-6 text-[#F3E5AB]" />}
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+                  <span>{currentPersona.name}</span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#D4AF37] text-[#07361E]">
+                    {currentPersona.role}
+                  </span>
+                </h1>
+                <p className="text-xs text-[#C4E8D1] font-medium">
+                  {currentPersona.title} • <span className="font-mono text-white/80">{currentPersona.nid}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 1-Click Role Switcher Bar (Matching Civic Buttons) */}
+          <div className="w-full lg:w-auto bg-[#07361E]/80 backdrop-blur-sm border border-[#D4AF37]/40 rounded-xl p-2.5 shadow-inner">
+            <div className="text-[11px] font-bold text-[#A3D9B8] mb-1.5 px-1 flex items-center justify-between">
+              <span>{language === 'bn' ? 'টেস্ট রোল পরিবর্তন করুন (১-ক্লিক)' : 'Quick Switch Persona (1-Click)'}</span>
+              <span className="text-[10px] text-[#D4AF37] font-medium">DEMO SANDBOX</span>
+            </div>
+            <div className="grid grid-cols-5 sm:flex sm:flex-wrap items-center gap-1.5">
+              {rolePills.map((p) => {
+                const Icon = p.icon;
+                const isSelected =
+                  currentRole === p.role ||
+                  (p.role === 'LAND_OFFICER' && currentRole === 'TAHSILDAR') ||
+                  (p.role === 'APPROVING_OFFICER' && currentRole === 'AC_LAND') ||
+                  (p.role === 'SYSTEM_ADMIN' && currentRole === 'ADMIN');
+
+                return (
+                  <button
+                    key={p.role}
+                    type="button"
+                    disabled={authLoading}
+                    onClick={() => switchRole(p.role)}
+                    className={`flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#D4AF37] text-[#07361E] shadow-sm font-extrabold ring-1 ring-white/50'
+                        : 'bg-white/10 hover:bg-white/20 text-white/90 border border-white/10'
+                    }`}
+                    title={language === 'bn' ? p.labelBn : p.labelEn}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{language === 'bn' ? p.labelBn : p.labelEn}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Citizen Tracking & Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gov-surface p-4 rounded-xl border border-gov-border shadow-sm">
-        <div className="relative w-full sm:w-80">
+      {/* Action Notification Alert */}
+      {actionSuccessMsg && (
+        <div className="bg-[#E5F3EB] border border-[#115E39]/30 text-[#0B4D2C] px-4 py-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-[#115E39] shrink-0" />
+          <span>{actionSuccessMsg}</span>
+        </div>
+      )}
+
+      {/* Role-Specific Perspective Info Box (Matching Civic Theme) */}
+      <div className="bg-gov-surface p-4 rounded-xl border border-gov-border shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-gov-primary-light text-gov-primary flex items-center justify-center shrink-0">
+            {isCitizen && <User className="w-5 h-5" />}
+            {isLandOfficer && <Briefcase className="w-5 h-5" />}
+            {isApprovingOfficer && <FileCheck className="w-5 h-5" />}
+            {isAuditor && <Search className="w-5 h-5" />}
+            {isAdmin && <Shield className="w-5 h-5" />}
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-gov-text">
+              {isCitizen && (language === 'bn' ? 'নাগরিক সেবা পোর্টাল' : 'Citizen Service Portal')}
+              {isLandOfficer && (language === 'bn' ? 'তহশিলদার তদন্ত ডেক্স' : 'Union Land Office Inquiry Desk')}
+              {isApprovingOfficer && (language === 'bn' ? 'এসি ল্যান্ড বিচারিক আদালত ও চূড়ান্ত অনুমোদন ডেক্স' : 'AC Land Executive Docket')}
+              {isAuditor && (language === 'bn' ? 'কমপ্লায়েন্স ও নিরাপত্তা অডিটর ডেক্স' : 'Compliance & Auditor Console')}
+              {isAdmin && (language === 'bn' ? 'সিস্টেম অ্যাডমিনিস্ট্রেশন কনসোল' : 'System Administration Console')}
+            </h2>
+            <p className="text-xs text-gov-muted">
+              {isCitizen &&
+                (language === 'bn'
+                  ? 'আপনি নতুন নামজারি আবেদন দাখিল করতে পারেন এবং আপনার আবেদনের অগ্রগতি ও DCR দেখতে পারেন।'
+                  : 'Submit new mutation applications and track real-time progress and DCR certificate.')}
+              {isLandOfficer &&
+                (language === 'bn'
+                  ? 'জমির সরেজমিন তদন্ত নোট লিখুন, দাগ/খতিয়ান যাচাই করুন এবং এসি ল্যান্ড বরাবরে রিপোর্ট প্রেরণ করুন।'
+                  : 'Conduct field inquiries, verify plot records, and forward reports to AC Land.')}
+              {isApprovingOfficer &&
+                (language === 'bn'
+                  ? 'বিচারিক আদেশ পর্যালোচনা করুন, নামজারি আবেদন চূড়ান্ত অনুমোদন বা সংশোধনের নির্দেশ জারি করুন।'
+                  : 'Review inquiry reports, issue judicial orders, and grant final e-Mutation approval & DCR.')}
+              {isAuditor &&
+                (language === 'bn'
+                  ? 'রিভিউয়ারদের কার্যক্রম ও প্রতিটি ট্রানজিশনের টাইমলাইন ক্রিপ্টোগ্রাফিকভাবে নিরীক্ষা করুন (Read-Only)।'
+                  : 'Cryptographically inspect mutation timelines and ledger consensus (Read-Only access).')}
+              {isAdmin &&
+                (language === 'bn'
+                  ? 'সকল ভূমিকার জন্য পারমিশন ও ওয়ার্কফ্লো টেস্ট করার পূর্ণ নিয়ন্ত্রণ।'
+                  : 'Full administrative override and workflow testing capability.')}
+            </p>
+          </div>
+        </div>
+
+        {/* Citizen Action Button */}
+        {isCitizen && (
+          <button
+            type="button"
+            onClick={() => setShowNewModal(true)}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs transition-colors shrink-0"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>{t.btnSubmitNewApp}</span>
+          </button>
+        )}
+
+        {/* Auditor Quick Link */}
+        {isAuditor && (
+          <Link
+            to="/ledger"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs transition-colors shrink-0"
+          >
+            <Search className="w-4 h-4" />
+            <span>{language === 'bn' ? 'অডিট লেজার পরিদর্শন ➔' : 'Inspect Audit Ledger ➔'}</span>
+          </Link>
+        )}
+      </div>
+
+      {/* Search & Filter Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gov-surface p-3.5 rounded-xl border border-gov-border shadow-xs">
+        <div className="relative w-full sm:w-96">
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-gov-muted" />
           <input
             type="text"
             placeholder={t.inputTrackingPlaceholder}
             value={searchTracking}
             onChange={(e) => setSearchTracking(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
+            className="w-full pl-9 pr-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
           />
         </div>
 
-        <button
-          onClick={() => setShowNewModal(true)}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>{t.btnSubmitNewApp}</span>
-        </button>
+        <div className="text-xs text-gov-muted font-medium">
+          {language === 'bn' ? 'মোট আবেদন:' : 'Total Applications:'}{' '}
+          <span className="font-bold font-mono text-gov-text">{filteredApps.length}</span>
+        </div>
       </div>
 
-      {/* Main Grid: Application List + Detailed Stepper */}
+      {/* Main Grid: Application List + Detailed Stepper & Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Applications List */}
         <div className="space-y-3">
-          <h2 className="text-xs font-semibold text-gov-muted uppercase tracking-wider">
-            {language === 'bn' ? 'চলমান আবেদন তালিকা' : 'Active Applications'}
+          <h2 className="text-xs font-semibold text-gov-muted uppercase tracking-wider flex items-center justify-between">
+            <span>{language === 'bn' ? 'আবেদন তালিকা' : 'Application Docket'}</span>
+            <span className="text-[11px] font-normal text-gov-muted">
+              {language === 'bn' ? 'ক্লিক করে নির্বাচন করুন' : 'Click to select'}
+            </span>
           </h2>
           <div className="space-y-2.5">
             {filteredApps.map((app) => (
               <div
                 key={app.application_id}
                 onClick={() => setSelectedAppId(app.application_id)}
-                className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                  selectedAppId === app.application_id
-                    ? 'border-gov-primary bg-gov-primary-light/40 ring-1 ring-gov-primary shadow-sm'
+                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                  activeApp?.application_id === app.application_id
+                    ? 'border-gov-primary bg-gov-primary-light/50 ring-1 ring-gov-primary shadow-xs'
                     : 'border-gov-border bg-gov-surface hover:bg-gov-bg'
                 }`}
               >
@@ -165,25 +397,26 @@ export const MutationPage: React.FC = () => {
                     {app.status}
                   </Badge>
                 </div>
-                <div className="mt-2 text-xs font-medium text-gov-text">{app.applicant_name}</div>
+                <div className="mt-1.5 text-xs font-bold text-gov-text">{app.applicant_name}</div>
                 <div className="text-[11px] text-gov-muted mt-0.5">
-                  মৌজা: {app.mouza} | খতিয়ান: {app.target_khatian_number} | দাগ: {app.dag_number}
+                  মৌজা: {app.mouza} | খতিয়ান: {app.target_khatian_number} | দাগ: {app.dag_number} | জমি: {app.proposed_area} শতক
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Right Column: Workflow Stepper & Review Actions */}
+        {/* Right Column: Workflow Stepper, Timeline & Tailored Role Actions */}
         <div className="lg:col-span-2 space-y-4">
           <Card
-            title={`${language === 'bn' ? 'নামজারি কেস ট্র্যাকিং:' : 'Mutation Case:'} ${activeApp.tracking_number}`}
-            subtitle={language === 'bn' ? '6-ধাপের স্বয়ংক্রিয় স্টেট মেশিন অগ্রগতি' : 'State machine progression & auditable timeline'}
+            title={`${language === 'bn' ? 'নামজারি কেস ট্র্যাকিং:' : 'Mutation Case:'} ${activeApp?.tracking_number || ''}`}
+            subtitle={language === 'bn' ? '৬-ধাপের স্বয়ংক্রিয় স্টেট মেশিন ও টাইমলাইন' : 'State machine progression & auditable timeline'}
             action={
-              activeApp.status === 'APPROVED' && (
+              activeApp?.status === 'APPROVED' && (
                 <button
+                  type="button"
                   onClick={() => setShowCertificateModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-gov-primary-light text-gov-primary border border-gov-primary text-xs font-semibold rounded-lg hover:bg-gov-primary hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gov-primary text-white text-xs font-bold rounded-lg hover:bg-gov-primary-hover shadow-xs transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>{t.btnPrintDCR}</span>
@@ -196,10 +429,10 @@ export const MutationPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 text-center">
                 {stages.map((st, idx) => {
                   const isPassed =
-                    st.stage === activeApp.status ||
-                    (activeApp.status === 'APPROVED' && idx < 3) ||
-                    (activeApp.status === 'IN_REVIEW' && idx === 0);
-                  const isCurrent = st.stage === activeApp.status;
+                    st.stage === activeApp?.status ||
+                    (activeApp?.status === 'APPROVED' && idx < 3) ||
+                    (activeApp?.status === 'IN_REVIEW' && idx === 0);
+                  const isCurrent = st.stage === activeApp?.status;
 
                   return (
                     <div key={st.stage} className="flex flex-col items-center">
@@ -226,45 +459,45 @@ export const MutationPage: React.FC = () => {
             {/* Case Details Matrix */}
             <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
-                <span className="text-gov-muted block text-[11px]">আবেদনকারী</span>
-                <span className="font-bold text-gov-text">{activeApp.applicant_name}</span>
+                <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'আবেদনকারী' : 'Applicant'}</span>
+                <span className="font-bold text-gov-text">{activeApp?.applicant_name}</span>
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
-                <span className="text-gov-muted block text-[11px]">সংযুক্ত দলিল</span>
-                <span className="font-bold font-mono text-gov-primary">{activeApp.deed_number}</span>
+                <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'সংযুক্ত দলিল' : 'Deed Ref'}</span>
+                <span className="font-bold font-mono text-gov-primary">{activeApp?.deed_number}</span>
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
-                <span className="text-gov-muted block text-[11px]">প্রস্তাবিত জমি</span>
-                <span className="font-bold text-gov-text">{activeApp.proposed_area} শতক</span>
+                <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'প্রস্তাবিত জমি' : 'Proposed Land'}</span>
+                <span className="font-bold text-gov-text">{activeApp?.proposed_area} শতক</span>
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
-                <span className="text-gov-muted block text-[11px]">বর্তমান স্ট্যাটাস</span>
-                <span className="font-bold text-gov-text">{activeApp.status}</span>
+                <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'বর্তমান স্ট্যাটাস' : 'Status'}</span>
+                <span className="font-bold text-gov-text">{activeApp?.status}</span>
               </div>
             </div>
 
-            {/* Timeline Stream */}
+            {/* Chronological Audit Timeline */}
             <div className="mt-6">
               <h2 className="text-xs font-semibold text-gov-text uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5 text-gov-primary" />
                 <span>{language === 'bn' ? 'অফিসিয়াল কার্যক্রমের অডিট ইতিহাস' : 'Chronological Audit History'}</span>
               </h2>
-              <div className="space-y-3">
-                {activeApp.timeline.map((evt, idx) => (
+              <div className="space-y-2.5">
+                {activeApp?.timeline?.map((evt, idx) => (
                   <div key={idx} className="flex items-start gap-3 text-xs p-3 bg-gov-bg rounded-lg border border-gov-border">
-                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
+                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                       ✓
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-gov-text">{evt.stage}</span>
                         <span className="text-[11px] font-mono text-gov-muted">
-                          {new Date(evt.timestamp).toLocaleDateString()}
+                          {new Date(evt.timestamp).toLocaleString()}
                         </span>
                       </div>
                       <p className="text-gov-muted mt-0.5">{evt.note}</p>
-                      <span className="text-[10px] text-gov-primary font-medium mt-1 inline-block">
-                        সম্পাদনাকারী: {evt.actor_role}
+                      <span className="text-[10px] text-gov-primary font-bold mt-1 inline-block">
+                        সম্পাদনাকারী ভূমিকা: {evt.actor_role}
                       </span>
                     </div>
                   </div>
@@ -272,85 +505,208 @@ export const MutationPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Officer Action Bar (Guarded by Simulated Role) */}
+            {/* ========================================================================= */}
+            {/* TAILORED ROLE ACTION PANEL (Strictly Matching Civic Theme) */}
+            {/* ========================================================================= */}
             <div className="mt-6 pt-5 border-t border-gov-border">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-gov-primary" />
-                  <span>
-                    {language === 'bn' ? 'রিভিউয়ার অ্যাকশন প্যানেল (' : 'Reviewer Action Panel ('}
-                    {currentRole}
-                    {')'}
-                  </span>
-                </span>
-                <span className="text-[11px] text-gov-muted">
-                  {language === 'bn' ? 'অনুমোদিত ভূমিকা দ্বারা নিয়ন্ত্রিত' : 'Role-guarded transitions'}
-                </span>
-              </div>
+              {/* Land Officer (Tahsildar) Interface */}
+              {(isLandOfficer || isAdmin) && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                      <Briefcase className="w-4 h-4 text-gov-primary" />
+                      <span>{language === 'bn' ? 'তহশিলদার তদন্ত ও প্রতিবেদন ডেক্স' : 'Tahsildar Review Desk'}</span>
+                    </span>
+                    <Badge variant="info" size="sm">
+                      {currentPersona.role}
+                    </Badge>
+                  </div>
 
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  placeholder={language === 'bn' ? 'তদন্ত নোট বা অফিস আদেশ লিখুন...' : 'Enter officer order or field inquiry note...'}
-                  value={officerNote}
-                  onChange={(e) => setOfficerNote(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
-                />
+                  <p className="text-xs text-gov-muted">
+                    {language === 'bn'
+                      ? 'জমির দাগ, রেকর্ড ও দখল সরেজমিন যাচাই করে আপনার মতামত লিপিবদ্ধ করুন:'
+                      : 'Record field inquiry findings regarding boundary possession and record matching:'}
+                  </p>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {currentRole === 'TAHSILDAR' && (
+                  <textarea
+                    rows={2}
+                    placeholder={language === 'bn' ? 'তদন্তের সারসংক্ষেপ ও দাগ/খতিয়ান যাচাই সংক্রান্ত মন্তব্য...' : 'Enter field inspection report notes...'}
+                    value={officerNote}
+                    onChange={(e) => setOfficerNote(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
+                      type="button"
                       onClick={() => handleAdvanceStatus('IN_REVIEW')}
-                      className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5"
+                      className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>{language === 'bn' ? 'তদন্ত সম্পন্ন ও এসি ল্যান্ডে প্রেরণ' : 'Submit Tahsildar Report'}</span>
+                      <span>{language === 'bn' ? 'সরেজমিন তদন্ত সম্পন্ন ও এসি ল্যান্ডে প্রেরণ' : 'Submit Tahsildar Report & Forward'}</span>
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
+                      className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'সংশোধন প্রয়োজন হিসেবে চিহ্নিত করুন' : 'Flag Needs Correction'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
-                  {currentRole === 'AC_LAND' && (
-                    <>
-                      <button
-                        onClick={() => handleAdvanceStatus('APPROVED')}
-                        className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{language === 'bn' ? 'নামজারি অনুমোদন করুন (AC Land)' : 'Approve e-Mutation (AC Land)'}</span>
-                      </button>
-                      <button
-                        onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
-                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5"
-                      >
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        <span>{language === 'bn' ? 'সংশোধনের নির্দেশ দিন' : 'Request Correction'}</span>
-                      </button>
-                    </>
-                  )}
-
-                  {currentRole === 'CITIZEN' && (
-                    <span className="text-xs text-gov-muted italic">
-                      {language === 'bn' ? 'নাগরিক কেবল আবেদনের অগ্রগতি পর্যবেক্ষণ করতে পারেন।' : 'Citizens can view status timeline.'}
+              {/* Approving Officer (AC Land) Interface */}
+              {(isApprovingOfficer || (isAdmin && !isLandOfficer)) && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                      <FileCheck className="w-4 h-4 text-gov-primary" />
+                      <span>{language === 'bn' ? 'সহকারী কমিশনার (ভূমি) বিচারিক আদালত ও চূড়ান্ত অনুমোদন' : 'AC Land Judicial Bench & Final Approval'}</span>
                     </span>
+                    <Badge variant="success" size="sm">
+                      {currentPersona.role}
+                    </Badge>
+                  </div>
+
+                  <p className="text-xs text-gov-muted">
+                    {language === 'bn'
+                      ? 'তহশিলদার প্রতিবেদন ও সাব-রেজিস্ট্রি দলিল বিশ্লেষণপূর্বক চূড়ান্ত আদেশ লিপিবদ্ধ করুন:'
+                      : 'Review registry deeds, Tahsildar reports, and record final judicial approval:'}
+                  </p>
+
+                  <textarea
+                    rows={2}
+                    placeholder={language === 'bn' ? 'বিচারিক আদেশ বা খতিয়ান অনুমোদনের মন্তব্য লিখুন...' : 'Enter judicial order or DCR approval note...'}
+                    value={officerNote}
+                    onChange={(e) => setOfficerNote(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAdvanceStatus('APPROVED')}
+                      className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-black rounded-lg transition-colors flex items-center gap-1.5 shadow-xs ring-1 ring-[#D4AF37]/50"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      <span>{language === 'bn' ? 'নামজারি মঞ্জুর ও নতুন জমাভাগ খতিয়ান সৃষ্টি' : 'Approve e-Mutation & Issue DCR (AC Land)'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
+                      className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'সংশোধনের নির্দেশ দিন' : 'Request Correction'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdvanceStatus('REJECTED')}
+                      className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'আবেদন নামঞ্জুর করুন' : 'Reject Application'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Citizen View Interface */}
+              {isCitizen && (
+                <div className="p-4 bg-gov-bg rounded-xl border border-gov-border space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-gov-primary" />
+                      <span>{language === 'bn' ? 'নাগরিক পর্যবেক্ষণ সারসংক্ষেপ' : 'Citizen Application Overview'}</span>
+                    </span>
+                    <Badge variant={getStageVariant(activeApp?.status || 'SUBMITTED')} size="sm">
+                      {activeApp?.status}
+                    </Badge>
+                  </div>
+
+                  <p className="text-xs text-gov-muted leading-relaxed">
+                    {language === 'bn'
+                      ? 'আপনার আবেদনটি সহকারী কমিশনার (ভূমি) এবং ইউনিয়ন ভূমি কার্যালয়ে প্রক্রিয়াধীন রয়েছে। স্টেটাস পরিবর্তনের সাথে সাথে টাইমলাইনে কর্মকর্তা ও আদেশ প্রতিফলিত হয়।'
+                      : 'Your mutation application is being processed through the Union Land Office and AC Land bench. Timestamps and official notes update automatically.'}
+                  </p>
+
+                  {activeApp?.status === 'APPROVED' ? (
+                    <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3 rounded-lg border border-emerald-300">
+                      <div>
+                        <span className="text-xs font-bold text-emerald-800 block">
+                          🎉 {language === 'bn' ? 'ই-নামজারি অনুমোদিত ও DCR ছাড় হয়েছে!' : 'Mutation Approved & DCR Issued!'}
+                        </span>
+                        <span className="text-[11px] text-gov-muted">
+                          {language === 'bn' ? 'নতুন খতিয়ান নম্বর: 104/বিরুলিয়া-2026' : 'New Khatian No: 104/Birulia-2026'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCertificateModal(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>{t.btnPrintDCR}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-gov-muted bg-white p-2.5 rounded-lg border border-gov-border">
+                      <span className="font-bold text-gov-text">📌 নির্দেশিকা:</span> {language === 'bn' ? 'আবেদনে কোনো সংশোধনের প্রয়োজন হলে আপনার মোবাইলে এসএমএস ও সিস্টেমে নোটিফিকেশন প্রদান করা হবে।' : 'If any correction is requested by the officer, you will be notified via SMS and portal notifications.'}
+                    </div>
                   )}
                 </div>
-              </div>
+              )}
+
+              {/* Auditor Read-Only Inspection Interface */}
+              {isAuditor && (
+                <div className="p-4 bg-gov-bg rounded-xl border border-gov-border space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                      <Shield className="w-4 h-4 text-gov-primary" />
+                      <span>{language === 'bn' ? 'অডিট ও ক্রিপ্টোগ্রাফিক সুরক্ষা ডেক্স (Read-Only)' : 'Audit & Cryptographic Security Desk (Read-Only)'}</span>
+                    </span>
+                    <Badge variant="info" size="sm">
+                      AUDITOR
+                    </Badge>
+                  </div>
+
+                  <p className="text-xs text-gov-muted leading-relaxed">
+                    {language === 'bn'
+                      ? 'অডিটর হিসেবে আপনার কাছে সিস্টেমের সকল কার্যকলাপ অপরিবর্তনীয়ভাবে প্রদর্শিত হচ্ছে। অনুমোদন সম্পন্ন হলে প্রতিটি ধাপ স্বয়ংক্রিয়ভাবে অডিট লেজারে SHA-256 হ্যাশ ব্লক হিসেবে সংরক্ষিত হয়।'
+                      : 'As a Compliance Auditor, you have read-only access to verify timestamps, actor roles, and tamper-evident SHA-256 state transitions.'}
+                  </p>
+
+                  <div className="pt-2">
+                    <Link
+                      to="/ledger"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs transition-colors"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'ক্রিপ্টোগ্রাফিক অডিট লেজার পরিদর্শন করুন' : 'Verify in Cryptographic Ledger'}</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
           </Card>
         </div>
       </div>
 
-      {/* Printable Certificate Modal */}
+      {/* Printable Certificate Modal (Matching Official Government Format) */}
       {showCertificateModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-8 shadow-2xl relative border-4 border-gov-primary/20 max-h-[90vh] overflow-y-auto">
             {/* Watermark Overlay */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.06] select-none rotate-[-30deg]">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05] select-none rotate-[-30deg]">
               <span className="text-6xl font-extrabold text-gov-primary text-center leading-none">
                 DEMO PROTOTYPE ONLY<br />NOT A LEGAL DOCUMENT
               </span>
             </div>
 
             <button
+              type="button"
               onClick={() => setShowCertificateModal(false)}
               className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg no-print"
             >
@@ -364,7 +720,7 @@ export const MutationPage: React.FC = () => {
               </div>
               <h2 className="text-xl font-bold text-gray-900">ই-নামজারি ও জমাভাগ সনদ (DCR খসড়া)</h2>
               <p className="text-xs text-gov-muted">
-                আবেদন ট্র্যাকিং নম্বর: <span className="font-mono font-bold">{activeApp.tracking_number}</span>
+                আবেদন ট্র্যাকিং নম্বর: <span className="font-mono font-bold text-gov-primary">{activeApp?.tracking_number}</span>
               </p>
             </div>
 
@@ -373,13 +729,13 @@ export const MutationPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <div>
                   <span className="text-gray-500 block">মালিক/আবেদনকারী:</span>
-                  <span className="font-bold text-sm">{activeApp.applicant_name}</span>
-                  <span className="font-mono text-gray-500 block text-[11px]">{activeApp.applicant_nid}</span>
+                  <span className="font-bold text-sm">{activeApp?.applicant_name}</span>
+                  <span className="font-mono text-gray-500 block text-[11px]">{activeApp?.applicant_nid}</span>
                 </div>
                 <div>
                   <span className="text-gray-500 block">স্থান ও মৌজা:</span>
                   <span className="font-bold text-sm">বিরুলিয়া (জে.এল. 42), সাভার, ঢাকা</span>
-                  <span className="text-gray-500 block text-[11px]">দাগ নম্বর: {activeApp.dag_number}</span>
+                  <span className="text-gray-500 block text-[11px]">দাগ নম্বর: {activeApp?.dag_number}</span>
                 </div>
               </div>
 
@@ -394,7 +750,7 @@ export const MutationPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between border-b pb-2">
                   <span>নামজারি কৃত জমির পরিমাণ:</span>
-                  <span className="font-bold">{activeApp.proposed_area} শতক (12.00 ডেসিমেল)</span>
+                  <span className="font-bold">{activeApp?.proposed_area} শতক (12.00 ডেসিমেল)</span>
                 </div>
                 <div className="flex justify-between pt-1">
                   <span>ডিসিআর (DCR) ফি রশিদ:</span>
@@ -403,18 +759,19 @@ export const MutationPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Signatures & Prototype Banner */}
+            {/* Signatures & Actions */}
             <div className="pt-6 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
               <div className="text-center">
-                <div className="font-serif italic text-gray-700 font-bold">Farhana Akhter</div>
+                <div className="font-serif italic text-gray-700 font-bold">সালমা বেগম</div>
                 <div className="text-[10px]">সহকারী কমিশনার (ভূমি)</div>
                 <div className="text-[9px] text-gray-400">সাভার, ঢাকা</div>
               </div>
 
               <div className="no-print">
                 <button
+                  type="button"
                   onClick={() => window.print()}
-                  className="px-5 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-2"
+                  className="px-5 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-bold rounded-lg shadow-sm transition-colors flex items-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
                   <span>সনদ প্রিন্ট করুন</span>
@@ -427,9 +784,10 @@ export const MutationPage: React.FC = () => {
 
       {/* New Mutation Application Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <button
+              type="button"
               onClick={() => setShowNewModal(false)}
               className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg"
             >
@@ -439,19 +797,15 @@ export const MutationPage: React.FC = () => {
             <p className="text-xs text-gov-muted mb-4">
               {language === 'bn' ? 'সিন্থেটিক দলিল ও খতিয়ান রেফারেন্স দিয়ে নতুন আবেদন দাখিল করুন' : 'Submit new simulated application with synthetic references'}
             </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowNewModal(false);
-              }}
-              className="space-y-3 text-xs"
-            >
+            <form onSubmit={handleCreateNewApplication} className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold block mb-1">আবেদনকারীর নাম (Applicant Name)</label>
                 <input
                   type="text"
-                  defaultValue="ফারহানা ইসলাম"
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-1 focus:ring-gov-primary"
+                  value={applicantName}
+                  onChange={(e) => setApplicantName(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -459,18 +813,55 @@ export const MutationPage: React.FC = () => {
                   <label className="font-semibold block mb-1">দলিল নম্বর</label>
                   <input
                     type="text"
-                    defaultValue="DEED-2026-4401"
-                    className="w-full px-3 py-2 border rounded-lg font-mono"
+                    value={deedNumber}
+                    onChange={(e) => setDeedNumber(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono"
                   />
                 </div>
                 <div>
                   <label className="font-semibold block mb-1">প্রস্তাবিত জমি (শতক)</label>
                   <input
                     type="number"
-                    defaultValue="10.5"
-                    className="w-full px-3 py-2 border rounded-lg font-mono"
+                    step="0.01"
+                    value={proposedArea}
+                    onChange={(e) => setProposedArea(parseFloat(e.target.value) || 0)}
+                    required
+                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono"
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">খতিয়ান নম্বর</label>
+                  <input
+                    type="text"
+                    value={khatianNumber}
+                    onChange={(e) => setKhatianNumber(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">দাগ নম্বর</label>
+                  <input
+                    type="text"
+                    value={dagNumber}
+                    onChange={(e) => setDagNumber(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">মৌজা</label>
+                <input
+                  type="text"
+                  value={mouza}
+                  onChange={(e) => setMouza(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 border border-gov-border rounded-lg"
+                />
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border space-y-1 text-[11px] text-gov-muted">
                 <div className="font-semibold text-gov-text">প্রয়োজনীয় কাগজপত্র চেকলিস্ট:</div>
@@ -482,13 +873,13 @@ export const MutationPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50"
+                  className="px-4 py-2 border border-gov-border rounded-lg text-gray-600 hover:bg-gray-50"
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-semibold rounded-lg shadow-sm"
+                  className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-bold rounded-lg shadow-sm"
                 >
                   {language === 'bn' ? 'আবেদন দাখিল করুন' : 'Submit Application'}
                 </button>

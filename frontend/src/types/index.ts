@@ -17,7 +17,8 @@ export type UserRole =
   | 'AUDITOR'
   | 'SYSTEM_ADMIN'
   | 'TAHSILDAR'
-  | 'AC_LAND';
+  | 'AC_LAND'
+  | 'ADMIN';
 
 export interface LandArea {
   value: number;

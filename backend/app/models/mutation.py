@@ -1,0 +1,38 @@
+from typing import List, Optional
+from pydantic import BaseModel
+
+class TimelineEvent(BaseModel):
+    stage: str
+    timestamp: str
+    actor_role: str
+    note: str
+
+class MutationApplication(BaseModel):
+    application_id: str
+    tracking_number: str
+    applicant_name: str
+    applicant_nid: str
+    applicant_role: str = "CITIZEN"
+    deed_number: str
+    target_khatian_number: str
+    dag_number: str
+    mouza: str
+    proposed_area: float
+    status: str
+    submitted_at: str
+    reviewer_comments: Optional[str] = None
+    timeline: List[TimelineEvent] = []
+
+class MutationCreate(BaseModel):
+    applicant_name: str
+    applicant_nid: Optional[str] = "SYNTH-NID-1985010203"
+    deed_number: str
+    target_khatian_number: str
+    dag_number: str
+    mouza: str
+    proposed_area: float
+
+class MutationStatusUpdate(BaseModel):
+    next_status: str
+    reviewer_note: Optional[str] = None
+    new_khatian_number: Optional[str] = None

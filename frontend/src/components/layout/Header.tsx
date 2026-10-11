@@ -7,6 +7,7 @@ import {
   Menu,
   X
 } from 'lucide-react';
+import { PersonaSwitcher } from './PersonaSwitcher';
 
 interface HeaderProps {
   isSidebarOpen?: boolean;
@@ -67,14 +68,18 @@ export const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }
             {language === 'bn' ? 'ডিজিটাল ভূমি রেকর্ড, যাচাইকরণ ও ই-নামজারি প্ল্যাটফর্ম' : 'Digital Land Records, Verification & e-Mutation Platform'}
           </div>
 
-          {/* Right Utility Bar: Pure Symmetrical [বাং | EN] Language Switcher */}
-          <div className="flex items-center shrink-0">
+          {/* Right Utility Bar: Persona Switcher & Language Switcher */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Quick Demo Persona Switcher */}
+            <PersonaSwitcher />
+
+            {/* Symmetrical [বাং | EN] Language Switcher */}
             <div className="flex items-center bg-[#07361E]/90 rounded-full p-0.5 sm:p-1 border border-[#D4AF37]/40 shadow-xs shrink-0">
               <div className="flex items-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
-                  className={`px-2.5 sm:px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
+                  className={`px-2 sm:px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
                     language === 'bn'
                       ? 'bg-white text-[#0B4D2C] shadow-sm ring-1 ring-black/10'
                       : 'text-[#C4E8D1] hover:text-white hover:bg-white/10'
@@ -86,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`px-2.5 sm:px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
+                  className={`px-2 sm:px-3 py-1 text-xs font-black rounded-full transition-all duration-150 cursor-pointer ${
                     language === 'en'
                       ? 'bg-white text-[#0B4D2C] shadow-sm ring-1 ring-black/10'
                       : 'text-[#C4E8D1] hover:text-white hover:bg-white/10'
