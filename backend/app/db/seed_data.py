@@ -1,6 +1,7 @@
 """
-TerraTrust Seed Data
+TerraTrust Enriched Seed Data
 Adheres strictly to Hackathon Rulebook Section 8: Zero PII, 100% Synthetic Data.
+Civic Bangladesh Land Administration (CS, SA, RS, BS, City Surveys & Mutations)
 """
 
 INITIAL_USERS = [
@@ -133,6 +134,42 @@ INITIAL_LAND_RECORDS = [
         "status": "CANONICAL",
         "extracted_date": "2015-02-14",
         "review_status": "CONFIRMED"
+    },
+    {
+        "record_id": "REC-CITY-2020-0901",
+        "survey_type": "CITY",
+        "district": "ঢাকা",
+        "upazila": "মিরপুর",
+        "mouza": "পাইকপাড়া",
+        "jl_number": "10",
+        "khatian_number": "901",
+        "dag_number": "1240",
+        "land_type": "বাস্তুভিটা",
+        "land_area": 8.75,
+        "unit": "decimal",
+        "owner_name": "তানভীর আহমেদ",
+        "owner_nid": "SYNTH-NID-1989112233",
+        "status": "CANONICAL",
+        "extracted_date": "2020-01-10",
+        "review_status": "CONFIRMED"
+    },
+    {
+        "record_id": "REC-RS-1964-0782",
+        "survey_type": "RS",
+        "district": "ঢাকা",
+        "upazila": "বাড্ডা",
+        "mouza": "বাড্ডা",
+        "jl_number": "15",
+        "khatian_number": "782",
+        "dag_number": "312",
+        "land_type": "নাল",
+        "land_area": 16.0,
+        "unit": "decimal",
+        "owner_name": "বজলুর রহমান",
+        "owner_nid": "SYNTH-NID-1940050505",
+        "status": "CANONICAL",
+        "extracted_date": "1964-06-18",
+        "review_status": "CONFIRMED"
     }
 ]
 
@@ -186,6 +223,56 @@ INITIAL_DEEDS = [
         },
         "sha256_hash": "f0e1d2c3b4a5968778695a4b3c2d1e0f0fedcba9876543210fedcba987654321",
         "status": "VERIFIED"
+    },
+    {
+        "deed_number": "DEED-2026-9022",
+        "registration_date": "2026-05-18",
+        "sub_registry_office": "মিরপুর সাব-রেজিস্ট্রি অফিস, ঢাকা",
+        "deed_type": "হেবা দলিল (Heba Deed)",
+        "seller": {
+            "name": "কাজী আব্দুল মতিন",
+            "nid": "SYNTH-NID-1960010101"
+        },
+        "buyer": {
+            "name": "তানভীর আহমেদ",
+            "nid": "SYNTH-NID-1989112233"
+        },
+        "plot_details": {
+            "district": "ঢাকা",
+            "upazila": "মিরপুর",
+            "mouza": "পাইকপাড়া",
+            "jl_number": "10",
+            "khatian_number": "901",
+            "dag_number": "1240",
+            "transferred_area": 5.25
+        },
+        "sha256_hash": "c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+        "status": "VERIFIED"
+    },
+    {
+        "deed_number": "DEED-2026-FRAUD-101",
+        "registration_date": "2026-06-01",
+        "sub_registry_office": "সাভার সাব-রেজিস্ট্রি অফিস, ঢাকা (জাল সনদ)",
+        "deed_type": "ভুয়া বিক্রয় দলিল (Forged Deed)",
+        "seller": {
+            "name": "অজ্ঞাত ভুয়া ব্যক্তি",
+            "nid": "SYNTH-NID-0000000000"
+        },
+        "buyer": {
+            "name": "জালিয়াতি চক্র",
+            "nid": "SYNTH-NID-9999999999"
+        },
+        "plot_details": {
+            "district": "ঢাকা",
+            "upazila": "সাভার",
+            "mouza": "বিরুলিয়া",
+            "jl_number": "42",
+            "khatian_number": "512",
+            "dag_number": "502",
+            "transferred_area": 30.0
+        },
+        "sha256_hash": "0000badbadbadbadbadbadbadbadbadbadbadbadbadbadbadbadbadbadbad0000",
+        "status": "TAMPERED_ALERT"
     }
 ]
 
@@ -215,7 +302,7 @@ INITIAL_MUTATIONS = [
                 "stage": "IN_REVIEW",
                 "timestamp": "2026-10-11T11:15:00Z",
                 "actor_role": "LAND_OFFICER",
-                "note": "বিরুলিয়া ইউনিয়ন ভূমি অফিসে নথিপত্র পর্যালোচনা শুরু হয়েছে।"
+                "note": "বিরুলিয়া ইউনিয়ন ভূমি অফিসে নথিপত্র পর্যালোচনা শুরু হয়েছে: দখল অক্ষত।"
             }
         ]
     },
@@ -232,7 +319,7 @@ INITIAL_MUTATIONS = [
         "proposed_area": 15.0,
         "status": "APPROVED",
         "submitted_at": "2026-10-08T14:20:00Z",
-        "reviewer_comments": "সকল শর্ত পূরণ সাপেক্ষে নামজারি অনুমোদিত। নতুন জমাভাগ খতিয়ান নং 4102 বরাদ্দকৃত।",
+        "reviewer_comments": "সকল শর্ত পূরণ সাপেক্ষে নামজারি অনুমোদিত। নতুন জমাভাগ খতিয়ান নং 4102/বিরুলিয়া বরাদ্দকৃত।",
         "timeline": [
             {
                 "stage": "SUBMITTED",
@@ -251,6 +338,58 @@ INITIAL_MUTATIONS = [
                 "timestamp": "2026-10-10T16:45:00Z",
                 "actor_role": "APPROVING_OFFICER",
                 "note": "এসি ল্যান্ড কর্তৃক চূড়ান্ত অনুমোদন ও ডিসিআর প্রদানের আদেশ।"
+            }
+        ]
+    },
+    {
+        "application_id": "MUT-2026-0095",
+        "tracking_number": "TT-MUT-2026-0095",
+        "applicant_name": "তানভীর আহমেদ",
+        "applicant_nid": "SYNTH-NID-1989112233",
+        "applicant_role": "CITIZEN",
+        "deed_number": "DEED-2026-9022",
+        "target_khatian_number": "901",
+        "dag_number": "1240",
+        "mouza": "পাইকপাড়া (মিরপুর)",
+        "proposed_area": 5.25,
+        "status": "SUBMITTED",
+        "submitted_at": "2026-10-11T16:00:00Z",
+        "reviewer_comments": "নতুন আবেদন দাখিল সম্পন্ন। তহশিলদার তদন্তের জন্য অপেক্ষমাণ।",
+        "timeline": [
+            {
+                "stage": "SUBMITTED",
+                "timestamp": "2026-10-11T16:00:00Z",
+                "actor_role": "CITIZEN",
+                "note": "নাগরিক পোর্টাল থেকে অনলাইনে নামজারি আবেদন দাখিল করা হয়েছে।"
+            }
+        ]
+    },
+    {
+        "application_id": "MUT-2026-0072",
+        "tracking_number": "TT-MUT-2026-0072",
+        "applicant_name": "আব্দুল জলিল ও ওয়ারিশগণ",
+        "applicant_nid": "SYNTH-NID-1935020202",
+        "applicant_role": "CITIZEN",
+        "deed_number": "DEED-2026-8841",
+        "target_khatian_number": "314",
+        "dag_number": "308",
+        "mouza": "বিরুলিয়া (সাভার)",
+        "proposed_area": 12.0,
+        "status": "NEEDS_CORRECTION",
+        "submitted_at": "2026-10-05T11:00:00Z",
+        "reviewer_comments": "ওয়ারিশ সনদে নামের বানানে অসঙ্গতি পরিলক্ষিত হওয়ায় সংশোধনের নির্দেশ প্রদান করা হলো।",
+        "timeline": [
+            {
+                "stage": "SUBMITTED",
+                "timestamp": "2026-10-05T11:00:00Z",
+                "actor_role": "CITIZEN",
+                "note": "আবেদন দাখিল করা হয়েছে।"
+            },
+            {
+                "stage": "NEEDS_CORRECTION",
+                "timestamp": "2026-10-07T14:30:00Z",
+                "actor_role": "APPROVING_OFFICER",
+                "note": "সহকারী কমিশনার (ভূমি) কর্তৃক সংশোধনের আদেশ জারি।"
             }
         ]
     }
@@ -283,14 +422,26 @@ INITIAL_AUDIT_LOGS = [
     },
     {
         "record_id": "AUD-2026-00143",
+        "action": "Mutation approved & DCR clearance issued",
+        "actor": "USR-ACLAND-003",
+        "role": "Approving Officer",
+        "timestamp": "2026-10-11 11:20:00",
+        "result": "Success",
+        "previous_hash": "3d71a8f4c2049e6b1a5d8f3c7e0b2a4d6f8e0c2a4b6d8f0e2a4c6e8f0a2b4c6e",
+        "current_hash": "a4f8b2c1d9e0f3a5b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0",
+        "integrity_status": "Consensus Verified",
+        "details": "Mutation MUT-2026-0084 approved. New khatian 4102 established."
+    },
+    {
+        "record_id": "AUD-2026-00144",
         "action": "Tamper simulation alert",
         "actor": "USR-SIM-001",
         "role": "Security Sandbox",
-        "timestamp": "2026-10-11 10:55:04",
+        "timestamp": "2026-10-11 11:55:04",
         "result": "Tamper Alert",
-        "previous_hash": "3d71a8f4c2049e6b1a5d8f3c7e0b2a4d6f8e0c2a4b6d8f0e2a4c6e8f0a2b4c6e",
+        "previous_hash": "a4f8b2c1d9e0f3a5b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0",
         "current_hash": "e9a8b7c6d5e4f3a2b1c09876543210fedcba9876543210abcdef0123456789aa",
         "integrity_status": "Consensus Breach Detected",
-        "details": "Simulated plot area alteration on DEED-2026-8841."
+        "details": "Simulated plot area alteration on DEED-2026-FRAUD-101."
     }
 ]
