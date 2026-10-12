@@ -6,7 +6,7 @@ export const DocsPage: React.FC = () => {
   const { language } = useLanguage();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
       <div className="border-b border-gov-border pb-4">
         <div className="flex items-center gap-2">

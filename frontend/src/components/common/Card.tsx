@@ -3,8 +3,8 @@ import React from 'react';
 interface CardProps {
   children: React.ReactNode;
   className?: string;
-  title?: string;
-  subtitle?: string;
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
   action?: React.ReactNode;
 }
 
@@ -20,8 +20,8 @@ export const Card: React.FC<CardProps> = ({
       {(title || action) && (
         <div className="px-4 sm:px-5 py-3 sm:py-3.5 bg-[#FAFDFB] border-b border-[#CFE0D5] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
           <div className="border-l-3 border-[#115E39] pl-2.5 min-w-0">
-            {title && <h3 className="font-bold text-[#1C2E24] text-sm sm:text-base leading-snug truncate">{title}</h3>}
-            {subtitle && <p className="text-xs text-[#526659] mt-0.5 font-medium">{subtitle}</p>}
+            {title && <div className="font-bold text-[#1C2E24] text-sm sm:text-base leading-snug">{title}</div>}
+            {subtitle && <div className="text-xs text-[#526659] mt-0.5 font-medium">{subtitle}</div>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </div>

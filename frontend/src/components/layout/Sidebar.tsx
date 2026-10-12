@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../../features/auth/AuthContext';
 import {
   LayoutDashboard,
   FileScan,
@@ -23,58 +24,92 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) => {
   const { t, language } = useLanguage();
+  const { currentRole, currentPersona } = useAuth();
 
-  const navItems = [
+  const isCitizen = currentRole === 'CITIZEN';
+  const isLandOfficer = currentRole === 'LAND_OFFICER' || currentRole === 'TAHSILDAR';
+  const isApprovingOfficer = currentRole === 'APPROVING_OFFICER' || currentRole === 'AC_LAND';
+  const isAuditor = currentRole === 'AUDITOR';
+  const isAdmin = currentRole === 'SYSTEM_ADMIN' || currentRole === 'ADMIN';
+
+  const allNavItems = [
     {
       to: '/',
-      label: t.navDashboard,
-      desc: language === 'bn' ? 'সিস্টেম সারাংশ ও মেট্রিক্স' : 'Overview & analytics',
+      label: isCitizen
+        ? (language === 'bn' ? 'আমার ড্যাশবোর্ড' : 'My Dashboard')
+        : t.navDashboard,
+      desc: isCitizen
+        ? (language === 'bn' ? 'আমার জমি ও আবেদনের সারাংশ' : 'My land & application summary')
+        : (language === 'bn' ? 'সিস্টেম সারাংশ ও মেট্রিক্স' : 'Overview & analytics'),
       icon: LayoutDashboard,
-      badge: null
+      badge: null,
+      allowed: true
     },
     {
       to: '/digitize',
       label: t.navDigitization,
       desc: language === 'bn' ? 'বাংলা OCR ও হিউম্যান রিভিউ' : 'Bangla OCR & field review',
       icon: FileScan,
-      badge: 'P1'
+      badge: 'P1',
+      // Only officers and admin
+      allowed: !isCitizen && !isAuditor
     },
     {
       to: '/verify',
-      label: t.navVerification,
-      desc: language === 'bn' ? 'SHA-256 হ্যাশ ও টেম্পার টেস্ট' : 'SHA-256 integrity check',
+      label: isCitizen
+        ? (language === 'bn' ? 'দলিল ও খতিয়ান যাচাই' : 'Verify Deed / Record')
+        : t.navVerification,
+      desc: isCitizen
+        ? (language === 'bn' ? 'কিউআর বা দলিল নম্বর দিয়ে সত্যতা যাচাই' : 'Verify authenticity with QR/Deed')
+        : (language === 'bn' ? 'SHA-256 হ্যাশ ও টেম্পার টেস্ট' : 'SHA-256 integrity check'),
       icon: ShieldCheck,
-      badge: 'P2'
+      badge: 'P2',
+      allowed: true
     },
     {
       to: '/mutation',
-      label: t.navMutation,
-      desc: language === 'bn' ? '6-ধাপের নামজারি কর্মপ্রবাহ' : '6-stage state machine',
+      label: isCitizen
+        ? (language === 'bn' ? 'আমার নামজারি আবেদন' : 'My Mutations')
+        : isLandOfficer
+        ? (language === 'bn' ? 'তদন্ত ডেক্স (নামজারি)' : 'Inquiry Desk')
+        : isApprovingOfficer
+        ? (language === 'bn' ? 'বিচারিক এজলাস ও আদেশ' : 'Judicial Docket')
+        : t.navMutation,
+      desc: isCitizen
+        ? (language === 'bn' ? 'নতুন আবেদন ও লাইভ ট্র্যাকিং' : 'Apply & track live progress')
+        : (language === 'bn' ? '৬-ধাপের নামজারি কর্মপ্রবাহ' : '6-stage state machine'),
       icon: GitBranch,
-      badge: 'P4'
+      badge: 'P4',
+      allowed: true
     },
     {
       to: '/ledger',
       label: t.navLedger,
       desc: language === 'bn' ? 'ক্রিপ্টোগ্রাফিক টাইমস্ট্যাম্প' : 'Immutable audit trail',
       icon: History,
-      badge: 'LOGS'
+      badge: 'LOGS',
+      // Only Auditor and Admin
+      allowed: isAuditor || isAdmin
     },
     {
       to: '/profile',
-      label: language === 'bn' ? 'ব্যবহারকারী প্রোফাইল' : 'User Profile',
+      label: language === 'bn' ? 'প্রোফাইল ও পরিচিতি' : 'Profile & Identity',
       desc: language === 'bn' ? 'রিয়েল-টাইম তথ্য ও NID ভেরিফিকেশন' : 'Real-time profile & NID',
       icon: User,
-      badge: 'LIVE'
+      badge: 'LIVE',
+      allowed: true
     },
     {
       to: '/docs',
       label: t.navDocs,
-      desc: language === 'bn' ? 'হ্যাকাথন ও টেক ডকুমেন্টেশন' : 'Rules & architecture',
+      desc: language === 'bn' ? 'প্ল্যাটফর্ম গাইড ও ডকস' : 'Rules & architecture',
       icon: BookOpen,
-      badge: null
+      badge: null,
+      allowed: true
     }
   ];
+
+  const navItems = allNavItems.filter((item) => item.allowed);
 
   return (
     <>
@@ -189,15 +224,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
         </div>
 
         {/* Footer Info Box */}
-        <div className="min-w-[250px] pt-3 border-t border-[#CFE0D5] text-xs text-[#526659] space-y-1 bg-[#F5FAF7] p-3 rounded-xl border border-[#CFE0D5]/70">
-          <div className="flex items-center gap-1.5 font-bold text-[#0B4D2C] text-[11px]">
-            <Landmark className="w-3.5 h-3.5 text-[#0B4D2C]" />
-            <span>{language === 'bn' ? 'স্মার্ট ভূমি সেবা প্ল্যাটফর্ম' : 'Smart LandTech Platform'}</span>
+        <div className="min-w-[250px] pt-3 border-t border-[#CFE0D5] text-xs text-[#526659] space-y-1.5 bg-[#F5FAF7] p-3 rounded-xl border border-[#CFE0D5]/70">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-bold text-[#0B4D2C] text-[11px]">
+              <Landmark className="w-3.5 h-3.5 text-[#0B4D2C]" />
+              <span>{language === 'bn' ? 'স্মার্ট ভূমি সেবা' : 'Smart LandTech'}</span>
+            </div>
+            <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#E5F3EB] text-[#0B4D2C] border border-[#CFE0D5]">
+              {currentRole}
+            </span>
           </div>
-          <p className="text-[10px] text-[#526659] leading-tight">
-            {language === 'bn'
-              ? 'ডিজিটাল রেকর্ড, ক্রিপ্টোগ্রাফিক যাচাই ও ই-নামজারি'
-              : 'Digital Records, Verification & e-Mutation'}
+          <p className="text-[10px] text-[#526659] leading-tight truncate">
+            {currentPersona.title}
           </p>
         </div>
       </aside>

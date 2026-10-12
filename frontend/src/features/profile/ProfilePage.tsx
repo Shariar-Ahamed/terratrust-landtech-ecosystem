@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { apiService, getSyntheticProfileForRole } from '../../services/api';
 import type { UserProfile } from '../../types';
+import { CivicLoader } from '../../components/common/CivicLoader';
 import {
   User,
   Phone,
@@ -18,37 +19,64 @@ import {
   Database
 } from 'lucide-react';
 
+const getHydratedProfileForRole = (role: string): UserProfile => {
+  if (typeof window !== 'undefined') {
+    const cached = localStorage.getItem(`terratrust_profile_${role}`);
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.name) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return getSyntheticProfileForRole(role);
+};
+
 export const ProfilePage: React.FC = () => {
   const { currentRole } = useAuth();
   const { language } = useLanguage();
 
   const [isEditing, setIsEditing] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [successToast, setSuccessToast] = useState<string>('');
   const [sameAddress, setSameAddress] = useState<boolean>(true);
 
-  // Dynamic profile initialized distinctly per active role
-  const [profile, setProfile] = useState<UserProfile>(() => getSyntheticProfileForRole(currentRole));
-  const [formData, setFormData] = useState<UserProfile>(() => getSyntheticProfileForRole(currentRole));
+  // Dynamic profile initialized distinctly per active role (checks localStorage cache first)
+  const [profile, setProfile] = useState<UserProfile>(() => getHydratedProfileForRole(currentRole));
+  const [formData, setFormData] = useState<UserProfile>(() => getHydratedProfileForRole(currentRole));
 
   // Load real-time profile from MongoDB on mount or when persona role switches
   useEffect(() => {
     let isMounted = true;
     setIsEditing(false);
-    const initialFallback = getSyntheticProfileForRole(currentRole);
-    setProfile(initialFallback);
-    setFormData(initialFallback);
+    setIsLoading(true);
 
-    apiService.getUserProfile(currentRole).then((data) => {
-      if (isMounted && data && data.name) {
-        setProfile(data);
-        setFormData(data);
-        setIsLoading(false);
-      }
-    }).catch(() => {
-      if (isMounted) setIsLoading(false);
-    });
+    apiService.getUserProfile(currentRole)
+      .then((data) => {
+        if (isMounted) {
+          if (data && data.name) {
+            setProfile(data);
+            setFormData(data);
+          }
+          // Smooth 350ms transition so loading feels intentional, stable, and flicker-free
+          setTimeout(() => {
+            if (isMounted) setIsLoading(false);
+          }, 350);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          const fallback = getHydratedProfileForRole(currentRole);
+          setProfile(fallback);
+          setFormData(fallback);
+          setTimeout(() => {
+            if (isMounted) setIsLoading(false);
+          }, 350);
+        }
+      });
 
     return () => {
       isMounted = false;
@@ -119,17 +147,23 @@ export const ProfilePage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="flex items-center gap-2.5 text-xs font-bold text-[#115E39] bg-white p-6 rounded-2xl border border-[#CFE0D5] shadow-xs">
-          <RefreshCw className="w-5 h-5 animate-spin text-[#115E39]" />
-          <span>{language === 'bn' ? 'MongoDB ক্লাউড ডাটাবেজ থেকে প্রোফাইল লোড হচ্ছে...' : 'Loading profile from MongoDB Atlas...'}</span>
-        </div>
-      </div>
+      <CivicLoader
+        title={
+          language === 'bn'
+            ? `${profile.name || 'ব্যবহারকারী'} - প্রোফাইল সিঙ্ক হচ্ছে...`
+            : `Synchronizing Official Dossier for ${currentRole}...`
+        }
+        subtitle={
+          language === 'bn'
+            ? 'MongoDB Atlas ক্লাউড ও বাংলাদেশ ভূমি প্রশাসন ডাটাবেজ থেকে সর্বশেষ তথ্য যাচাই করা হচ্ছে'
+            : 'Connecting with MongoDB Atlas & verifying live citizen dossier'
+        }
+      />
     );
   }
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-in fade-in duration-300">
       {/* 1. Profile Progress Header Bar (Matching Screenshot 1) */}
       <div className="bg-white rounded-xl p-3 border border-[#CFE0D5] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="w-full sm:w-1/2 flex items-center gap-3">

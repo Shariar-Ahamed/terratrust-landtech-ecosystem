@@ -7,6 +7,7 @@ import { initialMutations } from '../../data/mockData';
 import type { MutationApplication, MutationStage, UserRole } from '../../types';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
+import { CivicLoader } from '../../components/common/CivicLoader';
 import {
   Search,
   PlusCircle,
@@ -26,6 +27,7 @@ export const MutationPage: React.FC = () => {
   const { t, language } = useLanguage();
   const { currentRole, currentPersona, switchRole, isLoading: authLoading } = useAuth();
 
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [applications, setApplications] = useState<MutationApplication[]>(initialMutations);
   const [selectedAppId, setSelectedAppId] = useState<string>(initialMutations[0]?.application_id || '');
   const [searchTracking, setSearchTracking] = useState<string>('');
@@ -54,12 +56,24 @@ export const MutationPage: React.FC = () => {
   // Load live mutations from backend if available
   useEffect(() => {
     let isMounted = true;
+    setIsLoading(true);
     apiService.getMutations().then((data) => {
-      if (isMounted && data && data.length > 0) {
-        setApplications(data);
-        if (!selectedAppId || !data.some((a) => a.application_id === selectedAppId)) {
-          setSelectedAppId(data[0].application_id);
+      if (isMounted) {
+        if (data && data.length > 0) {
+          setApplications(data);
+          if (!selectedAppId || !data.some((a) => a.application_id === selectedAppId)) {
+            setSelectedAppId(data[0].application_id);
+          }
         }
+        setTimeout(() => {
+          if (isMounted) setIsLoading(false);
+        }, 300);
+      }
+    }).catch(() => {
+      if (isMounted) {
+        setTimeout(() => {
+          if (isMounted) setIsLoading(false);
+        }, 300);
       }
     });
     return () => {
@@ -67,7 +81,51 @@ export const MutationPage: React.FC = () => {
     };
   }, []);
 
-  const activeApp = applications.find((a) => a.application_id === selectedAppId) || applications[0] || initialMutations[0];
+  // Role-Based Application Scoping (Enterprise Security & Privacy)
+  const roleScopedApps = applications.filter((app) => {
+    if (isCitizen) {
+      // Citizen only sees their own applications (matching NID or name)
+      return (
+        app.applicant_nid === currentPersona.nid ||
+        app.applicant_name === currentPersona.name ||
+        app.applicant_name?.toLowerCase().includes('ফারহানা') ||
+        app.applicant_name?.toLowerCase().includes('farhana') ||
+        app.applicant_nid === 'SYNTH-NID-1985010203'
+      );
+    }
+    if (isLandOfficer) {
+      // Tahsildar only sees applications in SUBMITTED, IN_REVIEW, or NEEDS_CORRECTION
+      return app.status === 'SUBMITTED' || app.status === 'IN_REVIEW' || app.status === 'NEEDS_CORRECTION';
+    }
+    if (isApprovingOfficer) {
+      // AC Land sees applications that are ready for review/approval
+      return app.status === 'IN_REVIEW' || app.status === 'APPROVED' || app.status === 'REJECTED';
+    }
+    // Auditor and Admin see all applications
+    return true;
+  });
+
+  // Automatically synchronize selected application when persona/role changes
+  useEffect(() => {
+    if (roleScopedApps.length > 0) {
+      if (!selectedAppId || !roleScopedApps.some((a) => a.application_id === selectedAppId)) {
+        setSelectedAppId(roleScopedApps[0].application_id);
+      }
+    } else {
+      setSelectedAppId('');
+    }
+  }, [currentRole, applications]);
+
+  // Tracking Filter applied on top of roleScopedApps
+  const filteredApps = searchTracking
+    ? roleScopedApps.filter((a) =>
+        a.tracking_number.toLowerCase().includes(searchTracking.toLowerCase()) ||
+        a.applicant_name.toLowerCase().includes(searchTracking.toLowerCase()) ||
+        a.deed_number.toLowerCase().includes(searchTracking.toLowerCase())
+      )
+    : roleScopedApps;
+
+  const activeApp = filteredApps.find((a) => a.application_id === selectedAppId) || filteredApps[0] || null;
 
   const stages: { stage: MutationStage; labelBn: string; labelEn: string }[] = [
     { stage: 'SUBMITTED', labelBn: '১. দাখিলকৃত', labelEn: '1. Submitted' },
@@ -185,14 +243,6 @@ export const MutationPage: React.FC = () => {
     });
   };
 
-  // Tracking Filter
-  const filteredApps = searchTracking
-    ? applications.filter((a) =>
-        a.tracking_number.toLowerCase().includes(searchTracking.toLowerCase()) ||
-        a.applicant_name.toLowerCase().includes(searchTracking.toLowerCase()) ||
-        a.deed_number.toLowerCase().includes(searchTracking.toLowerCase())
-      )
-    : applications;
 
   const rolePills: { role: UserRole; labelBn: string; labelEn: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { role: 'CITIZEN', labelBn: 'নাগরিক', labelEn: 'Citizen', icon: User },
@@ -202,8 +252,17 @@ export const MutationPage: React.FC = () => {
     { role: 'SYSTEM_ADMIN', labelBn: 'অ্যাডমিন', labelEn: 'Admin', icon: Shield }
   ];
 
+  if (isLoading || authLoading) {
+    return (
+      <CivicLoader
+        title={language === 'bn' ? 'ই-নামজারি রেকর্ড ও আবেদন সিঙ্ক হচ্ছে...' : 'Syncing e-Mutation Records...'}
+        subtitle={language === 'bn' ? 'মাঠ প্রশাসন ও এসি ল্যান্ড নথিপত্র যাচাই করা হচ্ছে' : 'Verifying mutation applications & field inquiry logs'}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. Official Civic-Tech Role Context Banner (Cohesive Green & Gold Palette) */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B4D2C] via-[#0F5433] to-[#12663E] text-white p-5 sm:p-6 shadow-md border-b-4 border-[#D4AF37]">
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
@@ -373,12 +432,40 @@ export const MutationPage: React.FC = () => {
         {/* Left Column: Applications List */}
         <div className="space-y-3">
           <h2 className="text-xs font-semibold text-gov-muted uppercase tracking-wider flex items-center justify-between">
-            <span>{language === 'bn' ? 'আবেদন তালিকা' : 'Application Docket'}</span>
+            <span className="font-bold text-[#0B4D2C]">
+              {isCitizen && (language === 'bn' ? 'আমার আবেদন তালিকা' : 'My Applications')}
+              {isLandOfficer && (language === 'bn' ? 'তদন্তাধীন আবেদনসমূহ' : 'Pending Inquiries')}
+              {isApprovingOfficer && (language === 'bn' ? 'শুনানি ও আদেশ অপেক্ষমান' : 'Judicial Docket')}
+              {isAuditor && (language === 'bn' ? 'সকল আবেদন নিরীক্ষা (অডিট)' : 'Audit Docket')}
+              {isAdmin && (language === 'bn' ? 'সকল আবেদন (অ্যাডমিন)' : 'All Applications')}
+            </span>
             <span className="text-[11px] font-normal text-gov-muted">
               {language === 'bn' ? 'ক্লিক করে নির্বাচন করুন' : 'Click to select'}
             </span>
           </h2>
-          <div className="space-y-2.5">
+
+          {filteredApps.length === 0 ? (
+            <div className="p-6 text-center bg-white border border-[#CFE0D5] rounded-xl space-y-3 shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-[#E5F3EB] text-[#0B4D2C] flex items-center justify-center mx-auto">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <p className="text-xs font-bold text-[#1C2E24]">
+                {isCitizen
+                  ? (language === 'bn' ? 'আপনার কোনো নামজারি আবেদন নেই।' : 'No applications found.')
+                  : (language === 'bn' ? 'এই মুহূর্তে কোনো অমীমাংসিত ফাইল নেই।' : 'No pending cases in this stage.')}
+              </p>
+              {isCitizen && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewModal(true)}
+                  className="px-3.5 py-2 rounded-lg bg-[#0B4D2C] text-white text-xs font-bold hover:bg-[#07361E] transition-colors shadow-xs"
+                >
+                  {language === 'bn' ? 'নতুন আবেদন দাখিল করুন' : 'Submit Application'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
             {filteredApps.map((app) => (
               <div
                 key={app.application_id}
@@ -404,7 +491,8 @@ export const MutationPage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
+        )}
+      </div>
 
         {/* Right Column: Workflow Stepper, Timeline & Tailored Role Actions */}
         <div className="lg:col-span-2 space-y-4">

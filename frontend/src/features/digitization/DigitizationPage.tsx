@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../auth/AuthContext';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import {
   Cpu,
   CheckCircle2,
   RotateCw,
-  Save
+  Save,
+  AlertTriangle
 } from 'lucide-react';
 
 export const DigitizationPage: React.FC = () => {
   const { t, language } = useLanguage();
+  const { currentRole } = useAuth();
+  const isCitizen = currentRole === 'CITIZEN';
 
   const [selectedSample, setSelectedSample] = useState<string>('rs_savar');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -60,7 +65,7 @@ export const DigitizationPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* Page Header */}
       <div className="border-b border-gov-border pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -84,6 +89,29 @@ export const DigitizationPage: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Citizen Advisory Notice */}
+      {isCitizen && (
+        <div className="bg-[#FEF5EA] border border-[#D4AF37]/50 rounded-xl p-4 text-xs text-[#9C5103] flex items-start gap-3 shadow-xs">
+          <AlertTriangle className="w-5 h-5 text-[#9C5103] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h4 className="font-bold text-sm text-[#783E02]">
+              {language === 'bn' ? 'নাগরিক সেবা নির্দেশিকা: অফিসিয়াল ডিজিটাইজেশন ডেক্স' : 'Notice: Official Digitization Desk'}
+            </h4>
+            <p className="leading-relaxed">
+              {language === 'bn'
+                ? 'এই মডিউলটি মূলত ইউনিয়ন ভূমি সহকারী কর্মকর্তা ও রাজস্ব রেকর্ড কিপারদের জন্য নির্ধারিত। একজন সাধারণ নাগরিক হিসেবে আপনি অনলাইনে নতুন নামজারি আবেদন করার সময় আপনার দলিল বা পর্চার স্ক্যান কপি সরাসরি আপলোড করতে পারবেন।'
+                : 'This module is restricted to Land Officers for official record intake. As a citizen, you can attach scans during your e-Mutation submission.'}
+            </p>
+            <Link
+              to="/mutation"
+              className="inline-flex items-center gap-1 font-bold text-[#0B4D2C] hover:underline pt-1"
+            >
+              <span>{language === 'bn' ? 'আমার নামজারি আবেদন পেজে যান ➔' : 'Go to Mutation Application ➔'}</span>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Upload & Sample Selector Card */}
       <Card title={t.uploadBoxTitle} subtitle={t.uploadBoxHint}>
@@ -331,13 +359,19 @@ export const DigitizationPage: React.FC = () => {
                 <span className="text-xs text-gov-muted">
                   {language === 'bn' ? 'স্ট্যাটাস: পর্যালোচনাধীন' : 'Status: Human Review Active'}
                 </span>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-semibold rounded-lg shadow-sm transition-all"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{t.btnConfirmRecord}</span>
-                </button>
+                {isCitizen ? (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-500 border border-gray-300 rounded-lg text-xs font-semibold">
+                    <span>{language === 'bn' ? 'অফিসিয়াল রেকর্ড সংরক্ষণ (নাগরিক মোডে নিষ্ক্রিয়)' : 'Saving disabled for Citizens'}</span>
+                  </div>
+                ) : (
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-semibold rounded-lg shadow-sm transition-all"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{t.btnConfirmRecord}</span>
+                  </button>
+                )}
               </div>
             </form>
           </Card>

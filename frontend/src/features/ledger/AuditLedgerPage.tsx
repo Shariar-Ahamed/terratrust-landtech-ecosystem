@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../auth/AuthContext';
 import { initialAuditLogs } from '../../data/mockData';
 import type { AuditLogEntry } from '../../types';
 import { Card } from '../../components/common/Card';
@@ -17,6 +19,9 @@ import {
 
 export const AuditLedgerPage: React.FC = () => {
   const { language } = useLanguage();
+  const { currentRole, switchRole } = useAuth();
+  const isAuditorOrAdmin = currentRole === 'AUDITOR' || currentRole === 'SYSTEM_ADMIN' || currentRole === 'ADMIN';
+
   const [logs] = useState<AuditLogEntry[]>(initialAuditLogs);
   const [selectedRecord, setSelectedRecord] = useState<AuditLogEntry | null>(null);
   const [filterResult, setFilterResult] = useState<string>('ALL');
@@ -53,8 +58,46 @@ export const AuditLedgerPage: React.FC = () => {
       ? logs
       : logs.filter((log) => log.result === filterResult);
 
+  if (!isAuditorOrAdmin) {
+    return (
+      <div className="max-w-2xl mx-auto my-12 p-8 bg-white border border-[#CFE0D5] rounded-2xl shadow-sm text-center space-y-4 animate-in fade-in">
+        <div className="w-14 h-14 rounded-2xl bg-[#E5F3EB] text-[#0B4D2C] border border-[#CFE0D5] flex items-center justify-center mx-auto shadow-inner">
+          <Lock className="w-7 h-7" />
+        </div>
+        <div className="space-y-1">
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+            {language === 'bn' ? 'সংরক্ষিত নিরাপত্তা মডিউল' : 'Restricted Security Module'}
+          </span>
+          <h2 className="text-xl font-bold text-[#1C2E24] pt-2">
+            {language === 'bn' ? 'ক্রিপ্টোগ্রাফিক অডিট লেজার অ্যাক্সেস সীমাবদ্ধ' : 'Audit Ledger Access Restricted'}
+          </h2>
+          <p className="text-xs text-[#526659] leading-relaxed max-w-lg mx-auto">
+            {language === 'bn'
+              ? 'এই মডিউলটি শুধুমাত্র কমপ্লায়েন্স ও সাইবার সিকিউরিটি অডিটর এবং সিস্টেম অ্যাডমিনিস্ট্রেটরের জন্য সংরক্ষিত। সাধারণ নাগরিক বা মাঠ পর্যায়ের কর্মচারীদের জন্য ক্রিপ্টোগ্রাফিক ব্লকচেইন ডেটা সরাসরি দৃশ্যমান নয়।'
+              : 'This module is restricted to Compliance Auditors and System Administrators. Public citizens and field staff do not have authorization to view raw ledger blocks.'}
+          </p>
+        </div>
+        <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            to="/"
+            className="px-4 py-2 bg-[#F0F5F2] hover:bg-[#E5F3EB] text-[#0B4D2C] border border-[#CFE0D5] text-xs font-bold rounded-lg transition-colors"
+          >
+            {language === 'bn' ? 'ড্যাশবোর্ডে ফিরে যান' : 'Back to Dashboard'}
+          </Link>
+          <button
+            type="button"
+            onClick={() => switchRole('AUDITOR')}
+            className="px-4 py-2 bg-[#0B4D2C] hover:bg-[#07361E] text-white text-xs font-bold rounded-lg transition-colors shadow-xs"
+          >
+            {language === 'bn' ? 'অডিটর রোলে পরিবর্তন করুন (টেস্ট মোড)' : 'Switch to Auditor (Test Mode)'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. Page Header */}
       <div className="border-b border-gov-border pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

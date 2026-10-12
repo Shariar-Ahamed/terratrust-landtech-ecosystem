@@ -17,11 +17,15 @@ from app.db.seed_data import (
     INITIAL_AUDIT_LOGS
 )
 
-MONGODB_URI = os.getenv(
-    "MONGODB_URI",
-    "mongodb+srv://landtechgovbd_db_user:hsQKabIFjkEx78Eb@cluster0.0casy8o.mongodb.net/terratrust?retryWrites=true&w=majority&appName=Cluster0"
-)
-DB_NAME = "terratrust"
+from dotenv import load_dotenv
+
+# Load environment variables from backend/.env or root .env
+load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+
+MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+DB_NAME = os.getenv("MONGODB_DB_NAME", "terratrust")
 
 def seed():
     print(f"Connecting to MongoDB Atlas at: {MONGODB_URI[:35]}...")

@@ -122,6 +122,35 @@ export const initialLandRecords: LandRecord[] = [
     verification_status: 'VERIFIED',
     last_updated: '2026-10-11T10:00:00Z',
     review_status: 'REVIEWED_AND_CONFIRMED'
+  },
+  {
+    record_id: 'DEMO-LR-0005',
+    survey_type: 'RS',
+    district: 'ঢাকা',
+    upazila: 'সাভার',
+    mouza: 'বিরুলিয়া',
+    jl_number: '42',
+    khatian_number: '812',
+    dag_number: '315',
+    land_type: 'বাড়ি',
+    land_area: {
+      value: 12.00,
+      unit: 'decimal'
+    },
+    ownership_share: '1.0000',
+    owners: [
+      {
+        name: 'মোছাঃ ফারহানা ইসলাম',
+        father_name: 'মোঃ খোরশেদ আলম',
+        nid: 'SYNTH-NID-1985010203',
+        share: '1.0000'
+      }
+    ],
+    previous_khatian_ref: 'SA-510',
+    sha256_hash: '9a8b7c6d5e4f3a2b1c09876543210fedcba9876543210abcdef0123456789bb',
+    verification_status: 'VERIFIED',
+    last_updated: '2026-10-11T10:00:00Z',
+    review_status: 'REVIEWED_AND_CONFIRMED'
   }
 ];
 
@@ -250,6 +279,36 @@ export const initialMutations: MutationApplication[] = [
       }
     ],
     reviewer_comments: 'আবেদনকারীর স্বপক্ষে নামজারি অনুমোদিত এবং নতুন খতিয়ান নং 4102 ইস্যু করা হয়েছে।'
+  },
+  {
+    application_id: 'MUT-2026-0093',
+    tracking_number: 'TT-MUT-2026-0093',
+    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    applicant_phone: '01711-223344',
+    deed_number: 'DEED-2026-4401',
+    target_khatian_number: '812',
+    mouza: 'বিরুলিয়া',
+    dag_number: '315',
+    proposed_area: 12.00,
+    unit: 'decimal',
+    status: 'IN_REVIEW',
+    submitted_at: '2026-10-01T10:15:00Z',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-01T10:15:00Z',
+        actor_role: 'CITIZEN',
+        note: 'অনলাইন নাগরিক পোর্টাল থেকে নামজারি আবেদন দাখিল করা হয়েছে।'
+      },
+      {
+        stage: 'IN_REVIEW',
+        timestamp: '2026-10-05T14:30:00Z',
+        actor_role: 'TAHSILDAR',
+        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা সরজমিন তদন্ত সম্পন্ন করেছেন: দখল ও রেকর্ড সঠিক।'
+      }
+    ],
+    reviewer_comments: 'তহশিলদার প্রতিবেদন ইতিবাচক। সহকারী কমিশনার (ভূমি) মহোদয়ের আদেশের অপেক্ষায়।'
   }
 ];
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../auth/AuthContext';
 import { initialDeeds } from '../../data/mockData';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -16,6 +17,8 @@ import {
 
 export const VerificationPage: React.FC = () => {
   const { t, language } = useLanguage();
+  const { currentRole } = useAuth();
+  const isCitizen = currentRole === 'CITIZEN';
 
   const [selectedDeedIndex, setSelectedDeedIndex] = useState<number>(0);
   const activeDeed = initialDeeds[selectedDeedIndex];
@@ -51,7 +54,7 @@ export const VerificationPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* Page Header */}
       <div className="border-b border-gov-border pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -73,6 +76,21 @@ export const VerificationPage: React.FC = () => {
           <p className="text-[11px] leading-relaxed">{t.integrityDisclaimer}</p>
         </div>
       </div>
+
+      {/* Citizen Verification Banner */}
+      {isCitizen && (
+        <div className="bg-[#E5F3EB] border border-[#115E39]/30 rounded-xl p-3.5 text-xs text-[#0B4D2C] flex items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#115E39] shrink-0" />
+            <span>
+              {language === 'bn'
+                ? 'নাগরিক সেবা: সাভার সাব-রেজিস্ট্রি অফিসের যেকোনো নিবন্ধিত দলিলের সত্যতা ও কিউআর কোড এখানে পরীক্ষা করতে পারবেন।'
+                : 'Citizen Service: Verify authentic deed registration records from Savar Sub-Registry Office.'}
+            </span>
+          </div>
+          <Badge variant="success" size="sm">CITIZEN VERIFY</Badge>
+        </div>
+      )}
 
       {/* Deed Selection Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
@@ -194,84 +212,143 @@ export const VerificationPage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Interactive Tamper Detection Sandbox */}
-          <Card
-            title={t.tamperSandboxTitle}
-            subtitle={t.tamperSandboxDesc}
-            action={
-              isTampered && (
-                <button
-                  onClick={handleResetSandbox}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-gov-bg hover:bg-gov-surface border border-gov-border text-gov-primary text-xs font-semibold rounded-lg transition-colors"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{t.btnResetData}</span>
-                </button>
-              )
-            }
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-gov-text block mb-1">
-                  {language === 'bn' ? 'দাগ নম্বর (টেম্পার টেস্ট)' : 'Dag Number (Tamper Test)'}
-                </label>
-                <input
-                  type="text"
-                  value={sandboxDag}
-                  onChange={(e) => setSandboxDag(e.target.value)}
-                  className={`w-full px-3 py-2 text-xs border rounded-lg font-bold font-mono transition-colors ${
-                    sandboxDag !== activeDeed.plot_details.dag_number
-                      ? 'border-rose-400 bg-rose-50 text-rose-900'
-                      : 'border-gov-border bg-gov-surface text-gov-text'
-                  }`}
-                />
+          {/* Interactive Tamper Detection Sandbox (Officers, Auditors & Admin) vs Citizen Verification Seal */}
+          {isCitizen ? (
+            <Card
+              title={
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                  <span>{language === 'bn' ? 'ডিজিটাল রেজিস্ট্রেশন সত্যায়ন সনদ' : 'Digital Registration Certificate'}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    {language === 'bn' ? 'অফিসিয়াল নাগরিক রেকর্ড' : 'Official Citizen Record'}
+                  </span>
+                </div>
+              }
+              subtitle={
+                language === 'bn'
+                  ? 'ভূমি মন্ত্রণালয় ও জাতীয় সাব-রেজিস্ট্রি নেটওয়ার্ক কর্তৃক সরাসরি সত্যায়িত।'
+                  : 'Directly validated via National Sub-Registry Network & Ministry of Land.'
+              }
+            >
+              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 text-emerald-700">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-emerald-950">
+                      {language === 'bn' ? 'দলিলের ডিজিটাল অখণ্ডতা নিশ্চিত' : 'Deed Digital Integrity Confirmed'}
+                    </h4>
+                    <p className="text-xs text-emerald-800 leading-relaxed mt-0.5">
+                      {language === 'bn'
+                        ? `দলিল নং ${activeDeed.deed_number} (${activeDeed.sub_registry_office})-এর রেকর্ড সাব-রেজিস্ট্রি কেন্দ্রীয় লেজারে সংরক্ষিত মূল দলিলের সাথে হুবহু মিলেছে। কোনো অননুমোদিত ঘষামাজা বা বিকৃতি ঘটেনি।`
+                        : `Deed No. ${activeDeed.deed_number} matches the master record in the Sub-Registry Central Registry. No tampering detected.`}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-emerald-200/80 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <span className="text-emerald-700 block text-[11px]">{language === 'bn' ? 'ক্রেতার নাম:' : 'Buyer:'}</span>
+                    <span className="font-bold text-emerald-950">{activeDeed.buyer.name}</span>
+                  </div>
+                  <div>
+                    <span className="text-emerald-700 block text-[11px]">{language === 'bn' ? 'দাগ ও মৌজা:' : 'Plot & Mouza:'}</span>
+                    <span className="font-bold text-emerald-950">দাগ {activeDeed.plot_details.dag_number}, {activeDeed.plot_details.mouza}</span>
+                  </div>
+                  <div>
+                    <span className="text-emerald-700 block text-[11px]">{language === 'bn' ? 'হস্তান্তরিত জমি:' : 'Transferred Area:'}</span>
+                    <span className="font-bold text-emerald-950">{activeDeed.plot_details.transferred_area} শতক</span>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ) : (
+            <Card
+              title={
+                <div className="flex items-center gap-2">
+                  <span>{t.tamperSandboxTitle}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                    {language === 'bn' ? 'অডিট ও টেকনিক্যাল ডেমো সিমুলেটর' : 'Auditor / Security Demo Sandbox'}
+                  </span>
+                </div>
+              }
+              subtitle={t.tamperSandboxDesc}
+              action={
+                isTampered && (
+                  <button
+                    onClick={handleResetSandbox}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-gov-bg hover:bg-gov-surface border border-gov-border text-gov-primary text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>{t.btnResetData}</span>
+                  </button>
+                )
+              }
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-gov-text block mb-1">
+                    {language === 'bn' ? 'দাগ নম্বর (টেম্পার টেস্ট)' : 'Dag Number (Tamper Test)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={sandboxDag}
+                    onChange={(e) => setSandboxDag(e.target.value)}
+                    className={`w-full px-3 py-2 text-xs border rounded-lg font-bold font-mono transition-colors ${
+                      sandboxDag !== activeDeed.plot_details.dag_number
+                        ? 'border-rose-400 bg-rose-50 text-rose-900'
+                        : 'border-gov-border bg-gov-surface text-gov-text'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-gov-text block mb-1">
+                    {language === 'bn' ? 'হস্তান্তরিত জমি (শতক)' : 'Transferred Area (Decimal)'}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={sandboxArea}
+                    onChange={(e) => setSandboxArea(parseFloat(e.target.value) || 0)}
+                    className={`w-full px-3 py-2 text-xs border rounded-lg font-bold font-mono transition-colors ${
+                      sandboxArea !== activeDeed.plot_details.transferred_area
+                        ? 'border-rose-400 bg-rose-50 text-rose-900'
+                        : 'border-gov-border bg-gov-surface text-gov-text'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-gov-text block mb-1">
+                    {language === 'bn' ? 'ক্রেতার নাম (টেম্পার টেস্ট)' : 'Buyer Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={sandboxBuyer}
+                    onChange={(e) => setSandboxBuyer(e.target.value)}
+                    className={`w-full px-3 py-2 text-xs border rounded-lg transition-colors ${
+                      sandboxBuyer !== activeDeed.buyer.name
+                        ? 'border-rose-400 bg-rose-50 text-rose-900'
+                        : 'border-gov-border bg-gov-surface text-gov-text'
+                    }`}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-gov-text block mb-1">
-                  {language === 'bn' ? 'হস্তান্তরিত জমি (শতক)' : 'Transferred Area (Decimal)'}
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={sandboxArea}
-                  onChange={(e) => setSandboxArea(parseFloat(e.target.value) || 0)}
-                  className={`w-full px-3 py-2 text-xs border rounded-lg font-bold font-mono transition-colors ${
-                    sandboxArea !== activeDeed.plot_details.transferred_area
-                      ? 'border-rose-400 bg-rose-50 text-rose-900'
-                      : 'border-gov-border bg-gov-surface text-gov-text'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-gov-text block mb-1">
-                  {language === 'bn' ? 'ক্রেতার নাম (টেম্পার টেস্ট)' : 'Buyer Name'}
-                </label>
-                <input
-                  type="text"
-                  value={sandboxBuyer}
-                  onChange={(e) => setSandboxBuyer(e.target.value)}
-                  className={`w-full px-3 py-2 text-xs border rounded-lg transition-colors ${
-                    sandboxBuyer !== activeDeed.buyer.name
-                      ? 'border-rose-400 bg-rose-50 text-rose-900'
-                      : 'border-gov-border bg-gov-surface text-gov-text'
-                  }`}
-                />
-              </div>
-            </div>
-
-            {isTampered && (
-              <div className="mt-4 p-3 bg-rose-100 border border-rose-300 rounded-lg text-rose-900 text-xs flex items-center gap-2 font-medium animate-pulse">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                <span>
-                  {language === 'bn'
-                    ? 'অননুমোদিত পরিবর্তন শনাক্ত: মূল নিবন্ধিত দলিলের সাথে ডিজিটাল হ্যাশ মিলছে না! দলিলটি সম্ভাব্য জাল বা বিকৃত।'
-                    : 'Tamper Detected: Payload altered from original Sub-Registry state! Cryptographic signature broken.'}
-                </span>
-              </div>
-            )}
-          </Card>
+              {isTampered && (
+                <div className="mt-4 p-3 bg-rose-100 border border-rose-300 rounded-lg text-rose-900 text-xs flex items-center gap-2 font-medium animate-pulse">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                  <span>
+                    {language === 'bn'
+                      ? 'অননুমোদিত পরিবর্তন শনাক্ত: মূল নিবন্ধিত দলিলের সাথে ডিজিটাল হ্যাশ মিলছে না! দলিলটি সম্ভাব্য জাল বা বিকৃত।'
+                      : 'Tamper Detected: Payload altered from original Sub-Registry state! Cryptographic signature broken.'}
+                  </span>
+                </div>
+              )}
+            </Card>
+          )}
         </div>
 
         {/* Right Column: Verifiable QR Code & Print Preview */}
