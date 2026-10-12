@@ -4,7 +4,9 @@ import type { UserRole } from '../../types';
 export interface UserPersona {
   role: UserRole;
   name: string;
+  nameEn: string;
   title: string;
+  titleEn: string;
   email: string;
   nid: string;
 }
@@ -13,35 +15,45 @@ export const PRESET_PERSONAS: Record<UserRole, UserPersona> = {
   CITIZEN: {
     role: 'CITIZEN',
     name: 'মোছাঃ ফারহানা ইসলাম',
+    nameEn: 'Farhana Islam',
     title: 'সাধারণ নাগরিক / জমির মালিক',
+    titleEn: 'Citizen / Land Owner',
     email: 'citizen@terratrust.gov.bd',
     nid: 'SYNTH-NID-1985010203'
   },
   LAND_OFFICER: {
     role: 'LAND_OFFICER',
     name: 'মোঃ কামরুল হাসান',
+    nameEn: 'Md. Kamrul Hasan',
     title: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার)',
+    titleEn: 'Union Land Assistant Officer (Tahsildar)',
     email: 'officer@terratrust.gov.bd',
     nid: 'SYNTH-NID-1978051214'
   },
   APPROVING_OFFICER: {
     role: 'APPROVING_OFFICER',
     name: 'সালমা বেগম',
+    nameEn: 'Salma Begum',
     title: 'সহকারী কমিশনার (ভূমি) / এসি ল্যান্ড',
+    titleEn: 'Assistant Commissioner (Land) / AC Land',
     email: 'acland@terratrust.gov.bd',
     nid: 'SYNTH-NID-1982030999'
   },
   AUDITOR: {
     role: 'AUDITOR',
     name: 'তানভীর আহমেদ',
+    nameEn: 'Tanvir Ahmed',
     title: 'কমপ্লায়েন্স ও নিরাপত্তা অডিটর',
+    titleEn: 'Compliance & Security Auditor',
     email: 'auditor@terratrust.gov.bd',
     nid: 'SYNTH-NID-1989112233'
   },
   SYSTEM_ADMIN: {
     role: 'SYSTEM_ADMIN',
     name: 'সিস্টেম অ্যাডমিনিস্ট্রেটর',
+    nameEn: 'System Administrator',
     title: 'ভূমি রেকর্ড ও জরিপ অধিদপ্তর',
+    titleEn: 'Land Record & Survey Directorate',
     email: 'admin@terratrust.gov.bd',
     nid: 'SYNTH-NID-1990001122'
   },
@@ -49,21 +61,27 @@ export const PRESET_PERSONAS: Record<UserRole, UserPersona> = {
   TAHSILDAR: {
     role: 'LAND_OFFICER',
     name: 'মোঃ কামরুল হাসান',
+    nameEn: 'Md. Kamrul Hasan',
     title: 'তহশিলদার',
+    titleEn: 'Tahsildar',
     email: 'officer@terratrust.gov.bd',
     nid: 'SYNTH-NID-1978051214'
   },
   AC_LAND: {
     role: 'APPROVING_OFFICER',
     name: 'সালমা বেগম',
+    nameEn: 'Salma Begum',
     title: 'এসি ল্যান্ড',
+    titleEn: 'AC Land',
     email: 'acland@terratrust.gov.bd',
     nid: 'SYNTH-NID-1982030999'
   },
   ADMIN: {
     role: 'SYSTEM_ADMIN',
     name: 'সিস্টেম অ্যাডমিনিস্ট্রেটর',
+    nameEn: 'System Administrator',
     title: 'ভূমি মন্ত্রণালয়',
+    titleEn: 'Ministry of Land',
     email: 'admin@terratrust.gov.bd',
     nid: 'SYNTH-NID-1990001122'
   }

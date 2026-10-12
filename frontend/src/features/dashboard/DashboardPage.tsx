@@ -34,11 +34,13 @@ export const DashboardPage: React.FC = () => {
 
   // Role-specific Hero Content & Quick Actions
   const renderHeroContent = () => {
+    const personaName = language === 'bn' ? currentPersona.name : (currentPersona.nameEn || currentPersona.name);
+
     if (isCitizen) {
       return {
         badge: language === 'bn' ? 'নাগরিক সেবা পোর্টাল • স্মার্ট ল্যান্ড' : 'Citizen Land Portal • Smart Land',
         badgeIcon: User,
-        title: language === 'bn' ? `স্বাগতম, ${currentPersona.name}` : `Welcome, ${currentPersona.name}`,
+        title: language === 'bn' ? `স্বাগতম, ${personaName}` : `Welcome, ${personaName}`,
         subtitle:
           language === 'bn'
             ? 'আপনার মালিকানাধীন জমির খতিয়ান, চলমান ই-নামজারি আবেদনের অগ্রগতি এবং অনুমোদিত DCR সনদ পর্যবেক্ষণ করুন।'
@@ -70,7 +72,7 @@ export const DashboardPage: React.FC = () => {
       return {
         badge: language === 'bn' ? 'মাঠ প্রশাসন • ইউনিয়ন ভূমি সহকারী কর্মকর্তা' : 'Field Administration • Tahsildar Desk',
         badgeIcon: Briefcase,
-        title: language === 'bn' ? `${currentPersona.name} • তহশিলদার ডেক্স` : `${currentPersona.name} • Tahsildar Desk`,
+        title: language === 'bn' ? `${personaName} • তহশিলদার ডেক্স` : `${personaName} • Tahsildar Desk`,
         subtitle:
           language === 'bn'
             ? 'বিরুলিয়া ইউনিয়ন ভূমি কার্যালয় • নতুন দাখিলকৃত আবেদন যাচাই, সরেজমিন তদন্ত প্রতিবেদন দাখিল এবং মৌজা রেকর্ড পর্যবেক্ষণ।'
@@ -102,7 +104,7 @@ export const DashboardPage: React.FC = () => {
       return {
         badge: language === 'bn' ? 'বিচারিক আদালত • সহকারী কমিশনার (ভূমি)' : 'Judicial Bench • AC Land Magistrate',
         badgeIcon: FileCheck,
-        title: language === 'bn' ? `${currentPersona.name} • বিচারিক এজলাস` : `${currentPersona.name} • Judicial Bench`,
+        title: language === 'bn' ? `${personaName} • বিচারিক এজলাস` : `${personaName} • Judicial Bench`,
         subtitle:
           language === 'bn'
             ? 'উপজেলা ভূমি প্রশাসন, সাভার, ঢাকা • তহশিলদার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ ও চূড়ান্ত নামজারি অনুমোদন।'
@@ -134,7 +136,7 @@ export const DashboardPage: React.FC = () => {
       return {
         badge: language === 'bn' ? 'কমপ্লায়েন্স ও নিরাপত্তা অডিটর ডেক্স (Read-Only)' : 'Compliance & Security Auditor (Read-Only)',
         badgeIcon: Shield,
-        title: language === 'bn' ? `${currentPersona.name} • ক্রিপ্টোগ্রাফিক অডিট কনসোল` : `${currentPersona.name} • Cryptographic Audit`,
+        title: language === 'bn' ? `${personaName} • ক্রিপ্টোগ্রাফিক অডিট কনসোল` : `${personaName} • Cryptographic Audit`,
         subtitle:
           language === 'bn'
             ? 'ক্রিপ্টোগ্রাফিক লেজার কনসেনসাস নিরীক্ষা, হ্যাশ চেইনিং বৈধতা পরীক্ষা এবং টেম্পারিং প্রতিরোধ মনিটরিং (Read-Only)।'
@@ -166,7 +168,7 @@ export const DashboardPage: React.FC = () => {
     return {
       badge: language === 'bn' ? 'সিস্টেম ও প্ল্যাটফর্ম অ্যাডমিনিস্ট্রেশন' : 'System Administration & Platform Hub',
       badgeIcon: Landmark,
-      title: language === 'bn' ? `${currentPersona.name} • অ্যাডমিন কনসোল` : `${currentPersona.name} • Admin Console`,
+      title: language === 'bn' ? `${personaName} • অ্যাডমিন কনসোল` : `${personaName} • Admin Console`,
       subtitle:
         language === 'bn'
           ? 'প্ল্যাটফর্ম স্বাস্থ্য, MongoDB Atlas ক্লাউড কানেকশন, এনভায়রনমেন্ট কনফিগারেশন ও ইউজার রোল ওভাররাইড।'
@@ -197,34 +199,34 @@ export const DashboardPage: React.FC = () => {
   const hero = renderHeroContent();
   const HeroBadgeIcon = hero.badgeIcon;
 
-  // 2. Role-specific 4 Metrics Cards
+  // 2. Role-specific 4 Metrics Cards (Bilingual Numbers per Selected Language)
   const getMetrics = () => {
     if (isCitizen) {
       return [
         {
           title: language === 'bn' ? 'আমার খতিয়ান ও রেকর্ড' : 'My Land Records',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? '১২.০০ শতক জমি (মৌজা: বিরুলিয়া)' : '12.00 Dec (Mouza: Birulia)',
           icon: Layers,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'আমার নামজারি আবেদন' : 'My Active Mutations',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'তদন্তাধীন • TT-MUT-2026-0091' : 'In Review • TT-MUT-2026-0091',
           icon: GitBranch,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'অনুমোদিত DCR সনদ' : 'Approved DCR Certificate',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'DCR ফি পরিশোধিত • BDT ১,১৫০' : 'Fee Paid • BDT 1,150 Receipt',
           icon: CheckCircle2,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'রেজিস্ট্রিকৃত দলিল' : 'Registered Deeds',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'DEED-2026-4401 • ডিজিটাল অক্ষত' : 'DEED-2026-4401 • Verified Intact',
           icon: ShieldCheck,
           variant: 'amber'
@@ -236,28 +238,28 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'নতুন দাখিলকৃত আবেদন' : 'New Submitted Cases',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'প্রাথমিক স্ক্রিনিং অপেক্ষমাণ' : 'Pending initial screening',
           icon: GitBranch,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'সরেজমিন তদন্তাধীন' : 'Field Inquiries',
-          val: '২',
+          val: language === 'bn' ? '২' : '2',
           sub: language === 'bn' ? 'দাগ ও দখল সরেজমিন যাচাই' : 'On-ground plot inspection',
           icon: Clock,
           variant: 'amber'
         },
         {
           title: language === 'bn' ? 'সংশোধন প্রয়োজন' : 'Needs Correction',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'ওয়ারিশ সনদে নাম অসঙ্গতি' : 'Inheritance name mismatch',
           icon: AlertTriangle,
           variant: 'rose'
         },
         {
           title: language === 'bn' ? 'এসি ল্যান্ডে ফরোয়ার্ডকৃত' : 'Forwarded Reports',
-          val: '২',
+          val: language === 'bn' ? '২' : '2',
           sub: language === 'bn' ? 'তদন্ত প্রতিবেদন দাখিল সম্পন্ন' : 'Field reports submitted',
           icon: FileCheck,
           variant: 'emerald'
@@ -269,28 +271,28 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'শুনানির অপেক্ষমাণ কেস' : 'Pending Hearings',
-          val: '২',
+          val: language === 'bn' ? '২' : '2',
           sub: language === 'bn' ? 'তহশিলদার রিপোর্ট পর্যালোচনায়' : 'Tahsildar report reviewed',
           icon: Clock,
           variant: 'amber'
         },
         {
           title: language === 'bn' ? 'অনুমোদন অপেক্ষমাণ' : 'Awaiting Final Order',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'বিচারিক আদেশ ও DCR ছাড়' : 'Ready for DCR clearance',
           icon: FileCheck,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'মঞ্জুরকৃত খতিয়ান' : 'Approved Mutations',
-          val: '২',
+          val: language === 'bn' ? '২' : '2',
           sub: language === 'bn' ? 'নতুন জমাভাগ খতিয়ান সৃষ্টি' : 'New Jamabhag Khatian created',
           icon: CheckCircle2,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'নামঞ্জুরকৃত আবেদন' : 'Rejected Cases',
-          val: '১',
+          val: language === 'bn' ? '১' : '1',
           sub: language === 'bn' ? 'সীমানা বিরোধ ও রেকর্ড গরমিল' : 'Boundary dispute / mismatch',
           icon: ShieldCheck,
           variant: 'rose'
@@ -302,28 +304,28 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'মোট অডিট ব্লক' : 'Total Audit Blocks',
-          val: '৩',
+          val: language === 'bn' ? '৩' : '3',
           sub: language === 'bn' ? 'SHA-256 ক্রিপ্টোগ্রাফিক চেইন' : 'SHA-256 Chained blocks',
           icon: Database,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'কনসেনসাস স্ট্যাটাস' : 'Consensus Status',
-          val: '১০০%',
+          val: language === 'bn' ? '১০০%' : '100%',
           sub: language === 'bn' ? 'অখণ্ডতা সম্পূর্ণরূপে অক্ষত (VALID)' : 'Tamper-free & 100% intact',
           icon: CheckCircle2,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'টেম্পার অ্যালার্ট' : 'Active Tamper Alerts',
-          val: '০',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'কোনো জালিয়াতি শনাক্ত হয়নি' : 'Zero tampering detected',
           icon: Shield,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'নিরীক্ষিত ট্রানজিশন' : 'Audited Transitions',
-          val: '৭',
+          val: language === 'bn' ? '৭' : '7',
           sub: language === 'bn' ? 'কর্মকর্তা ও নাগরিক কার্যক্রম' : 'Actor & state transitions',
           icon: Layers,
           variant: 'amber'
@@ -335,28 +337,28 @@ export const DashboardPage: React.FC = () => {
     return [
       {
         title: language === 'bn' ? 'মোট প্ল্যাটফর্ম রেকর্ড' : 'Survey Records',
-        val: '৫',
+        val: language === 'bn' ? '৫' : '5',
         sub: language === 'bn' ? 'CS, SA, RS, BS ডেটাসেট' : 'Historical Survey Khatians',
         icon: Layers,
         variant: 'emerald'
       },
       {
         title: language === 'bn' ? 'MongoDB Atlas ক্লাউড' : 'MongoDB Atlas Cloud',
-        val: 'Healthy',
+        val: language === 'bn' ? 'সক্রিয়' : 'Healthy',
         sub: language === 'bn' ? 'ক্লাউড ক্লাস্টার কানেকশন সক্রিয়' : 'Connected & Synced',
         icon: Database,
         variant: 'emerald'
       },
       {
         title: language === 'bn' ? 'সিস্টেম পার্সোনা ও রোল' : 'Active Personas',
-        val: '৫',
+        val: language === 'bn' ? '৫' : '5',
         sub: language === 'bn' ? 'Citizen, Tahsildar, AC Land, Auditor, Admin' : '5 Standard Role Personas',
         icon: User,
         variant: 'sky'
       },
       {
         title: language === 'bn' ? 'এপিআই সার্ভিস স্বাস্থ্য' : 'API Engine Health',
-        val: '৯৯.৯%',
+        val: language === 'bn' ? '৯৯.৯%' : '99.9%',
         sub: language === 'bn' ? 'FastAPI ব্যাকএন্ড রেসপন্স < ৪৫ms' : 'Response time < 45ms',
         icon: CheckCircle2,
         variant: 'amber'
