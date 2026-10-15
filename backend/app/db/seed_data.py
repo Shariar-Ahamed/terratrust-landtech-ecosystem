@@ -575,7 +575,7 @@ INITIAL_AUDIT_LOGS = [
         "role": "Demo Officer",
         "timestamp": "2026-10-11 10:42:18",
         "result": "Success",
-        "previous_hash": "8b2f9a1c0d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9a1c",
+        "previous_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "current_hash": "3d71a8f4c2049e6b1a5d8f3c7e0b2a4d6f8e0c2a4b6d8f0e2a4c6e8f0a2b4c6e",
         "integrity_status": "Hash check passed",
         "details": "Candidate fields for Khatian 512 confirmed by reviewer."

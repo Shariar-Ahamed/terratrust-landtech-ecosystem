@@ -45,12 +45,26 @@ def seed():
     db.mutations.insert_many(INITIAL_MUTATIONS)
     db.audit_logs.insert_many(INITIAL_AUDIT_LOGS)
 
-    print("Successfully seeded enriched data into MongoDB Atlas:")
+    # Create unique constraints
+    db.land_records.create_index("record_id", unique=True)
+    db.land_records.create_index([
+        ("survey_type", 1),
+        ("district", 1),
+        ("upazila", 1),
+        ("mouza", 1),
+        ("khatian_number", 1),
+        ("dag_number", 1)
+    ], unique=True)
+    db.audit_logs.create_index("record_id", unique=True)
+    db.users.create_index("user_id", unique=True)
+
+    print("Successfully seeded enriched data and created unique indexes in MongoDB Atlas:")
     print(f"  - Users: {db.users.count_documents({})}")
     print(f"  - Land Records: {db.land_records.count_documents({})}")
     print(f"  - Deeds: {db.deeds.count_documents({})}")
     print(f"  - Mutations: {db.mutations.count_documents({})}")
     print(f"  - Audit Logs: {db.audit_logs.count_documents({})}")
+    print("  - Indexes Verified: land_records, audit_logs, users")
 
 if __name__ == "__main__":
     seed()

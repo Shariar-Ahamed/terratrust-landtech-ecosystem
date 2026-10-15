@@ -1,11 +1,23 @@
-import type { LandRecord, MutationApplication, SystemHealth, AuditLogEntry, RegisteredDeed, UserProfile } from '../types';
+import type {
+  LandRecord,
+  MutationApplication,
+  SystemHealth,
+  AuditLogEntry,
+  RegisteredDeed,
+  UserProfile,
+  OCRResponse,
+  OCRStatusResponse,
+  GeminiOCRResponse,
+  GeminiStatusResponse,
+  LandRecordCreatePayload,
+  LandRecordCreateResponse
+} from '../types';
 import { initialLandRecords, initialMutations, initialAuditLogs, initialDeeds, defaultSystemHealth } from '../data/mockData';
 
-const API_BASE = import.meta.env.VITE_API_URL || (
-  typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://127.0.0.1:8000/api/v1'
-    : 'https://terratrust-backend-xg63.onrender.com/api/v1'
-);
+const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const API_BASE = isLocal
+  ? 'http://127.0.0.1:8000/api/v1'
+  : (import.meta.env.VITE_API_URL || 'https://terratrust-backend-xg63.onrender.com/api/v1');
 
 function getHeaders(customHeaders: Record<string, string> = {}): HeadersInit {
   const role = localStorage.getItem('terratrust_role') || 'CITIZEN';
@@ -460,6 +472,133 @@ export const apiService = {
       localStorage.setItem(`terratrust_profile_${role}`, JSON.stringify(merged));
       return merged as UserProfile;
     }
+  },
+
+  async processOcr(file?: File | null, sampleKey?: string, useSyntheticFallback: boolean = false): Promise<OCRResponse> {
+    const formData = new FormData();
+    if (sampleKey) {
+      formData.append('sample_key', sampleKey);
+    }
+    if (file) {
+      formData.append('file', file);
+    }
+    if (useSyntheticFallback) {
+      formData.append('use_synthetic_fallback', 'true');
+    }
+
+    const role = localStorage.getItem('terratrust_role') || 'LAND_OFFICER';
+    const token = localStorage.getItem('terratrust_token');
+    const headers: Record<string, string> = {
+      'X-User-Role': role,
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${API_BASE}/ocr/process`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ detail: 'OCR processing failed' }));
+      throw new Error(errorData.detail || errorData.error || `HTTP error ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  async getOcrStatus(signal?: AbortSignal): Promise<OCRStatusResponse> {
+    const res = await fetch(`${API_BASE}/ocr/status`, {
+      signal: signal || AbortSignal.timeout(4000)
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch OCR status: HTTP ${res.status}`);
+    }
+    return await res.json();
+  },
+
+  async getGeminiOcrStatus(signal?: AbortSignal): Promise<GeminiStatusResponse> {
+    const res = await fetch(`${API_BASE}/ocr/gemini-status`, {
+      signal: signal || AbortSignal.timeout(4000)
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch Gemini OCR status: HTTP ${res.status}`);
+    }
+    return await res.json();
+  },
+
+  async testGeminiOcr(file: File, signal?: AbortSignal): Promise<GeminiOCRResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const role = localStorage.getItem('terratrust_role') || 'CITIZEN';
+    const token = localStorage.getItem('terratrust_token');
+    const headers: Record<string, string> = {
+      'X-User-Role': role,
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${API_BASE}/ocr/gemini-test`, {
+      method: 'POST',
+      headers,
+      body: formData,
+      signal: signal || AbortSignal.timeout(60000),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ detail: 'Gemini OCR experiment failed' }));
+      throw new Error(errorData.detail || errorData.error || `HTTP error ${res.status}`);
+    }
+
+    return await res.json();
+  },
+
+  async createLandRecord(payload: LandRecordCreatePayload): Promise<LandRecordCreateResponse> {
+    let token = localStorage.getItem('terratrust_token');
+    const role = localStorage.getItem('terratrust_role') || 'CITIZEN';
+
+    if (!token) {
+      try {
+        const switchRes = await fetch(`${API_BASE}/auth/demo-switch/${role}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(3000)
+        });
+        if (switchRes.ok) {
+          const switchData = await switchRes.json();
+          token = switchData.access_token;
+          if (token) {
+            localStorage.setItem('terratrust_token', token);
+          }
+        }
+      } catch {
+        // Continue and allow backend to validate credentials
+      }
+    }
+
+    const headers = getHeaders();
+    if (token && !(headers as Record<string, string>)['Authorization']) {
+      (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${API_BASE}/records`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({ detail: 'Failed to persist record' }));
+      throw new Error(errData.detail || `HTTP Error ${res.status}`);
+    }
+
+    return await res.json();
   }
 };
+
+
 

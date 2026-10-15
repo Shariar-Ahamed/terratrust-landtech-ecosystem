@@ -9,6 +9,8 @@ from app.core.security import (
 from app.db.mongodb import db_manager
 from app.db.seed_data import INITIAL_USERS
 
+from app.core.config import settings
+
 router = APIRouter(prefix="/auth", tags=["Authentication & RBAC"])
 
 @router.post("/login", response_model=TokenResponse)
@@ -21,8 +23,24 @@ def login(creds: LoginRequest):
         ]
     })
 
-    # For hackathon demo simplicity, allow password 'password123' or seed password
-    if not user or (creds.password != "password123" and creds.password != user.get("password")):
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="ভুল ইউজারনেম বা পাসওয়ার্ড (Invalid credentials)"
+        )
+
+    # In production, require strict stored password matching.
+    # The default 'password123' bypass is only allowed in non-production demo environments.
+    is_valid_pwd = False
+    if settings.is_production:
+        is_valid_pwd = (creds.password == user.get("password"))
+    else:
+        is_valid_pwd = (
+            creds.password == user.get("password")
+            or (settings.ALLOW_DEMO_AUTH and creds.password == "password123")
+        )
+
+    if not is_valid_pwd:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="ভুল ইউজারনেম বা পাসওয়ার্ড (Invalid credentials)"
@@ -43,9 +61,15 @@ def login(creds: LoginRequest):
 @router.post("/demo-switch/{role}", response_model=TokenResponse)
 def demo_switch_role(role: str):
     """
-    1-Click Demo Persona Switcher for hackathon judges & reviewers.
-    Instantly returns an authenticated JWT token and persona profile for the selected role.
+    1-Click Demo Persona Switcher for hackathon judges & reviewers in development/staging.
+    In production (ENVIRONMENT=production or ALLOW_DEMO_AUTH=false), this endpoint is strictly disabled.
     """
+    if settings.is_production or not settings.ALLOW_DEMO_AUTH:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ডেমো রোল সুইচিং প্রোডাকশন মোডে সম্পূর্ণ নিষ্ক্রিয় (Demo persona switching is disabled in production. Please use /api/v1/auth/login with valid credentials.)"
+        )
+
     normalized = normalize_role(role)
     if normalized not in VALID_ROLES:
         raise HTTPException(

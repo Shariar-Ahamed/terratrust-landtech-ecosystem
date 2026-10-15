@@ -8,12 +8,12 @@ router = APIRouter(prefix="/ledger", tags=["Cryptographic Audit Ledger"])
 @router.get("/blocks", response_model=List[AuditLogEntry])
 def get_ledger_blocks():
     col = db_manager.get_collection("audit_logs")
-    return col.find()
+    return list(col.find())
 
 @router.get("/verify", response_model=ChainVerificationResponse)
 def verify_ledger_chain():
     col = db_manager.get_collection("audit_logs")
-    logs = col.find()
+    logs = list(col.find())
     
     if not logs:
         return ChainVerificationResponse(

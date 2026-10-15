@@ -1,11 +1,14 @@
-import os
-from typing import List
-from pydantic_settings import BaseSettings
+from typing import List, Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "TerraTrust Backend"
     VERSION: str = "1.0.0"
     API_V1_PREFIX: str = "/api/v1"
+
+    # Environment & Deployment Mode
+    ENVIRONMENT: str = "development"  # "development", "staging", "production", "test"
+    ALLOW_DEMO_AUTH: bool = True       # Disabled strictly in production to prevent privileged spoofing
 
     # Server & Port
     PORT: int = 8000
@@ -29,14 +32,20 @@ class Settings(BaseSettings):
     # OCR Tesseract
     TESSERACT_CMD: str = ""
 
+    # Gemini API Experimental OCR
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-3.8-flash"
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() in ("production", "prod")
+
     @property
     def cors_origins(self) -> List[str]:
         if not self.ALLOWED_ORIGINS:
             return ["*"]
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
 
-    class Config:
-        env_file = ".env"
-        extra = "allow"
+    model_config = SettingsConfigDict(env_file=".env", extra="allow")
 
 settings = Settings()

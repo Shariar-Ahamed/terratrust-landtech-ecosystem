@@ -18,11 +18,15 @@ VALID_ROLES = {
     "SYSTEM_ADMIN"
 }
 
-# Role aliases for backwards compatibility with legacy UI/prompts
+# Role aliases for domain roles specified in project requirements
 ROLE_ALIASES = {
-    "TAHSILDAR": "LAND_OFFICER",
-    "AC_LAND": "APPROVING_OFFICER",
-    "ADMIN": "SYSTEM_ADMIN"
+    "TAHSILDAR": "LAND_OFFICER",        # Union Land Assistant Officer (তহশিলদার)
+    "SURVEYOR": "LAND_OFFICER",         # Field Surveyor / Kanungo (সার্ভেয়ার)
+    "SUB_REGISTRAR": "LAND_OFFICER",    # Sub-Registry Office Officer (সাব-রেজিস্ট্রার)
+    "AC_LAND": "APPROVING_OFFICER",     # Assistant Commissioner Land (সহকারী কমিশনার ভূমি)
+    "ADMIN": "SYSTEM_ADMIN",            # System Administrator
+    "CITIZEN": "CITIZEN",
+    "AUDITOR": "AUDITOR"
 }
 
 def normalize_role(role: str) -> str:
@@ -51,27 +55,63 @@ def decode_access_token(token: str) -> Dict[str, Any]:
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired authentication token"
+            detail="প্রমাণীকরণ টোকেনটি অবৈধ বা মেয়াদোত্তীর্ণ (Invalid or expired authentication token)",
+            headers={"WWW-Authenticate": "Bearer"}
         )
 
 def calculate_sha256(content: bytes) -> str:
     """Calculates canonical SHA-256 hash for document bytes or audit ledger block data."""
     return hashlib.sha256(content).hexdigest()
 
+def get_current_authenticated_user(
+    authorization: Optional[str] = Header(None, description="Bearer JWT Authentication Token")
+) -> Dict[str, Any]:
+    """
+    Cryptographically validates the Bearer JWT token signature and expiry.
+    Never trusts client-supplied role headers as proof of identity or authorization.
+    Returns the verified user_id, name, and validated role.
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="প্রমাণীকরণ আবশ্যক: কোনো বৈধ Bearer টোকেন প্রদান করা হয়নি (Authentication required: Missing Bearer token)",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    token = authorization.split(" ", 1)[1].strip()
+    payload = decode_access_token(token)
+
+    raw_role = payload.get("role")
+    if not raw_role:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="টোকেনে রোল অনুপস্থিত (Authentication token lacks role claim)",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    normalized_role = normalize_role(raw_role)
+    if normalized_role not in VALID_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"অবৈধ ব্যবহারকারী ভূমিকা '{raw_role}' (Invalid user role in token)"
+        )
+
+    return {
+        "user_id": payload.get("sub", "UNKNOWN"),
+        "name": payload.get("name", "Unknown User"),
+        "role": normalized_role,
+        "raw_role": raw_role
+    }
+
 def get_current_role(
     x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
     authorization: Optional[str] = Header(None)
 ) -> str:
     """
-    Extracts and validates user role.
-    X-User-Role header takes precedence for fast demo persona switching,
-    followed by Bearer token, defaulting to CITIZEN.
+    Extracts user role for read-only / legacy diagnostic views.
+    For state-modifying canonical endpoints (e.g. POST /records),
+    get_current_authenticated_user MUST be used instead.
     """
-    if x_user_role:
-        normalized = normalize_role(x_user_role)
-        if normalized in VALID_ROLES:
-            return normalized
-
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]
         try:
@@ -83,4 +123,10 @@ def get_current_role(
         except Exception:
             pass
 
+    if x_user_role:
+        normalized = normalize_role(x_user_role)
+        if normalized in VALID_ROLES:
+            return normalized
+
     return "CITIZEN"
+

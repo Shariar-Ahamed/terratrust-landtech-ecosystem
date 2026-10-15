@@ -183,3 +183,181 @@ export interface UserProfile {
   profile_completeness?: number;
 }
 
+export interface OCRExtractedFields {
+  record_id?: string;
+  survey_type?: string;
+  district?: string;
+  upazila?: string;
+  mouza?: string;
+  jl_number?: string;
+  khatian_number?: string;
+  dag_number?: string;
+  land_type?: string;
+  land_area?: string | number;
+  owner_name?: string;
+  owner_nid?: string;
+  [key: string]: any;
+}
+
+export interface OCRResponse {
+  status: 'COMPLETED' | 'DEPENDENCY_UNAVAILABLE' | 'OCR_FAILED' | string;
+  ocr_mode: 'REAL_OCR' | 'SYNTHETIC_SAMPLE' | 'SYNTHETIC_FALLBACK' | 'REAL_OCR_ATTEMPTED' | string;
+  is_synthetic: boolean;
+  sample_key: string | null;
+  sha256_hash: string;
+  confidence_score: number;
+  ocr_raw_text: string;
+  extracted_fields: OCRExtractedFields;
+  review_status: 'NEEDS_REVIEW' | 'VERIFIED' | string;
+  preprocessing?: {
+    engine?: string;
+    pipeline?: string[];
+    original_dimensions?: { width: number; height: number };
+  };
+  engine_info?: {
+    engine?: string;
+    tesseract_version?: string;
+    languages_used?: string;
+    total_words_evaluated?: number;
+    raw_character_count?: number;
+    [key: string]: any;
+  };
+  error?: string;
+  installation_guide?: string;
+  notice?: string;
+}
+
+export interface OCREngineStatus {
+  tesseract_available: boolean;
+  executable_path: string | null;
+  version: string | null;
+  bengali_language_pack: boolean;
+  english_language_pack: boolean;
+  installed_languages: string[];
+  opencv_available: boolean;
+  detail: string;
+}
+
+export interface OCRStatusResponse {
+  service: string;
+  supported_languages: string[];
+  supported_formats: string[];
+  max_file_size_bytes: number;
+  engine_status: OCREngineStatus;
+  preprocessing_pipeline: string[];
+}
+
+export type OCRReadinessState = 'CHECKING' | 'READY' | 'PARTIALLY_AVAILABLE' | 'UNAVAILABLE';
+
+export interface GeminiCandidateFields {
+  survey_type: string | null;
+  district: string | null;
+  upazila: string | null;
+  mouza: string | null;
+  jl_number: string | null;
+  khatian_number: string | null;
+  dag_number: string | null;
+  land_type: string | null;
+  land_area: number | null;
+  owner_name: string | null;
+  father_name: string | null;
+  owner_nid: string | null;
+  ownership_share: string | null;
+  [key: string]: any;
+}
+
+export interface GeminiOCRResponse {
+  status: 'COMPLETED' | 'API_KEY_MISSING' | 'MALFORMED_OUTPUT' | 'FAILED' | string;
+  ocr_engine: 'GEMINI_EXP' | string;
+  model_used: string;
+  is_experiment: boolean;
+  sha256_hash?: string;
+  filename?: string;
+  file_size_bytes?: number;
+  ocr_raw_text: string;
+  extracted_fields: GeminiCandidateFields;
+  uncertain_fields: string[];
+  confidence_assessment?: 'high' | 'medium' | 'low' | string;
+  execution_time_ms?: number;
+  notes?: string;
+  error?: string;
+  action_hint?: string;
+}
+
+export interface GeminiStatusResponse {
+  service: string;
+  configured: boolean;
+  model: string;
+  status: 'READY' | 'API_KEY_NOT_CONFIGURED' | string;
+  notice: string;
+  configuration_hint: string;
+}
+
+export interface LandRecordCreatePayload {
+  record_id?: string;
+  survey_type: string;
+  district: string;
+  upazila: string;
+  mouza: string;
+  jl_number: string;
+  khatian_number: string;
+  dag_number: string;
+  dag_numbers?: string[];
+  land_type: string;
+  land_area: number;
+  unit?: string;
+  owner_name: string;
+  father_name?: string;
+  owner_nid: string;
+  ownership_share?: string;
+  status?: string;
+  extracted_date?: string;
+  review_status?: string;
+  source_doc_hash?: string;
+  ocr_confidence?: number;
+  co_owners?: Array<{
+    name: string;
+    share: number;
+    relation?: string;
+    father_name?: string;
+    nid?: string;
+  }>;
+}
+
+export interface LandRecordCreateResponse {
+  status: string;
+  message: string;
+  record: {
+    record_id: string;
+    survey_type: string;
+    district: string;
+    upazila: string;
+    mouza: string;
+    jl_number: string;
+    khatian_number: string;
+    dag_number: string;
+    land_type: string;
+    land_area: number;
+    unit: string;
+    owner_name: string;
+    owner_nid: string;
+    status: string;
+    extracted_date?: string;
+    review_status: string;
+    source_doc_hash?: string;
+  };
+  audit_entry: {
+    record_id: string;
+    action: string;
+    actor: string;
+    role: string;
+    timestamp: string;
+    result: string;
+    previous_hash: string;
+    current_hash: string;
+    integrity_status: string;
+    details?: string;
+  };
+  disclaimer: string;
+}
+
