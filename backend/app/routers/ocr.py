@@ -284,20 +284,24 @@ async def process_document_ocr(
 @router.get("/gemini-status")
 def get_gemini_ocr_status():
     """
-    Isolated diagnostic endpoint reporting whether the Gemini experimental API is configured.
-    Never exposes GEMINI_API_KEY.
+    Diagnostic endpoint reporting whether the Gemini API is configured,
+    number of rotated keys in pool, and model priority list.
+    Never exposes API key strings.
     """
     is_ready = gemini_ocr_service.is_configured()
+    all_keys = gemini_ocr_service.get_all_keys()
     return {
         "service": "TerraTrust Gemini OCR Experiment",
         "configured": is_ready,
         "model": gemini_ocr_service.model_name,
+        "total_keys_configured": len(all_keys),
+        "models_priority": gemini_ocr_service.fallback_models,
         "status": "READY" if is_ready else "API_KEY_NOT_CONFIGURED",
-        "notice": "Isolated research experiment comparing Google AI Studio Gemini with Tesseract OCR.",
+        "notice": "Multi-key rotation and automatic model fallback enabled.",
         "configuration_hint": (
-            "Set GEMINI_API_KEY in backend/.env to run Gemini OCR experiments."
+            "Set GEMINI_API_KEY in .env to run AI auto-fill."
             if not is_ready
-            else "Gemini engine is configured and ready for test requests."
+            else f"AI engine ready with {len(all_keys)} rotated API key(s) and {len(gemini_ocr_service.fallback_models)} model(s)."
         )
     }
 

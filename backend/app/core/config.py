@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     # Gemini API Experimental OCR
     GEMINI_API_KEY: Optional[str] = None
     GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_FALLBACK_MODELS: str = "gemini-3.8-flash,gemini-3.1-pro-preview,gemini-3-flash-preview,gemini-3.1-flash-lite-preview,gemini-2.5-flash,gemma-4-26b-a4b-it,gemma-4-31b-it"
+
+    @property
+    def fallback_models_list(self) -> List[str]:
+        if not self.GEMINI_FALLBACK_MODELS:
+            return ["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemma-4-26b-a4b-it", "gemma-4-31b-it"]
+        return [m.strip() for m in self.GEMINI_FALLBACK_MODELS.split(",") if m.strip()]
 
     @property
     def is_production(self) -> bool:
@@ -46,6 +53,6 @@ class Settings(BaseSettings):
             return ["*"]
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
 
-    model_config = SettingsConfigDict(env_file=".env", extra="allow")
+    model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="allow")
 
 settings = Settings()

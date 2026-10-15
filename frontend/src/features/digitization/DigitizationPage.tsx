@@ -1484,6 +1484,7 @@ export const DigitizationPage: React.FC = () => {
                     <option value="RS">RS (Revisional Survey)</option>
                     <option value="BS">BS (Bangladesh Survey)</option>
                     <option value="CITY">CITY (City Survey)</option>
+                    <option value="MUTATION">MUTATION (নামজারি খতিয়ান)</option>
                   </select>
                   {ocrCompleted && modificationMap.survey_type?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">

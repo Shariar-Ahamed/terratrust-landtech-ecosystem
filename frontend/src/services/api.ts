@@ -542,19 +542,26 @@ export const apiService = {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(`${API_BASE}/ocr/gemini-test`, {
-      method: 'POST',
-      headers,
-      body: formData,
-      signal: signal || AbortSignal.timeout(60000),
-    });
+    try {
+      const res = await fetch(`${API_BASE}/ocr/gemini-test`, {
+        method: 'POST',
+        headers,
+        body: formData,
+        signal: signal || AbortSignal.timeout(120000),
+      });
 
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({ detail: 'Gemini OCR experiment failed' }));
-      throw new Error(errorData.detail || errorData.error || `HTTP error ${res.status}`);
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ detail: 'Gemini OCR experiment failed' }));
+        throw new Error(errorData.detail || errorData.error || `HTTP error ${res.status}`);
+      }
+
+      return await res.json();
+    } catch (err: any) {
+      if (err.name === 'TimeoutError' || err.message?.includes('timed out') || err.message?.includes('signal timed out')) {
+        throw new Error('AI ডকুমেন্ট প্রসেসিং টাইমআউট হয়েছে (সার্ভার ব্যস্ত)। অনুগ্রহ করে পুনরায় ক্লিক করুন অথবা স্ট্যান্ডার্ড OCR ব্যবহার করুন।');
+      }
+      throw err;
     }
-
-    return await res.json();
   },
 
   async createLandRecord(payload: LandRecordCreatePayload): Promise<LandRecordCreateResponse> {

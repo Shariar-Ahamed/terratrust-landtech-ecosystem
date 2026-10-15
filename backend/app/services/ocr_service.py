@@ -264,18 +264,19 @@ def parse_land_record_fields(text: str) -> Dict[str, Any]:
 
     # 4. Upazila / Thana (Bounded so it stops before Mouza/JL)
     upazila_match = re.search(
-        r"(?:উপজেলা|থানা|Upazila|Thana)[\s:ঃ£\-_–—]*([^\n,।ঃ|]+?)(?=\s*(?:মৌজা|জে[\s,]*এল|জেলা|$|\|))",
+        r"(?:উপজেলা|থানা|Upazila|Thana)[\s:ঃ£\-_–—]*([^\n,।ঃ|]+?)(?=\s*(?:মৌজা|জে[\s,\.]*এল|জেলা|$|\|))",
         text,
         re.IGNORECASE
     )
     if upazila_match:
-        upa_val = upazila_match.group(1).strip(" -:ঃ£।|")
+        upa_val = upazila_match.group(1).strip(" -:ঃ£।|/")
+        upa_val = re.sub(r"^(?:/সার্কেল|সার্কেল|circle)[\s:ঃ/।|\-_–—]*", "", upa_val, flags=re.IGNORECASE).strip()
         if len(upa_val) > 1:
             fields["upazila"] = upa_val
 
-    # 5. Mouza (Bounded so it stops before JL / Re Sa)
+    # 5. Mouza (Bounded so it stops before JL / Re Sa, handles জে.এল with dot)
     mouza_match = re.search(
-        r"(?:মৌজা|Mouza)[\s:ঃ£\-_–—]*([^\n,।ঃ|]+?)(?=\s*(?:জে[\s,]*এল|রে[\s\.:]*সা|খতি[য়য\u09bc\s]*া?ন|$|\|))",
+        r"(?:মৌজা|Mouza)[\s:ঃ£\-_–—]*([^\n,।ঃ|]+?)(?=\s*(?:জে[\s,\.]*এল|রে[\s\.:]*সা|খতি[য়য\u09bc\s]*া?ন|$|\|))",
         text,
         re.IGNORECASE
     )
@@ -333,8 +334,11 @@ def parse_land_record_fields(text: str) -> Dict[str, Any]:
         try:
             raw_num_str = to_en_digits(area_match.group(1).replace(",", ".").strip())
             num_val = float(raw_num_str)
+            # 6-digit e-Porcha format (e.g. 040000 = 4.00 decimals)
+            if len(raw_num_str) == 6 and num_val >= 10000 and "." not in raw_num_str:
+                num_val = round(num_val / 10000.0, 2)
             # Bengali settlement khatians use 4-digit padded notation for hundredths (e.g. 6000 = 60.00 decimals)
-            if num_val >= 1000 and "." not in raw_num_str:
+            elif num_val >= 1000 and "." not in raw_num_str:
                 num_val = round(num_val / 100.0, 2)
             if 0 < num_val <= 50000:
                 fields["land_area"] = num_val
@@ -357,9 +361,10 @@ def parse_land_record_fields(text: str) -> Dict[str, Any]:
 
     # 10. Owner & Co-Owners (Prioritize person names ending in common Bangladeshi surnames)
     father_val = None
-    fm = re.search(r"(?:পিং|পিতা|স্বামীর\s*নাম)[\s\-_–—:]*([^\n|০-৯\d,]+)", text)
+    fm = re.search(r"(?:পিতা/স্বামী|স্বামীর\s*নাম|পিতা|পিং|স্বামী)[\s\-_–—:ঃ/]*([^\n|০-৯\d,।]+?)(?=\s*(?:তাং|মাতা|জাতীয়|সাং|গ্রাম|দং|$))", text)
     if fm:
-        cand_father = fm.group(1).strip(" -:।|")
+        cand_father = fm.group(1).strip(" -:।|/")
+        cand_father = re.sub(r"^(?:/স্বামী|স্বামী|পিতা/স্বামী|পিতা|পিং)[\s:ঃ/।|\-_–—]*", "", cand_father, flags=re.IGNORECASE).strip()
         if len(cand_father) >= 3 and not any(h in cand_father for h in ["মালিক", "অকৃষি", "প্রজা"]):
             father_val = cand_father
             fields["father_name"] = cand_father

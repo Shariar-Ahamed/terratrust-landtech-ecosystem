@@ -186,3 +186,108 @@ def test_gemini_ocr_is_strictly_read_only(client, sample_png_bytes):
 
     assert after_record_count == initial_record_count
     assert after_audit_count == initial_audit_count
+
+
+def test_sequential_key_rotation_and_wraparound():
+    """Verify that requests rotate sequentially across keys and wrap around."""
+    keys = ["KEY_ALPHA", "KEY_BETA", "KEY_GAMMA"]
+    service = GeminiOcrService(api_keys=keys)
+
+    idx1, key1 = service.get_next_key_info()
+    idx2, key2 = service.get_next_key_info()
+    idx3, key3 = service.get_next_key_info()
+    idx4, key4 = service.get_next_key_info()
+
+    assert (idx1, key1) == (1, "KEY_ALPHA")
+    assert (idx2, key2) == (2, "KEY_BETA")
+    assert (idx3, key3) == (3, "KEY_GAMMA")
+    # Wraps around
+    assert (idx4, key4) == (1, "KEY_ALPHA")
+
+
+def test_quota_429_failover_to_next_key(sample_png_bytes):
+    """Verify that when Key 1 hits 429 Resource Exhausted, the service fails over to Key 2."""
+    keys = ["EXHAUSTED_KEY_1", "FRESH_KEY_2"]
+    service = GeminiOcrService(api_keys=keys)
+
+    call_keys = []
+
+    def fake_generate_content(*args, **kwargs):
+        # Inspect which client/key was used
+        current_client_key = getattr(fake_generate_content, "current_key", "")
+        call_keys.append(current_client_key)
+        if current_client_key == "EXHAUSTED_KEY_1":
+            raise RuntimeError("429 RESOURCE_EXHAUSTED. Quota exceeded for metric free_tier_requests")
+        # Second key succeeds
+        mock_resp = MagicMock()
+        mock_resp.text = json.dumps({"raw_text": "সফল", "extracted_fields": {"khatian_number": "123"}})
+        return mock_resp
+
+    with patch("google.genai.Client") as mock_client_cls:
+        def client_factory(api_key=None, **kwargs):
+            client_inst = MagicMock()
+            fake_generate_content.current_key = api_key
+            client_inst.models.generate_content.side_effect = fake_generate_content
+            return client_inst
+
+        mock_client_cls.side_effect = client_factory
+
+        res = service.extract_with_gemini(sample_png_bytes)
+
+        assert res["status"] == "COMPLETED"
+        assert res["key_index_used"] == 2
+        assert res["extracted_fields"]["khatian_number"] == "123"
+        assert "EXHAUSTED_KEY_1" in call_keys
+        assert "FRESH_KEY_2" in call_keys
+
+
+def test_model_fallback_when_primary_model_fails(sample_png_bytes):
+    """Verify that when primary model fails, service falls back to next priority model."""
+    service = GeminiOcrService(
+        api_keys=["VALID_KEY_1"],
+        model_name="gemini-3.8-flash",
+        fallback_models=["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-2.5-flash"]
+    )
+
+    models_called = []
+
+    def fake_generate_content(*args, **kwargs):
+        model_used = kwargs.get("model", "")
+        models_called.append(model_used)
+        if model_used == "gemini-3.8-flash":
+            raise RuntimeError("404 Model gemini-3.8-flash is not found or overloaded")
+        # Fallback model succeeds
+        mock_resp = MagicMock()
+        mock_resp.text = json.dumps({"raw_text": "ফলব্যাক সফল", "extracted_fields": {"khatian_number": "456"}})
+        return mock_resp
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = fake_generate_content
+        mock_client_cls.return_value = mock_client
+
+        res = service.extract_with_gemini(sample_png_bytes)
+
+        assert res["status"] == "COMPLETED"
+        assert res["model_used"] == "gemini-3.1-pro-preview"
+        assert res["extracted_fields"]["khatian_number"] == "456"
+        assert models_called == ["gemini-3.8-flash", "gemini-3.1-pro-preview"]
+
+
+def test_concurrent_rotation_thread_safety():
+    """Verify thread-safe round-robin under 30 concurrent threads."""
+    import concurrent.futures
+    keys = [f"KEY_{i}" for i in range(1, 11)]
+    service = GeminiOcrService(api_keys=keys)
+
+    def fetch_key():
+        return service.get_next_key_info()
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+        results = list(executor.map(lambda _: fetch_key(), range(30)))
+
+    # All returned indices must be within 1..10
+    indices = [r[0] for r in results]
+    assert all(1 <= idx <= 10 for idx in indices)
+    assert len(results) == 30
+

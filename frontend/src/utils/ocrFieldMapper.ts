@@ -202,14 +202,23 @@ export function sanitizeFieldValue(
 
     if (fieldKey === 'survey_type') {
       const upper = trimmed.toUpperCase();
-      const validSurveys = ['CS', 'SA', 'RS', 'BS', 'CITY'];
+      const validSurveys = ['CS', 'SA', 'RS', 'BS', 'CITY', 'MUTATION'];
       if (validSurveys.includes(upper)) return upper;
       // Match Bengali survey keywords if present
+      if (trimmed.includes('নামজারি') || trimmed.includes('মিউটেশন')) return 'MUTATION';
       if (trimmed.includes('বিএস') || trimmed.includes('বাংলাদেশ')) return 'BS';
       if (trimmed.includes('আরএস') || trimmed.includes('রেভিনিউ')) return 'RS';
       if (trimmed.includes('এসএ') || trimmed.includes('স্টেট')) return 'SA';
       if (trimmed.includes('সিএস') || trimmed.includes('ক্যাডাস্ট্রাল')) return 'CS';
       return upper;
+    }
+
+    if (fieldKey === 'upazila') {
+      return trimmed.replace(/^(?:\/সার্কেল|সার্কেল|\/circle|circle)[\s:ঃ/।|\-_–—]*/i, '').trim() || null;
+    }
+
+    if (fieldKey === 'father_name') {
+      return trimmed.replace(/^(?:\/স্বামী|স্বামী|পিতা\/স্বামী|পিতা|পিং)[\s:ঃ/।|\-_–—]*/i, '').trim() || null;
     }
 
     // Normal text field: keep original Bengali or English text intact
