@@ -69,6 +69,7 @@ export const DigitizationPage: React.FC = () => {
 
   // Real OCR Metadata State
   const [ocrMode, setOcrMode] = useState<string>('SYNTHETIC_SAMPLE');
+  const isAiMode = ocrMode === 'AI_VISION_AUTOFILL';
   const [isSynthetic, setIsSynthetic] = useState<boolean>(true);
   const [docHash, setDocHash] = useState<string | null>(null);
   const [confidenceScore, setConfidenceScore] = useState<number | null>(null);
@@ -322,10 +323,17 @@ export const DigitizationPage: React.FC = () => {
   };
 
   const getAutoFilledBadgeText = () => {
-    if (ocrMode === 'AI_VISION_AUTOFILL') {
+    if (isAiMode) {
       return language === 'bn' ? 'AI পূরণকৃত' : 'AI Auto-filled';
     }
     return language === 'bn' ? 'OCR পূরণকৃত' : 'OCR Auto-filled';
+  };
+
+  const getOriginalValueLabel = () => {
+    if (isAiMode) {
+      return language === 'bn' ? 'মূল AI:' : 'Raw AI:';
+    }
+    return t.reviewOriginalOcrValue;
   };
 
   useEffect(() => {
@@ -985,19 +993,24 @@ export const DigitizationPage: React.FC = () => {
               type="button"
               onClick={handleRunAiAutoFill}
               disabled={isAiProcessing || isProcessing}
-              className="relative group overflow-hidden inline-flex items-center gap-2.5 px-6 py-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 disabled:opacity-50 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all active:scale-[0.98] ring-2 ring-emerald-500/25"
+              className={`relative group overflow-hidden inline-flex items-center gap-2.5 px-6 py-2.5 text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-[0.98] ring-2 ring-emerald-500/25 ${
+                isAiProcessing
+                  ? 'bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 cursor-wait shadow-inner opacity-100'
+                  : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 hover:shadow-lg disabled:opacity-50'
+              }`}
             >
               {isAiProcessing ? (
                 <>
-                  <RotateCw className="w-4 h-4 animate-spin text-emerald-200" />
-                  <span className="animate-pulse">
-                    {language === 'bn' ? '✨ AI দিয়ে খতিয়ান বিশ্লেষণ ও অটো-ফিল হচ্ছে...' : '✨ AI Scanning & Auto-filling Form...'}
+                  <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-scan-glow pointer-events-none" />
+                  <RotateCw className="w-4 h-4 animate-spin text-emerald-200 shrink-0" />
+                  <span className="font-semibold text-emerald-50 tracking-wide">
+                    {language === 'bn' ? 'AI দিয়ে খতিয়ান বিশ্লেষণ ও অটো-ফিল হচ্ছে...' : 'AI Scanning & Auto-filling Form...'}
                   </span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
-                  <span>{language === 'bn' ? '✨ স্মার্ট AI দিয়ে অটো-ফিল করুন' : '✨ Smart AI Auto-Fill'}</span>
+                  <Sparkles className="w-4 h-4 text-amber-300 transition-transform group-hover:scale-110" />
+                  <span>{language === 'bn' ? 'স্মার্ট AI দিয়ে অটো-ফিল করুন' : 'Smart AI Auto-Fill'}</span>
                 </>
               )}
             </button>
@@ -1122,13 +1135,13 @@ export const DigitizationPage: React.FC = () => {
           </Card>
 
           {/* Raw OCR Output Container */}
-          <Card title={t.ocrRawHeader}>
+          <Card title={isAiMode ? (language === 'bn' ? 'AI থেকে প্রাপ্ত কাঁচা টেক্সট (Raw Extracted)' : 'AI Extracted Raw Text') : t.ocrRawHeader}>
             <pre className="p-4 bg-gov-bg border border-gov-border rounded-lg font-mono text-xs text-gov-text leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-64">
               {ocrCompleted
                 ? (rawOcrText || '// কোনো টেক্সট শনাক্ত করা যায়নি।')
                 : language === 'bn'
-                ? '// ওপরে "OCR প্রসেসিং শুরু করুন" বোতামে ক্লিক করলে কাঁচা বাংলা টেক্সট এখানে দৃশ্যমান হবে...'
-                : '// Click "Run OCR Processing" above to stream extracted Bangla text...'}
+                ? '// ওপরে "স্মার্ট AI দিয়ে অটো-ফিল করুন" বা "OCR" বোতামে ক্লিক করলে কাঁচা টেক্সট এখানে দৃশ্যমান হবে...'
+                : '// Click "Run Smart AI Auto-Fill" or "Standard OCR" above to stream extracted text...'}
             </pre>
 
             {/* OCR Statistics and Preprocessing Pipeline Footer */}
@@ -1152,11 +1165,19 @@ export const DigitizationPage: React.FC = () => {
 
 
 
-          {/* Step 5 Comparison Table: Original OCR Extraction vs Current Candidate Data */}
+          {/* Step 5 Comparison Table: Original OCR / AI Extraction vs Current Candidate Data */}
           {ocrCompleted && originalOcrFormData && (
             <Card
-              title={language === 'bn' ? 'মূল OCR ও বর্তমান ক্যান্ডিডেট ডেটা তুলনা' : 'Original OCR vs Current Candidate Data'}
-              subtitle={language === 'bn' ? 'OCR যা পাঠোদ্ধার করেছে বনাম আপনি যা সম্পাদনা করেছেন' : 'Compare original OCR readings against current candidate edits'}
+              title={
+                language === 'bn'
+                  ? (isAiMode ? 'মূল AI ও বর্তমান ক্যান্ডিডেট ডেটা তুলনা' : 'মূল OCR ও বর্তমান ক্যান্ডিডেট ডেটা তুলনা')
+                  : (isAiMode ? 'Original AI vs Current Candidate Data' : 'Original OCR vs Current Candidate Data')
+              }
+              subtitle={
+                language === 'bn'
+                  ? (isAiMode ? 'AI যা পাঠোদ্ধার করেছে বনাম আপনি যা সম্পাদনা করেছেন' : 'OCR যা পাঠোদ্ধার করেছে বনাম আপনি যা সম্পাদনা করেছেন')
+                  : (isAiMode ? 'Compare original AI readings against current candidate edits' : 'Compare original OCR readings against current candidate edits')
+              }
               action={
                 modifiedCount > 0 ? (
                   <Badge variant="info" size="sm">
@@ -1175,7 +1196,11 @@ export const DigitizationPage: React.FC = () => {
                   <thead>
                     <tr className="border-b border-gov-border text-gov-muted text-[11px]">
                       <th className="pb-2 font-semibold">ফিল্ড (Field)</th>
-                      <th className="pb-2 font-semibold">মূল OCR পাঠোদ্ধার</th>
+                      <th className="pb-2 font-semibold">
+                        {language === 'bn'
+                          ? (isAiMode ? 'মূল AI পাঠোদ্ধার' : 'মূল OCR পাঠোদ্ধার')
+                          : (isAiMode ? 'Original AI Reading' : 'Original OCR Reading')}
+                      </th>
                       <th className="pb-2 font-semibold">বর্তমান মান (Candidate)</th>
                       <th className="pb-2 font-semibold text-right">স্ট্যাটাস</th>
                     </tr>
@@ -1213,7 +1238,7 @@ export const DigitizationPage: React.FC = () => {
                               </span>
                             ) : mod?.origin === 'OCR' ? (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
-                                {language === 'bn' ? 'OCR অবিকৃত' : 'OCR Original'}
+                                {language === 'bn' ? (isAiMode ? 'AI অবিকৃত' : 'OCR অবিকৃত') : (isAiMode ? 'AI Original' : 'OCR Original')}
                               </span>
                             ) : (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium border border-amber-200">
@@ -1236,7 +1261,11 @@ export const DigitizationPage: React.FC = () => {
         <div>
           <Card
             title={t.structuredFieldsHeader}
-            subtitle={language === 'bn' ? 'প্রয়োজনে ভুল সংশোধন করুন, চেকলিস্ট যাচাই করুন এবং রিভিউ নিশ্চিত করুন' : 'Correct OCR errors, verify checklist, and confirm human review'}
+            subtitle={
+              language === 'bn'
+                ? 'প্রয়োজনে ভুল সংশোধন করুন, চেকলিস্ট যাচাই করুন এবং রিভিউ নিশ্চিত করুন'
+                : `Correct ${isAiMode ? 'AI' : 'OCR'} errors, verify checklist, and confirm human review`
+            }
             action={
               ocrCompleted ? (
                 localReviewStatus === 'USER_CONFIRMED' ? (
@@ -1260,24 +1289,37 @@ export const DigitizationPage: React.FC = () => {
           >
             {/* AI Auto-Fill Live Scanner Animation */}
             {isAiProcessing && (
-              <div className="p-4 mb-4 rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 flex items-center gap-3.5 animate-pulse shadow-xs">
-                <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <RotateCw className="w-5 h-5 animate-spin text-white" />
+              <div className="relative overflow-hidden p-4 mb-4 rounded-xl border border-emerald-300/80 bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-emerald-100/40 shadow-xs transition-all">
+                {/* Smooth laser shimmer sweep across the banner */}
+                <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/45 to-transparent animate-scan-glow pointer-events-none" />
+
+                {/* Animated bottom progress stream */}
+                <div className="absolute inset-x-0 bottom-0 h-1 bg-emerald-100/80 overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 w-1/3 rounded-full animate-indeterminate" />
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-emerald-950">
-                      {language === 'bn' ? '✨ স্মার্ট AI খতিয়ান স্ক্যান করছে...' : '✨ Smart AI scanning land record...'}
-                    </p>
-                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
-                      Vision Processing
-                    </span>
+
+                <div className="flex items-center gap-3.5 relative z-10">
+                  {/* AI Spinner Icon */}
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-700/20">
+                    <RotateCw className="w-5 h-5 animate-spin text-white" />
                   </div>
-                  <p className="text-[11px] text-emerald-700 mt-0.5">
-                    {language === 'bn'
-                      ? 'মৌজা, দাগ, খতিয়ান, মালিকের নাম ও জমির পরিমাণ স্বয়ংক্রিয়ভাবে ফাঁকা বক্সগুলোতে বসানো হচ্ছে...'
-                      : 'Auto-filling mouza, dag, khatian, owner, and land area into form fields...'}
-                  </p>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                        <span>{language === 'bn' ? 'স্মার্ট AI খতিয়ান বিশ্লেষণ করছে...' : 'Smart AI scanning land record...'}</span>
+                      </p>
+                      <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-full border border-emerald-200/90 shrink-0">
+                        Vision Processing
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-emerald-800/90 mt-1 leading-relaxed">
+                      {language === 'bn'
+                        ? 'মৌজা, দাগ, খতিয়ান, মালিকের নাম ও জমির পরিমাণ স্বয়ংক্রিয়ভাবে শনাক্ত ও বিশ্লেষণ করা হচ্ছে...'
+                        : 'Auto-detecting and parsing mouza, dag, khatian, owner, and land area into form fields...'}
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
@@ -1287,7 +1329,7 @@ export const DigitizationPage: React.FC = () => {
               <div className="p-4 mb-4 rounded-xl border-2 border-emerald-500/40 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 flex items-center justify-between gap-3 shadow-xs animate-fade-in">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Sparkles className="w-5 h-5 text-amber-300 animate-bounce" />
+                    <Sparkles className="w-5 h-5 text-amber-300" />
                   </div>
                   <div>
                     <p className="text-xs font-bold text-emerald-950">
@@ -1348,7 +1390,11 @@ export const DigitizationPage: React.FC = () => {
                       )}
                     </div>
                     <p className="text-[11px] text-gov-muted leading-relaxed">
-                      {t.reviewConfidenceDisclaimer}
+                      {isAiMode
+                        ? (language === 'bn'
+                            ? 'সতর্কবার্তা: AI কনফিডেন্স স্কোর কেবল পাঠোদ্ধারের সম্ভাব্য নির্ভুলতা নির্দেশ করে; এটি তথ্যের বাস্তব ও আইনি সত্যতা প্রমাণ করে না। মূল স্ক্যানের সাথে প্রতিটি ফিল্ড যাচাই করা আবশ্যক।'
+                            : 'Notice: AI confidence score indicates text extraction clarity only; it does not guarantee factual or legal accuracy. Manual cross-verification against original scan is mandatory.')
+                        : t.reviewConfidenceDisclaimer}
                     </p>
                     <div className="text-[10px] text-gov-muted/90 italic border-t border-amber-200/60 pt-1.5 flex items-start gap-1">
                       <ShieldCheck className="w-3 h-3 text-amber-700 shrink-0 mt-0.5" />
@@ -1390,10 +1436,10 @@ export const DigitizationPage: React.FC = () => {
                         <span className="font-medium">
                           {language === 'bn'
                             ? (autoFillStats.count > 0
-                                ? `${autoFillStats.count}/${autoFillStats.total} টি ক্যান্ডিডেট তথ্য OCR থেকে স্বয়ংক্রিয়ভাবে পূরণ করা হয়েছে।`
+                                ? `${autoFillStats.count}/${autoFillStats.total} টি ক্যান্ডিডেট তথ্য ${isAiMode ? 'স্মার্ট AI' : 'OCR'} থেকে স্বয়ংক্রিয়ভাবে পূরণ করা হয়েছে।`
                                 : 'নথি থেকে কোনো নির্দিষ্ট ফিল্ড আলাদা করা যায়নি। নিচের ফর্মে ম্যানুয়ালি তথ্য পূরণ করুন।')
                             : (autoFillStats.count > 0
-                                ? `${autoFillStats.count} of ${autoFillStats.total} candidate fields auto-filled from OCR.`
+                                ? `${autoFillStats.count} of ${autoFillStats.total} candidate fields auto-filled from ${isAiMode ? 'Smart AI' : 'OCR'}.`
                                 : 'No candidate fields could be parsed. Please manually enter details below.')}
                         </span>
                       </div>
@@ -1442,11 +1488,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.record_id}
                     onChange={(e) => handleFieldChange('record_id', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-mono focus:ring-1 focus:ring-gov-primary"
-                    placeholder="REC-RS-AUTO-01"
+                    placeholder={language === 'bn' ? 'স্বয়ংক্রিয়ভাবে তৈরি হবে' : 'Auto-generated ID'}
                   />
                   {ocrCompleted && modificationMap.record_id?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.record_id.originalValue}</span>
                     </div>
                   )}
@@ -1488,7 +1534,7 @@ export const DigitizationPage: React.FC = () => {
                   </select>
                   {ocrCompleted && modificationMap.survey_type?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.survey_type.originalValue}</span>
                     </div>
                   )}
@@ -1524,11 +1570,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.district}
                     onChange={(e) => handleFieldChange('district', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: ঢাকা' : 'e.g. Dhaka'}
+                    placeholder={language === 'bn' ? 'জেলার নাম লিখুন' : 'Enter district name'}
                   />
                   {ocrCompleted && modificationMap.district?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.district.originalValue}</span>
                     </div>
                   )}
@@ -1561,11 +1607,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.upazila}
                     onChange={(e) => handleFieldChange('upazila', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: সাভার' : 'e.g. Savar'}
+                    placeholder={language === 'bn' ? 'উপজেলার নাম লিখুন' : 'Enter upazila name'}
                   />
                   {ocrCompleted && modificationMap.upazila?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.upazila.originalValue}</span>
                     </div>
                   )}
@@ -1601,11 +1647,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.mouza}
                     onChange={(e) => handleFieldChange('mouza', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: বিরুলিয়া' : 'e.g. Birulia'}
+                    placeholder={language === 'bn' ? 'মৌজার নাম লিখুন' : 'Enter mouza name'}
                   />
                   {ocrCompleted && modificationMap.mouza?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.mouza.originalValue}</span>
                     </div>
                   )}
@@ -1638,11 +1684,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.jl_number}
                     onChange={(e) => handleFieldChange('jl_number', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-bold text-gov-primary focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: ৪২' : 'e.g. 42'}
+                    placeholder={language === 'bn' ? 'জে.এল. নম্বর লিখুন' : 'Enter J.L. number'}
                   />
                   {ocrCompleted && modificationMap.jl_number?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.jl_number.originalValue}</span>
                     </div>
                   )}
@@ -1678,11 +1724,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.khatian_number}
                     onChange={(e) => handleFieldChange('khatian_number', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-bold text-gov-primary focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: ৫১২' : 'e.g. 512'}
+                    placeholder={language === 'bn' ? 'খতিয়ান নম্বর লিখুন' : 'Enter khatian number'}
                   />
                   {ocrCompleted && modificationMap.khatian_number?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.khatian_number.originalValue}</span>
                     </div>
                   )}
@@ -1715,11 +1761,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.dag_number}
                     onChange={(e) => handleFieldChange('dag_number', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-bold text-gov-primary focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: ৫০২' : 'e.g. 502'}
+                    placeholder={language === 'bn' ? 'দাগ নম্বর লিখুন' : 'Enter plot / dag number'}
                   />
                   {ocrCompleted && modificationMap.dag_number?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.dag_number.originalValue}</span>
                     </div>
                   )}
@@ -1790,11 +1836,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.land_type}
                     onChange={(e) => handleFieldChange('land_type', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: নাল, ভিটি, বাড়ি' : 'e.g. Nal, Viti'}
+                    placeholder={language === 'bn' ? 'জমির শ্রেণি (নাল, বাড়ি, ভিটি ইত্যাদি)' : 'Enter land type (e.g. Nal, Viti)'}
                   />
                   {ocrCompleted && modificationMap.land_type?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.land_type.originalValue}</span>
                     </div>
                   )}
@@ -1828,7 +1874,7 @@ export const DigitizationPage: React.FC = () => {
                       value={formData.land_area}
                       onChange={(e) => handleFieldChange('land_area', e.target.value)}
                       className="w-full pl-3 pr-16 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-bold text-gov-primary focus:ring-1 focus:ring-gov-primary"
-                      placeholder={language === 'bn' ? 'যেমন: ২৪.৫০' : 'e.g. 24.50'}
+                      placeholder={language === 'bn' ? 'জমির পরিমাণ লিখুন' : 'Enter land area'}
                     />
                     <span className="absolute right-3 text-[11px] font-medium text-gov-muted pointer-events-none select-none">
                       {language === 'bn' ? 'শতক' : 'Decimal'}
@@ -1849,7 +1895,7 @@ export const DigitizationPage: React.FC = () => {
                   )}
                   {ocrCompleted && modificationMap.land_area?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.land_area.originalValue}</span>
                     </div>
                   )}
@@ -1885,11 +1931,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.owner_name}
                     onChange={(e) => handleFieldChange('owner_name', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-medium focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: গোপাল চন্দ্র রায়' : 'e.g. Gopal Chandra Roy'}
+                    placeholder={language === 'bn' ? 'জমির মালিকের পূর্ণ নাম লিখুন' : 'Enter owner / tenant full name'}
                   />
                   {ocrCompleted && modificationMap.owner_name?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.owner_name.originalValue}</span>
                     </div>
                   )}
@@ -1922,11 +1968,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.father_name || ''}
                     onChange={(e) => handleFieldChange('father_name', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: যোগেন্দ্র নাথ রায়' : 'e.g. Jogendra Nath Roy'}
+                    placeholder={language === 'bn' ? 'পিতা বা স্বামীর নাম লিখুন' : 'Enter father or husband name'}
                   />
                   {ocrCompleted && modificationMap.father_name?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.father_name.originalValue}</span>
                     </div>
                   )}
@@ -1963,7 +2009,7 @@ export const DigitizationPage: React.FC = () => {
                       value={formData.ownership_share}
                       onChange={(e) => handleFieldChange('ownership_share', e.target.value)}
                       className="w-full pl-3 pr-14 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-mono focus:ring-1 focus:ring-gov-primary font-bold text-gov-primary"
-                      placeholder="০.২৬৮ অথবা ১.০০০০"
+                      placeholder={language === 'bn' ? 'মালিকানার অংশ (যেমন: ১.০০০০)' : 'Enter share (e.g. 1.0000)'}
                     />
                     <span className="absolute right-3 text-[10px] font-medium text-gov-muted pointer-events-none select-none">
                       {language === 'bn' ? 'হিস্যা' : 'Share'}
@@ -1971,7 +2017,7 @@ export const DigitizationPage: React.FC = () => {
                   </div>
                   {ocrCompleted && modificationMap.ownership_share?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.ownership_share.originalValue}</span>
                     </div>
                   )}
@@ -2004,11 +2050,11 @@ export const DigitizationPage: React.FC = () => {
                     value={formData.owner_nid}
                     onChange={(e) => handleFieldChange('owner_nid', e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-gov-surface border border-gov-border rounded-lg font-mono focus:ring-1 focus:ring-gov-primary"
-                    placeholder={language === 'bn' ? 'যেমন: 1980010101' : 'e.g. 1980010101'}
+                    placeholder={language === 'bn' ? 'জাতীয় পরিচয়পত্র নম্বর (যদি থাকে)' : 'Enter national ID number (if available)'}
                   />
                   {ocrCompleted && modificationMap.owner_nid?.isModified && (
                     <div className="text-[10px] text-gov-muted mt-1 flex items-center gap-1">
-                      <span className="font-semibold text-gray-500">{t.reviewOriginalOcrValue}</span>
+                      <span className="font-semibold text-gray-500">{getOriginalValueLabel()}</span>
                       <span className="font-mono bg-gray-100 px-1 py-0.5 rounded text-gray-700 border border-gray-200">{modificationMap.owner_nid.originalValue}</span>
                     </div>
                   )}
