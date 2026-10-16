@@ -57,11 +57,11 @@ TerraTrust implements strict enterprise security with dedicated role-based porta
 
 ```mermaid
 graph TD
-    C[1. Citizen Portal - File Mutation and Verify Deeds] -->|Online Submission| T[2. Tahsildar Desk - Field Inquiry and Digitization]
-    T -->|Forward Verified Report| A[3. AC Land Bench - Judicial Review and DCR Approval]
-    A -->|Cryptographic State Seal| L[(Immutable State Ledger - SHA-256 Chained Blocks)]
-    Au[4. Auditor Console - Tamper Detection and Ledger Audit] -->|Read-Only Verification| L
-    Ad[5. System Admin - Infrastructure and Governance] -->|Platform Oversight| C
+    C[1. Citizen Portal] -->|Submit Application| T[2. Tahsildar Desk]
+    T -->|Forward Inquiry Report| A[3. AC Land Magistrate]
+    A -->|Cryptographic State Seal| L[(Immutable Audit Ledger)]
+    Au[4. Auditor Console] -->|Verify Consensus| L
+    Ad[5. System Admin] -->|Platform Governance| C
 ```
 
 ### Role Responsibilities & Operational Scope
@@ -87,13 +87,13 @@ The e-Mutation engine operates as a strictly verified finite state machine:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SUBMITTED: Application Filed
-    SUBMITTED --> IN_REVIEW: Inquiry Started
-    IN_REVIEW --> NEEDS_CORRECTION: Discrepancy Found
-    NEEDS_CORRECTION --> IN_REVIEW: Fix Submitted
-    IN_REVIEW --> APPROVED: Approved by AC Land
-    IN_REVIEW --> REJECTED: Rejected by AC Land
-    APPROVED --> DCR_ISSUED: DCR Fee Paid & Certificate Issued
+    [*] --> SUBMITTED: New Application
+    SUBMITTED --> IN_REVIEW: Field Inquiry
+    IN_REVIEW --> NEEDS_CORRECTION: Flag Discrepancy
+    NEEDS_CORRECTION --> IN_REVIEW: Correction Sent
+    IN_REVIEW --> APPROVED: Approved
+    IN_REVIEW --> REJECTED: Rejected
+    APPROVED --> DCR_ISSUED: DCR Released
     DCR_ISSUED --> [*]
 ```
 
