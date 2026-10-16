@@ -94,13 +94,16 @@ CRITICAL INTEGRITY INSTRUCTIONS:
 
 DEFAULT_MODEL_PRIORITY: List[str] = [
     "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.7-flash",
     "gemini-3.1-pro-preview",
     "gemini-3-flash-preview",
     "gemini-3.1-flash-lite-preview",
-    "gemini-2.5-flash",
+    "gemini-flash-latest",
     "gemma-4-26b-a4b-it",
     "gemma-4-31b-it",
 ]
+
 
 
 class GeminiOcrService:
@@ -242,14 +245,36 @@ class GeminiOcrService:
                     client = genai.Client(
                         api_key=curr_key,
                         http_options=types.HttpOptions(
-                            timeout=18000,
+                            timeout=60000,
                             retry_options=types.HttpRetryOptions(attempts=1)
                         )
                     )
 
+                    # Optimize image payload if oversized (> 1600px) to prevent vision timeouts
+                    payload_bytes = image_bytes
+                    payload_mime = mime_type
+                    try:
+                        import cv2
+                        import numpy as np
+                        nparr = np.frombuffer(image_bytes, np.uint8)
+                        img_cv = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+                        if img_cv is not None:
+                            h, w = img_cv.shape[:2]
+                            max_dim = max(h, w)
+                            if max_dim > 1600:
+                                scale = 1600.0 / float(max_dim)
+                                new_w, new_h = int(w * scale), int(h * scale)
+                                img_cv = cv2.resize(img_cv, (new_w, new_h), interpolation=cv2.INTER_AREA)
+                                success, enc_buf = cv2.imencode(".jpg", img_cv, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                                if success:
+                                    payload_bytes = enc_buf.tobytes()
+                                    payload_mime = "image/jpeg"
+                    except Exception as opt_err:
+                        logger.debug("Vision image payload optimization skipped: %s", opt_err)
+
                     image_part = types.Part.from_bytes(
-                        data=image_bytes,
-                        mime_type=mime_type
+                        data=payload_bytes,
+                        mime_type=payload_mime
                     )
 
                     config = types.GenerateContentConfig(

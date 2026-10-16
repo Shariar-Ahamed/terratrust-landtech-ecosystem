@@ -18,3 +18,6 @@ services:
         value: terratrust
       - key: ALLOWED_ORIGINS
         value: "http://localhost:5173,http://127.0.0.1:5173,https://terratrust-gov-bd.vercel.app,*"
+      - key: OMP_THREAD_LIMIT
+        value: "1"
+

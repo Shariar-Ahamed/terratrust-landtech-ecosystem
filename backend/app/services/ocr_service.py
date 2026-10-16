@@ -4,6 +4,11 @@ Integrates OpenCV for image normalization and Tesseract OCR for bilingual (Benga
 text extraction from scanned land records (Khatians, Porchas, and Deeds).
 """
 
+import os
+# Prevent OpenMP thread exhaustion/hangs inside Linux container environments
+os.environ["OMP_THREAD_LIMIT"] = "1"
+os.environ["OMP_WAIT_POLICY"] = "passive"
+
 import re
 import shutil
 import logging
@@ -137,6 +142,13 @@ def preprocess_image_bytes(image_bytes: bytes) -> Tuple[np.ndarray, Dict[str, An
     if orig_h < 10 or orig_w < 10:
         raise ValueError(f"Image dimensions ({orig_w}x{orig_h}) are too small for OCR processing.")
 
+    # High-resolution normalization: scale large scans down to max 1500px to ensure fast processing on cloud containers
+    max_dim = max(orig_h, orig_w)
+    if max_dim > 1500:
+        scale = 1500.0 / float(max_dim)
+        new_w, new_h = int(orig_w * scale), int(orig_h * scale)
+        img = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
+
     # 1. Grayscale Conversion
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
@@ -188,11 +200,19 @@ def extract_text_and_confidence(
 
     final_lang = "+".join(active_langs)
 
-    # 1. Text extraction
-    raw_text = pytesseract.image_to_string(image, lang=final_lang, config="--psm 6")
+    # 1. Text extraction (with 35s timeout to guarantee responsiveness)
+    try:
+        raw_text = pytesseract.image_to_string(image, lang=final_lang, config="--psm 6", timeout=35)
+    except RuntimeError as te:
+        logger.warning(f"Tesseract text extraction timeout/error: {te}")
+        raw_text = ""
 
     # 2. Confidence computation using word data
-    data = pytesseract.image_to_data(image, lang=final_lang, output_type=pytesseract.Output.DICT)
+    try:
+        data = pytesseract.image_to_data(image, lang=final_lang, output_type=pytesseract.Output.DICT, timeout=25)
+    except Exception as data_err:
+        logger.warning(f"Could not compute word confidence: {data_err}")
+        data = {"conf": []}
     conf_values = []
     for c in data.get("conf", []):
         try:

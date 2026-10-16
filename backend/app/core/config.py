@@ -35,12 +35,12 @@ class Settings(BaseSettings):
     # Gemini API Experimental OCR
     GEMINI_API_KEY: Optional[str] = None
     GEMINI_MODEL: str = "gemini-3.8-flash"
-    GEMINI_FALLBACK_MODELS: str = "gemini-3.8-flash,gemini-3.1-pro-preview,gemini-3-flash-preview,gemini-3.1-flash-lite-preview,gemini-2.5-flash,gemma-4-26b-a4b-it,gemma-4-31b-it"
+    GEMINI_FALLBACK_MODELS: str = "gemini-3.8-flash,gemini-3.5-flash,gemini-3.7-flash,gemini-3.1-flash-lite-preview,gemini-3.1-pro-preview,gemini-3-flash-preview,gemini-flash-latest,gemma-4-26b-a4b-it,gemma-4-31b-it"
 
     @property
     def fallback_models_list(self) -> List[str]:
         if not self.GEMINI_FALLBACK_MODELS:
-            return ["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemma-4-26b-a4b-it", "gemma-4-31b-it"]
+            return ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.1-flash-lite-preview", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-flash-latest", "gemma-4-26b-a4b-it", "gemma-4-31b-it"]
         return [m.strip() for m in self.GEMINI_FALLBACK_MODELS.split(",") if m.strip()]
 
     @property
