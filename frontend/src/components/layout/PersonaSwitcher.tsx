@@ -79,6 +79,10 @@ export const PersonaSwitcher: React.FC = () => {
   }, []);
 
   const IconComp = ROLE_ICONS[currentRole] || User;
+  const currentOption = PERSONA_OPTIONS.find((p) => p.role === currentRole);
+  const displayRoleTitle = currentOption
+    ? (language === 'bn' ? currentOption.titleBn.split(' (')[0] : currentOption.titleEn)
+    : currentRole.replace(/_/g, ' ');
 
   return (
     <div className="relative shrink-0" ref={dropdownRef}>
@@ -87,21 +91,21 @@ export const PersonaSwitcher: React.FC = () => {
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         disabled={isLoading}
-        className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 bg-[#07361E]/90 hover:bg-[#07361E] text-white border border-[#D4AF37]/50 rounded-full text-xs font-bold shadow-xs transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+        className="group flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 bg-[#07361E]/95 hover:bg-[#07361E] text-white border border-[#D4AF37]/50 hover:border-[#D4AF37] rounded-full shadow-xs transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 active:scale-[0.98]"
         title={language === 'bn' ? 'ব্যবহারকারী ভূমিকা (রোল) পরিবর্তন করুন' : 'Switch Demo Persona Role'}
       >
-        <div className="w-5 h-5 rounded-full bg-white text-[#0B4D2C] flex items-center justify-center shrink-0">
-          <IconComp className="w-3 h-3 text-[#0B4D2C]" />
+        <div className="w-5 h-5 rounded-full bg-white/15 border border-[#D4AF37]/40 text-[#F3E5AB] flex items-center justify-center shrink-0 shadow-2xs group-hover:bg-white/25 transition-colors">
+          <IconComp className="w-3 h-3 text-[#F3E5AB]" />
         </div>
-        <div className="text-left hidden sm:block">
-          <span className="text-[11px] text-[#A3D9B8] block leading-none font-medium">
-            {language === 'bn' ? 'ভূমিকা' : 'Role'}
+        <div className="text-left hidden sm:flex items-center gap-1.5 text-xs">
+          <span className="text-[#A3D9B8] font-medium text-[11px]">
+            {language === 'bn' ? 'রোল:' : 'Role:'}
           </span>
-          <span className="text-xs font-black text-white leading-tight truncate max-w-[110px] block">
-            {currentRole}
+          <span className="font-bold text-white tracking-wide">
+            {displayRoleTitle}
           </span>
         </div>
-        <ChevronDown className="w-3.5 h-3.5 text-[#F3E5AB] shrink-0" />
+        <ChevronDown className="w-3.5 h-3.5 text-[#F3E5AB] opacity-80 group-hover:opacity-100 transition-opacity shrink-0 ml-0.5" />
       </button>
 
       {/* Dropdown Menu */}

@@ -20,7 +20,8 @@ import {
   Shield,
   FileCheck,
   Briefcase,
-  User
+  User,
+  GitBranch
 } from 'lucide-react';
 
 const getLocalizedApplicantName = (name?: string, lang?: string) => {
@@ -333,41 +334,54 @@ export const MutationPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 1-Click Role Switcher Bar (Matching Civic Buttons) */}
-          <div className="w-full lg:w-auto bg-[#07361E]/80 backdrop-blur-sm border border-[#D4AF37]/40 rounded-xl p-2.5 shadow-inner">
-            <div className="text-[11px] font-bold text-[#A3D9B8] mb-1.5 px-1 flex items-center justify-between">
-              <span>{language === 'bn' ? 'টেস্ট রোল পরিবর্তন করুন (১-ক্লিক)' : 'Quick Switch Persona (1-Click)'}</span>
-              <span className="text-[10px] text-[#D4AF37] font-medium">DEMO SANDBOX</span>
-            </div>
-            <div className="grid grid-cols-5 sm:flex sm:flex-wrap items-center gap-1.5">
-              {rolePills.map((p) => {
-                const Icon = p.icon;
-                const isSelected =
-                  currentRole === p.role ||
-                  (p.role === 'LAND_OFFICER' && currentRole === 'TAHSILDAR') ||
-                  (p.role === 'APPROVING_OFFICER' && currentRole === 'AC_LAND') ||
-                  (p.role === 'SYSTEM_ADMIN' && currentRole === 'ADMIN');
+          {/* 1-Click Role Switcher Bar (Visible for Officers/Admin, Hidden for Citizen) */}
+          {!isCitizen ? (
+            <div className="w-full lg:w-auto bg-[#07361E]/80 backdrop-blur-sm border border-[#D4AF37]/40 rounded-xl p-2.5 shadow-inner">
+              <div className="text-[11px] font-bold text-[#A3D9B8] mb-1.5 px-1 flex items-center justify-between">
+                <span>{language === 'bn' ? 'টেস্ট রোল পরিবর্তন করুন (১-ক্লিক)' : 'Quick Switch Persona (1-Click)'}</span>
+                <span className="text-[10px] text-[#D4AF37] font-medium">DEMO SANDBOX</span>
+              </div>
+              <div className="grid grid-cols-5 sm:flex sm:flex-wrap items-center gap-1.5">
+                {rolePills.map((p) => {
+                  const Icon = p.icon;
+                  const isSelected =
+                    currentRole === p.role ||
+                    (p.role === 'LAND_OFFICER' && currentRole === 'TAHSILDAR') ||
+                    (p.role === 'APPROVING_OFFICER' && currentRole === 'AC_LAND') ||
+                    (p.role === 'SYSTEM_ADMIN' && currentRole === 'ADMIN');
 
-                return (
-                  <button
-                    key={p.role}
-                    type="button"
-                    disabled={authLoading}
-                    onClick={() => switchRole(p.role)}
-                    className={`flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#D4AF37] text-[#07361E] shadow-sm font-extrabold ring-1 ring-white/50'
-                        : 'bg-white/10 hover:bg-white/20 text-white/90 border border-white/10'
-                    }`}
-                    title={language === 'bn' ? p.labelBn : p.labelEn}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{language === 'bn' ? p.labelBn : p.labelEn}</span>
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={p.role}
+                      type="button"
+                      disabled={authLoading}
+                      onClick={() => switchRole(p.role)}
+                      className={`flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#D4AF37] text-[#07361E] shadow-sm font-extrabold ring-1 ring-white/50'
+                          : 'bg-white/10 hover:bg-white/20 text-white/90 border border-white/10'
+                      }`}
+                      title={language === 'bn' ? p.labelBn : p.labelEn}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{language === 'bn' ? p.labelBn : p.labelEn}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="w-full lg:w-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowNewModal(true)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#D4AF37] hover:bg-[#E5BE42] text-[#07361E] text-xs font-black rounded-xl shadow-md transition-all hover:scale-102 cursor-pointer border border-[#F3E5AB]"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>{language === 'bn' ? 'নতুন নামজারি আবেদন দাখিল করুন' : 'Submit New Mutation'}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -538,6 +552,51 @@ export const MutationPage: React.FC = () => {
 
         {/* Right Column: Workflow Stepper, Timeline & Tailored Role Actions */}
         <div className="lg:col-span-2 space-y-4">
+          {!activeApp ? (
+            <div className="p-8 sm:p-12 text-center bg-white border border-[#CFE0D5] rounded-2xl shadow-xs space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-[#E5F3EB] text-[#0B4D2C] flex items-center justify-center mx-auto shadow-inner">
+                <GitBranch className="w-8 h-8" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-base sm:text-lg font-bold text-[#1C2E24]">
+                  {isCitizen
+                    ? (language === 'bn' ? 'কোনো সক্রিয় নামজারি আবেদন নেই' : 'No Active Mutation Application')
+                    : isLandOfficer
+                    ? (language === 'bn' ? 'তদন্তের জন্য কোনো আবেদন অপেক্ষমাণ নেই' : 'No Inquiries Pending')
+                    : isApprovingOfficer
+                    ? (language === 'bn' ? 'শুনানির জন্য কোনো ফাইল অপেক্ষমাণ নেই' : 'No Hearings Pending')
+                    : (language === 'bn' ? 'কোনো সক্রিয় নামজারি আবেদন নেই' : 'No Active Mutation Application')}
+                </h3>
+                <p className="text-xs text-[#526659] max-w-md mx-auto leading-relaxed">
+                  {isCitizen
+                    ? (language === 'bn'
+                      ? 'আপনার কোনো নামজারি আবেদন বর্তমানে পেন্ডিং নেই। নতুন আবেদন করতে নিচে বা উপরের "নতুন নামজারি আবেদন দাখিল করুন" বাটনে ক্লিক করুন।'
+                      : 'You do not have any active mutation applications. Click "Submit New Mutation" to file a fresh application.')
+                    : isLandOfficer
+                    ? (language === 'bn'
+                      ? 'নাগরিক পোর্টাল থেকে নতুন আবেদন দাখিল করা হলে তা এখানে সরেজমিন তদন্তের জন্য প্রদর্শিত হবে।'
+                      : 'Newly submitted citizen applications will appear here for field inquiry.')
+                    : isApprovingOfficer
+                    ? (language === 'bn'
+                      ? 'তহশিলদার সরেজমিন তদন্ত সম্পন্ন করে প্রতিবেদন দাখিল করলে বিচারিক আদেশের জন্য এখানে প্রদর্শিত হবে।'
+                      : 'Cases forwarded by the Tahsildar will appear here for judicial review and approval.')
+                    : (language === 'bn'
+                      ? 'বাম পাশের তালিকা থেকে একটি আবেদন নির্বাচন করুন।'
+                      : 'Please select an application from the docket.')}
+                </p>
+              </div>
+              {isCitizen && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewModal(true)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0B4D2C] hover:bg-[#07361E] text-white text-xs font-bold rounded-xl shadow-xs transition-all hover:scale-102 cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4 text-[#D4AF37]" />
+                  <span>{language === 'bn' ? 'নতুন আবেদন দাখিল করুন' : 'Submit New Application'}</span>
+                </button>
+              )}
+            </div>
+          ) : (
           <Card
             title={`${language === 'bn' ? 'নামজারি কেস ট্র্যাকিং:' : 'Mutation Case:'} ${activeApp?.tracking_number || ''}`}
             subtitle={language === 'bn' ? '৬-ধাপের স্বয়ংক্রিয় স্টেট মেশিন ও টাইমলাইন' : 'State machine progression & auditable timeline'}
@@ -823,6 +882,7 @@ export const MutationPage: React.FC = () => {
               )}
             </div>
           </Card>
+          )}
         </div>
       </div>
 

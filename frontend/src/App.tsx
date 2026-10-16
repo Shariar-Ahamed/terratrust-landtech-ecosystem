@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LanguageProvider } from './i18n/LanguageContext';
-import { AuthProvider } from './features/auth/AuthContext';
+import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { Footer } from './components/layout/Footer';
@@ -12,6 +12,17 @@ import { MutationPage } from './features/mutation/MutationPage';
 import { AuditLedgerPage } from './features/ledger/AuditLedgerPage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { DocsPage } from './features/docs/DocsPage';
+
+const RoleGuard: React.FC<{
+  allowedRoles: string[];
+  children: React.ReactElement;
+}> = ({ allowedRoles, children }) => {
+  const { currentRole } = useAuth();
+  if (!allowedRoles.includes(currentRole)) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+};
 
 const AppContent: React.FC = () => {
   // Responsive sidebar: open on desktop (>=1024px), closed on tablet/mobile (<1024px)
@@ -53,12 +64,33 @@ const AppContent: React.FC = () => {
           <div className="max-w-7xl mx-auto">
             <Routes>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/digitize" element={<DigitizationPage />} />
+              <Route
+                path="/digitize"
+                element={
+                  <RoleGuard allowedRoles={['TAHSILDAR', 'LAND_OFFICER', 'AC_LAND', 'APPROVING_OFFICER', 'SYSTEM_ADMIN', 'ADMIN']}>
+                    <DigitizationPage />
+                  </RoleGuard>
+                }
+              />
               <Route path="/verify" element={<VerificationPage />} />
               <Route path="/mutation" element={<MutationPage />} />
-              <Route path="/ledger" element={<AuditLedgerPage />} />
+              <Route
+                path="/ledger"
+                element={
+                  <RoleGuard allowedRoles={['AUDITOR', 'SYSTEM_ADMIN', 'ADMIN']}>
+                    <AuditLedgerPage />
+                  </RoleGuard>
+                }
+              />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/docs" element={<DocsPage />} />
+              <Route
+                path="/docs"
+                element={
+                  <RoleGuard allowedRoles={['TAHSILDAR', 'LAND_OFFICER', 'AC_LAND', 'APPROVING_OFFICER', 'AUDITOR', 'SYSTEM_ADMIN', 'ADMIN']}>
+                    <DocsPage />
+                  </RoleGuard>
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>

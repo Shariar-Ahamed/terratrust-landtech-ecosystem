@@ -213,104 +213,7 @@ export const initialDeeds: RegisteredDeed[] = [
   }
 ];
 
-export const initialMutations: MutationApplication[] = [
-  {
-    application_id: 'MUT-2026-0091',
-    tracking_number: 'TT-MUT-2026-0091',
-    applicant_name: 'তানভীর আহমেদ',
-    applicant_nid: 'SYNTH-NID-1992050505',
-    applicant_phone: '01700-000001',
-    deed_number: 'DEED-2026-4401',
-    target_khatian_number: '512',
-    mouza: 'বিরুলিয়া',
-    dag_number: '205',
-    proposed_area: 12.00,
-    unit: 'decimal',
-    status: 'IN_REVIEW',
-    submitted_at: '2026-09-18T09:30:00Z',
-    timeline: [
-      {
-        stage: 'SUBMITTED',
-        timestamp: '2026-09-18T09:30:00Z',
-        actor_role: 'CITIZEN',
-        note: 'আবেদন দাখিল করা হয়েছে। দলিল ও খতিয়ানের ডিজিটাল কপি সংযুক্ত।'
-      },
-      {
-        stage: 'IN_REVIEW',
-        timestamp: '2026-09-22T11:15:00Z',
-        actor_role: 'TAHSILDAR',
-        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা সরেজমিন তদন্ত সম্পন্ন করেছেন: দখল ও সীমানা অক্ষত।'
-      }
-    ],
-    reviewer_comments: 'তহশিলদার প্রতিবেদন ইতিবাচক। শুনানির নোটিশ প্রস্তুত হচ্ছে।'
-  },
-  {
-    application_id: 'MUT-2026-0092',
-    tracking_number: 'TT-MUT-2026-0092',
-    applicant_name: 'মোছাঃ নাজনীন আক্তার',
-    applicant_nid: 'SYNTH-NID-1995070707',
-    applicant_phone: '01800-000002',
-    deed_number: 'DEED-2026-8812',
-    target_khatian_number: '3304',
-    mouza: 'চন্দ্রা',
-    dag_number: '819',
-    proposed_area: 7.50,
-    unit: 'decimal',
-    status: 'APPROVED',
-    submitted_at: '2026-09-01T10:00:00Z',
-    timeline: [
-      {
-        stage: 'SUBMITTED',
-        timestamp: '2026-09-01T10:00:00Z',
-        actor_role: 'CITIZEN',
-        note: 'দলিল ও দাখিলাসহ আবেদন দাখিল।'
-      },
-      {
-        stage: 'IN_REVIEW',
-        timestamp: '2026-09-05T14:20:00Z',
-        actor_role: 'TAHSILDAR',
-        note: 'জমির সরেজমিন প্রতিবেদন দাখিল ও সীমানা মিল পাওয়া গেছে।'
-      },
-      {
-        stage: 'APPROVED',
-        timestamp: '2026-09-12T16:00:00Z',
-        actor_role: 'AC_LAND',
-        note: 'নামজারি খতিয়ান অনুমোদিত ও ডিসিআর ফি পরিশোধিত। নতুন জমাভাগ খতিয়ান সৃষ্টি।'
-      }
-    ],
-    reviewer_comments: 'আবেদনকারীর স্বপক্ষে নামজারি অনুমোদিত এবং নতুন খতিয়ান নং 4102 ইস্যু করা হয়েছে।'
-  },
-  {
-    application_id: 'MUT-2026-0093',
-    tracking_number: 'TT-MUT-2026-0093',
-    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
-    applicant_nid: 'SYNTH-NID-1985010203',
-    applicant_phone: '01711-223344',
-    deed_number: 'DEED-2026-4401',
-    target_khatian_number: '812',
-    mouza: 'বিরুলিয়া',
-    dag_number: '315',
-    proposed_area: 12.00,
-    unit: 'decimal',
-    status: 'IN_REVIEW',
-    submitted_at: '2026-10-01T10:15:00Z',
-    timeline: [
-      {
-        stage: 'SUBMITTED',
-        timestamp: '2026-10-01T10:15:00Z',
-        actor_role: 'CITIZEN',
-        note: 'অনলাইন নাগরিক পোর্টাল থেকে নামজারি আবেদন দাখিল করা হয়েছে।'
-      },
-      {
-        stage: 'IN_REVIEW',
-        timestamp: '2026-10-05T14:30:00Z',
-        actor_role: 'TAHSILDAR',
-        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা সরজমিন তদন্ত সম্পন্ন করেছেন: দখল ও রেকর্ড সঠিক।'
-      }
-    ],
-    reviewer_comments: 'তহশিলদার প্রতিবেদন ইতিবাচক। সহকারী কমিশনার (ভূমি) মহোদয়ের আদেশের অপেক্ষায়।'
-  }
-];
+export const initialMutations: MutationApplication[] = [];
 
 export const initialAuditLogs: AuditLogEntry[] = [
   {
@@ -348,24 +251,6 @@ export const initialAuditLogs: AuditLogEntry[] = [
     actor_role: 'AC_LAND',
     details: 'সাভার সাব-রেজিস্ট্রি দলিল নং 4401 এর ডিজিটাল হ্যাশ যাচাইকরণ: অক্ষত (Match)।',
     sha256_snapshot: '3d71e2c20491ba4f76543210fedcba9876543210fedcba9876543210fedc204'
-  },
-  {
-    record_id: 'AUD-2026-00143',
-    action: 'e-Mutation DCR Clearance & State Sealed',
-    actor: 'USR-DEMO-012',
-    role: 'AC (Land) Magistrate',
-    timestamp: '2026-10-11 11:20:00',
-    result: 'Success',
-    previous_hash: '3d71e2c20491ba4f76543210fedcba9876543210fedcba9876543210fedc204',
-    current_hash: 'f412a89c77e6d5c4b3a291807f6e5d4c3b2a109876543210fedcba987654990b',
-    integrity_status: 'Hash check passed',
-    // Compatibility fields
-    log_id: 'LOG-8803',
-    action_type: 'MUTATION_STATE_CHANGE',
-    reference_id: 'MUT-2026-0091',
-    actor_role: 'TAHSILDAR',
-    details: 'আবেদন নং MUT-2026-0091 এর অবস্থা SUBMITTED থেকে IN_REVIEW এ পরিবর্তিত।',
-    sha256_snapshot: 'f412a89c77e6d5c4b3a291807f6e5d4c3b2a109876543210fedcba987654990b'
   }
 ];
 

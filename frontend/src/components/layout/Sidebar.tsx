@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
       desc: language === 'bn' ? 'প্ল্যাটফর্ম গাইড ও ডকস' : 'Rules & architecture',
       icon: BookOpen,
       badge: null,
-      allowed: true
+      allowed: !isCitizen
     }
   ];
 

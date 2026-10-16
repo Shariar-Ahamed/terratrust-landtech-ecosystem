@@ -212,15 +212,15 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'আমার নামজারি আবেদন' : 'My Active Mutations',
-          val: language === 'bn' ? '১' : '1',
-          sub: language === 'bn' ? 'তদন্তাধীন • TT-MUT-2026-0091' : 'In Review • TT-MUT-2026-0091',
+          val: language === 'bn' ? '০' : '0',
+          sub: language === 'bn' ? 'কোনো চলমান আবেদন নেই' : 'No active application',
           icon: GitBranch,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'অনুমোদিত DCR সনদ' : 'Approved DCR Certificate',
-          val: language === 'bn' ? '১' : '1',
-          sub: language === 'bn' ? 'DCR ফি পরিশোধিত • BDT ১,১৫০' : 'Fee Paid • BDT 1,150 Receipt',
+          val: language === 'bn' ? '০' : '0',
+          sub: language === 'bn' ? 'আবেদন অপেক্ষমাণ' : 'Pending application',
           icon: CheckCircle2,
           variant: 'emerald'
         },
@@ -238,28 +238,28 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'নতুন দাখিলকৃত আবেদন' : 'New Submitted Cases',
-          val: language === 'bn' ? '১' : '1',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'প্রাথমিক স্ক্রিনিং অপেক্ষমাণ' : 'Pending initial screening',
           icon: GitBranch,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'সরেজমিন তদন্তাধীন' : 'Field Inquiries',
-          val: language === 'bn' ? '২' : '2',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'দাগ ও দখল সরেজমিন যাচাই' : 'On-ground plot inspection',
           icon: Clock,
           variant: 'amber'
         },
         {
           title: language === 'bn' ? 'সংশোধন প্রয়োজন' : 'Needs Correction',
-          val: language === 'bn' ? '১' : '1',
-          sub: language === 'bn' ? 'ওয়ারিশ সনদে নাম অসঙ্গতি' : 'Inheritance name mismatch',
+          val: language === 'bn' ? '০' : '0',
+          sub: language === 'bn' ? 'কোনো অসঙ্গতি পরিলক্ষিত হয়নি' : 'No correction pending',
           icon: AlertTriangle,
           variant: 'rose'
         },
         {
           title: language === 'bn' ? 'এসি ল্যান্ডে ফরোয়ার্ডকৃত' : 'Forwarded Reports',
-          val: language === 'bn' ? '২' : '2',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'তদন্ত প্রতিবেদন দাখিল সম্পন্ন' : 'Field reports submitted',
           icon: FileCheck,
           variant: 'emerald'
@@ -271,29 +271,29 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'শুনানির অপেক্ষমাণ কেস' : 'Pending Hearings',
-          val: language === 'bn' ? '২' : '2',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'তহশিলদার রিপোর্ট পর্যালোচনায়' : 'Tahsildar report reviewed',
           icon: Clock,
           variant: 'amber'
         },
         {
           title: language === 'bn' ? 'অনুমোদন অপেক্ষমাণ' : 'Awaiting Final Order',
-          val: language === 'bn' ? '১' : '1',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'বিচারিক আদেশ ও DCR ছাড়' : 'Ready for DCR clearance',
           icon: FileCheck,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'মঞ্জুরকৃত খতিয়ান' : 'Approved Mutations',
-          val: language === 'bn' ? '২' : '2',
+          val: language === 'bn' ? '০' : '0',
           sub: language === 'bn' ? 'নতুন জমাভাগ খতিয়ান সৃষ্টি' : 'New Jamabhag Khatian created',
           icon: CheckCircle2,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'নামঞ্জুরকৃত আবেদন' : 'Rejected Cases',
-          val: language === 'bn' ? '১' : '1',
-          sub: language === 'bn' ? 'সীমানা বিরোধ ও রেকর্ড গরমিল' : 'Boundary dispute / mismatch',
+          val: language === 'bn' ? '০' : '0',
+          sub: language === 'bn' ? 'কোনো নামঞ্জুরকৃত কেস নেই' : 'Zero rejected cases',
           icon: ShieldCheck,
           variant: 'rose'
         }
@@ -304,7 +304,7 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'মোট অডিট ব্লক' : 'Total Audit Blocks',
-          val: language === 'bn' ? '৩' : '3',
+          val: language === 'bn' ? '২' : '2',
           sub: language === 'bn' ? 'SHA-256 ক্রিপ্টোগ্রাফিক চেইন' : 'SHA-256 Chained blocks',
           icon: Database,
           variant: 'emerald'
@@ -325,7 +325,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'নিরীক্ষিত ট্রানজিশন' : 'Audited Transitions',
-          val: language === 'bn' ? '৭' : '7',
+          val: language === 'bn' ? '২' : '2',
           sub: language === 'bn' ? 'কর্মকর্তা ও নাগরিক কার্যক্রম' : 'Actor & state transitions',
           icon: Layers,
           variant: 'amber'
@@ -582,37 +582,15 @@ export const DashboardPage: React.FC = () => {
     if (isCitizen) {
       return [
         {
-          time: '10:15 AM',
-          type: 'SUBMITTED',
+          time: '--:--',
+          type: 'INFO',
           badgeVariant: 'default' as const,
-          refId: 'TT-MUT-2026-0091',
+          refId: language === 'bn' ? 'নাগরিক সেবা' : 'CITIZEN',
           role: language === 'bn' ? 'নাগরিক' : 'Citizen',
           details:
             language === 'bn'
-              ? 'অনলাইন নাগরিক পোর্টাল থেকে নামজারি আবেদন দাখিল করা হয়েছে (বিরুলিয়া, দাগ ২০৫, ১২.০০ শতক)'
-              : 'Online mutation application submitted via Citizen Portal (Birulia, Plot 205, 12.00 Dec)'
-        },
-        {
-          time: '11:15 AM',
-          type: 'IN_REVIEW',
-          badgeVariant: 'info' as const,
-          refId: 'TT-MUT-2026-0091',
-          role: language === 'bn' ? 'তহশিলদার' : 'Tahsildar',
-          details:
-            language === 'bn'
-              ? 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা সরেজমিন তদন্ত শুরু করেছেন: দখল ও সীমানা যাচাই সম্পন্ন'
-              : 'Field inquiry completed by Union Land Officer: plot possession & boundary verified'
-        },
-        {
-          time: '04:00 PM',
-          type: 'APPROVED',
-          badgeVariant: 'success' as const,
-          refId: 'DCR-2026-104',
-          role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
-          details:
-            language === 'bn'
-              ? 'ই-নামজারি অনুমোদিত ও DCR ছাড় হয়েছে (নতুন খতিয়ান নং: ১০৪/বিরুলিয়া-২০২৬, ফি আদায় সম্পন্ন)'
-              : 'e-Mutation approved & DCR issued (New Khatian No: 104/Birulia-2026, Fee Paid)'
+              ? 'কোনো পূর্ববর্তী নামজারি ইতিহাস নেই। নতুন নামজারি আবেদন দাখিল করতে উপরের "নামজারি আবেদন ও ট্র্যাকিং" বাটনে ক্লিক করুন।'
+              : 'No mutation history found. Click "My Mutations & Apply" above to submit a fresh application.'
         }
       ];
     }
@@ -620,37 +598,15 @@ export const DashboardPage: React.FC = () => {
     if (isLandOfficer) {
       return [
         {
-          time: '09:30 AM',
-          type: 'IN_REVIEW',
-          badgeVariant: 'info' as const,
-          refId: 'MUT-2026-0091',
-          role: language === 'bn' ? 'তহশিলদার' : 'Tahsildar',
-          details:
-            language === 'bn'
-              ? 'বিরুলিয়া মৌজার দাগ ২০৫ এর সরজমিন দখল ও সীমানা তদন্ত সম্পন্ন ও এসি ল্যান্ডে ফরোয়ার্ড'
-              : 'Conducted field inquiry on Plot 205, Birulia; report forwarded to AC Land magistrate'
-        },
-        {
-          time: '11:00 AM',
-          type: 'NEEDS_CORRECTION',
-          badgeVariant: 'warning' as const,
-          refId: 'MUT-2026-0072',
-          role: language === 'bn' ? 'তহশিলদার' : 'Tahsildar',
-          details:
-            language === 'bn'
-              ? 'ওয়ারিশ সনদে নাম গরমিল পরিলক্ষিত হওয়ায় আবেদনকারীর নিকট সংশোধনের নির্দেশ প্রদান'
-              : 'Flagged Needs Correction: Discrepancy observed in legal heir inheritance deed'
-        },
-        {
-          time: '02:15 PM',
-          type: 'SUBMITTED',
+          time: '--:--',
+          type: 'INFO',
           badgeVariant: 'default' as const,
-          refId: 'MUT-2026-0095',
-          role: language === 'bn' ? 'নাগরিক' : 'Citizen',
+          refId: language === 'bn' ? 'তহশিল অফিস' : 'TAHSIL_DESK',
+          role: language === 'bn' ? 'তহশিলদার' : 'Tahsildar',
           details:
             language === 'bn'
-              ? 'নতুন আবেদন দাখিল: পাইকপাড়া মৌজার দাগ ১২৪০ এর সরেজমিন তদন্ত ইনবক্সে যুক্ত হয়েছে'
-              : 'New case queued: Field inquiry assignment received for Plot 1240, Paikpara'
+              ? 'বর্তমানে কোনো মুলতবি নামজারি তদন্ত নেই। নাগরিক নতুন আবেদন দাখিল করলে এখানে কার্যতালিকা প্রদর্শিত হবে।'
+              : 'No pending field inquiries. Newly submitted citizen applications will appear here.'
         }
       ];
     }
@@ -658,37 +614,15 @@ export const DashboardPage: React.FC = () => {
     if (isApprovingOfficer) {
       return [
         {
-          time: '10:00 AM',
-          type: 'APPROVED',
-          badgeVariant: 'success' as const,
-          refId: 'MUT-2026-0084',
+          time: '--:--',
+          type: 'INFO',
+          badgeVariant: 'default' as const,
+          refId: language === 'bn' ? 'এসি ল্যান্ড এজলাস' : 'AC_LAND_DESK',
           role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
           details:
             language === 'bn'
-              ? 'চন্দ্রা মৌজার ১৫ শতক জমির নামজারি চূড়ান্ত মঞ্জুর ও নতুন জমাভাগ খতিয়ান সৃষ্টি'
-              : 'Judicial order recorded: Granted mutation approval for 15.00 Dec in Chandra Mouza'
-        },
-        {
-          time: '11:30 AM',
-          type: 'IN_REVIEW',
-          badgeVariant: 'info' as const,
-          refId: 'MUT-2026-0091',
-          role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
-          details:
-            language === 'bn'
-              ? 'তহশিলদার তদন্ত প্রতিবেদন ইতিবাচক। শুনানির নোটিশ প্রস্তুত ও এজলাসে তালিকাভুক্ত'
-              : 'Reviewed positive Tahsildar report. Scheduled case for formal judicial hearing'
-        },
-        {
-          time: '03:45 PM',
-          type: 'APPROVED',
-          badgeVariant: 'success' as const,
-          refId: 'DCR-2026-104',
-          role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
-          details:
-            language === 'bn'
-              ? 'ডিসিআর ফি ১,১৫০ টাকা আদায় সাপেক্ষে ডিজিটাল সনদে চূড়ান্ত ডিজিটাল সিলমোহর ও ছাড়'
-              : 'Verified BDT 1,150 DCR treasury fee receipt; issued signed e-Mutation DCR certificate'
+              ? 'বর্তমানে শুনানির জন্য কোনো কেস পেন্ডিং নেই। তহশিলদারের তদন্ত প্রতিবেদন আসলে এজলাসে তালিকাভুক্ত হবে।'
+              : 'No pending mutation hearings. Forwarded Tahsildar reports will appear here for judicial review.'
         }
       ];
     }

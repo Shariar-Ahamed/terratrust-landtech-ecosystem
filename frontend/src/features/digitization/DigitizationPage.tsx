@@ -46,6 +46,7 @@ import {
   Copy,
   ExternalLink,
   Layers,
+  FileScan,
 } from 'lucide-react';
 
 
@@ -55,14 +56,50 @@ export const DigitizationPage: React.FC = () => {
   const { currentRole } = useAuth();
   const isCitizen = currentRole === 'CITIZEN';
 
+  // Role Restriction: Citizen has no permission to digitize or commit to registry
+  if (isCitizen) {
+    return (
+      <div className="max-w-2xl mx-auto my-12 p-8 bg-white border border-[#CFE0D5] rounded-2xl shadow-sm text-center space-y-4 animate-in fade-in">
+        <div className="w-14 h-14 rounded-2xl bg-[#E5F3EB] text-[#0B4D2C] border border-[#CFE0D5] flex items-center justify-center mx-auto shadow-inner">
+          <FileScan className="w-7 h-7" />
+        </div>
+        <div className="space-y-1">
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+            {language === 'bn' ? 'শুধুমাত্র কর্মকর্তাদের জন্য সংরক্ষিত' : 'Officer Workstation Only'}
+          </span>
+          <h2 className="text-xl font-bold text-[#1C2E24] pt-2">
+            {language === 'bn' ? 'খতিয়ান ডিজিটাইজেশন ডেস্ক অ্যাক্সেস সীমাবদ্ধ' : 'Record Digitization Desk Restricted'}
+          </h2>
+          <p className="text-xs text-[#526659] leading-relaxed max-w-lg mx-auto">
+            {language === 'bn'
+              ? 'ঐতিহাসিক খতিয়ান স্ক্যান ও OCR ডিজিটাইজেশন মডিউলটি শুধুমাত্র ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার) এবং এসি ল্যান্ডের ব্যবহারের জন্য অনুমোদিত। সাধারণ নাগরিকের জন্য সরাসরি রেকর্ড এন্ট্রি বা রেজিস্ট্রিতে সেভ করার অনুমতি নেই।'
+              : 'The Historical Record Digitization module is reserved for Union Land Officers (Tahsildar) and AC Land magistrates. Public citizens cannot commit records directly into the registry.'}
+          </p>
+        </div>
+        <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            to="/"
+            className="px-4 py-2 bg-[#F0F5F2] hover:bg-[#E5F3EB] text-[#0B4D2C] border border-[#CFE0D5] text-xs font-bold rounded-lg transition-colors"
+          >
+            {language === 'bn' ? 'নাগরিক ড্যাশবোর্ডে ফিরে যান' : 'Back to Citizen Dashboard'}
+          </Link>
+          <Link
+            to="/mutation"
+            className="px-4 py-2 bg-[#0B4D2C] hover:bg-[#07361E] text-white text-xs font-bold rounded-lg transition-colors shadow-xs"
+          >
+            {language === 'bn' ? 'আমার নামজারি আবেদনে যান' : 'My Mutations'}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   // File Upload & Input State
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
-
-  // Sample Selection & Execution State
-  const [selectedSample, setSelectedSample] = useState<string>('rs_savar');
+  const [showUploadPromptModal, setShowUploadPromptModal] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [ocrCompleted, setOcrCompleted] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -224,12 +261,7 @@ export const DigitizationPage: React.FC = () => {
 
   const handleRunAiAutoFill = async () => {
     if (!selectedFile) {
-      setErrorMessage(
-        language === 'bn'
-          ? 'স্মার্ট AI দিয়ে ফর্ম পূরণ করতে অনুগ্রহ করে প্রথমে একটি খতিয়ান বা দলিলের ছবি আপলোড করুন।'
-          : 'Please upload a land record document image first to run Smart AI auto-fill.'
-      );
-      fileInputRef.current?.click();
+      setShowUploadPromptModal(true);
       return;
     }
 
@@ -431,6 +463,11 @@ export const DigitizationPage: React.FC = () => {
 
   // Real OCR Processing Handler (Connects to backend POST /api/v1/ocr/process)
   const handleRunOcr = async () => {
+    if (!selectedFile) {
+      setShowUploadPromptModal(true);
+      return;
+    }
+
     setIsProcessing(true);
     setErrorMessage(null);
     setInfoMessage(null);
@@ -439,10 +476,7 @@ export const DigitizationPage: React.FC = () => {
     setPersistenceError(null);
 
     try {
-      const response: OCRResponse = await apiService.processOcr(
-        selectedFile,
-        selectedFile ? undefined : selectedSample
-      );
+      const response: OCRResponse = await apiService.processOcr(selectedFile);
 
       setOcrCompleted(true);
       setRawOcrText(response.ocr_raw_text || '');
@@ -923,69 +957,6 @@ export const DigitizationPage: React.FC = () => {
             )}
           </div>
 
-          {/* Synthetic Sample Quick Picker */}
-          <div>
-            <label className="text-xs font-semibold text-gov-text block mb-2">{t.orSelectSample}</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  handleClearFile();
-                  setSelectedSample('rs_savar');
-                }}
-                className={`p-3 rounded-lg border text-left transition-all ${
-                  !selectedFile && selectedSample === 'rs_savar'
-                    ? 'border-gov-primary bg-gov-primary-light/40 ring-1 ring-gov-primary'
-                    : 'border-gov-border bg-gov-surface hover:bg-gov-bg'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gov-primary">RS Khatian 512</span>
-                  <Badge variant="success" size="sm">RS Survey</Badge>
-                </div>
-                <div className="text-[11px] text-gov-muted mt-1">মৌজা: বিরুলিয়া, সাভার (দাগ 502)</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  handleClearFile();
-                  setSelectedSample('cs_savar');
-                }}
-                className={`p-3 rounded-lg border text-left transition-all ${
-                  !selectedFile && selectedSample === 'cs_savar'
-                    ? 'border-gov-primary bg-gov-primary-light/40 ring-1 ring-gov-primary'
-                    : 'border-gov-border bg-gov-surface hover:bg-gov-bg'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gov-primary">CS Porcha 102</span>
-                  <Badge variant="warning" size="sm">CS Historical</Badge>
-                </div>
-                <div className="text-[11px] text-gov-muted mt-1">ব্রিটিশ আমল 1888-1940 (দাগ 205)</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  handleClearFile();
-                  setSelectedSample('bs_gazipur');
-                }}
-                className={`p-3 rounded-lg border text-left transition-all ${
-                  !selectedFile && selectedSample === 'bs_gazipur'
-                    ? 'border-gov-primary bg-gov-primary-light/40 ring-1 ring-gov-primary'
-                    : 'border-gov-border bg-gov-surface hover:bg-gov-bg'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gov-primary">BS Khatian 3304</span>
-                  <Badge variant="info" size="sm">BS Modern</Badge>
-                </div>
-                <div className="text-[11px] text-gov-muted mt-1">মৌজা: চন্দ্রা, কালিয়াকৈর (দাগ 819)</div>
-              </button>
-            </div>
-          </div>
-
           {/* Action Trigger */}
           <div className="pt-2 flex flex-wrap items-center gap-3">
             {/* Primary: Smart AI Auto-Fill */}
@@ -1020,17 +991,25 @@ export const DigitizationPage: React.FC = () => {
               type="button"
               onClick={handleRunOcr}
               disabled={isProcessing || isAiProcessing}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-gov-surface hover:bg-gov-bg border border-gov-border text-gov-text text-sm font-medium rounded-lg shadow-2xs transition-all disabled:opacity-50"
+              className={`group relative inline-flex items-center gap-2.5 px-5 py-2.5 bg-white hover:bg-emerald-50/50 active:bg-emerald-100/60 border-2 border-slate-300 hover:border-emerald-600 text-slate-700 hover:text-emerald-900 text-sm font-semibold rounded-lg shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                isProcessing ? 'cursor-wait bg-slate-50 border-emerald-400' : ''
+              }`}
             >
               {isProcessing ? (
                 <>
-                  <RotateCw className="w-4 h-4 animate-spin text-gov-primary" />
-                  <span>{language === 'bn' ? 'OpenCV ও Tesseract প্রসেস হচ্ছে...' : 'Processing OpenCV & OCR...'}</span>
+                  <RotateCw className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
+                  <span className="font-semibold text-slate-700">
+                    {language === 'bn' ? 'OpenCV ও Tesseract প্রসেস হচ্ছে...' : 'Processing OpenCV & OCR...'}
+                  </span>
                 </>
               ) : (
                 <>
-                  <Cpu className="w-4 h-4 text-gov-primary" />
-                  <span>{language === 'bn' ? 'স্ট্যান্ডার্ড OCR (Tesseract)' : 'Standard OCR (Tesseract)'}</span>
+                  <span className="w-6 h-6 rounded-md bg-emerald-50 group-hover:bg-emerald-100 border border-emerald-200/80 flex items-center justify-center text-emerald-700 group-hover:text-emerald-800 transition-colors shrink-0">
+                    <Cpu className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
+                  </span>
+                  <span className="tracking-tight">
+                    {language === 'bn' ? 'স্ট্যান্ডার্ড OCR (Tesseract)' : 'Standard OCR (Tesseract)'}
+                  </span>
                 </>
               )}
             </button>
@@ -2335,6 +2314,80 @@ export const DigitizationPage: React.FC = () => {
           </Card>
         </div>
       </div>
+      {/* Upload Required Prompt Modal */}
+      {showUploadPromptModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => setShowUploadPromptModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top decorative gradient bar */}
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500" />
+
+            <button
+              type="button"
+              onClick={() => setShowUploadPromptModal(false)}
+              className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Icon Header */}
+            <div className="flex flex-col items-center text-center pt-2">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shadow-inner mb-3.5">
+                <UploadCloud className="w-8 h-8 text-emerald-600 animate-pulse" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 tracking-tight">
+                {language === 'bn' ? 'কোনো দলিল বা ফাইল আপলোড করা হয়নি' : 'No Land Document Uploaded'}
+              </h3>
+              <p className="text-xs text-gray-600 mt-2 leading-relaxed max-w-sm">
+                {language === 'bn'
+                  ? 'OCR বা AI দিয়ে তথ্য স্বয়ংক্রিয়ভাবে এক্সট্র্যাক্ট করতে প্রথমে আপনার খতিয়ান, পর্চা বা দলিলের ছবি (JPG/PNG) অথবা PDF আপলোড করুন।'
+                  : 'To run OCR or Smart AI auto-fill, please upload a scanned Khatian, Porcha, or deed document (JPG, PNG, PDF) first.'}
+              </p>
+            </div>
+
+            {/* Primary Action: Direct File Upload */}
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUploadPromptModal(false);
+                  fileInputRef.current?.click();
+                }}
+                className="w-full group p-4 rounded-xl border-2 border-dashed border-emerald-500/60 hover:border-emerald-600 bg-emerald-50/50 hover:bg-emerald-50 active:bg-emerald-100/60 transition-all flex items-center gap-3.5 text-left cursor-pointer shadow-xs hover:shadow-md"
+              >
+                <div className="w-11 h-11 rounded-lg bg-emerald-600 group-hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105">
+                  <UploadCloud className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold text-gray-900 group-hover:text-emerald-900">
+                    {language === 'bn' ? 'ডিভাইস থেকে ফাইল আপলোড করুন' : 'Browse & Upload Document'}
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-0.5">
+                    {language === 'bn' ? 'JPG, JPEG, PNG ফরম্যাট (সর্বোচ্চ ১০MB)' : 'JPG, JPEG, PNG (max 10MB)'}
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowUploadPromptModal(false)}
+                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+              >
+                {language === 'bn' ? 'বাতিল' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,0 +1,1 @@
+wakatime: <a href="https://wakatime.com/badge/user/c7433bc5-6f12-4c97-baea-430790fa608c/project/e60d2091-c2dd-4324-832b-5cb527a3b5f7"><img src="https://wakatime.com/badge/user/c7433bc5-6f12-4c97-baea-430790fa608c/project/e60d2091-c2dd-4324-832b-5cb527a3b5f7.svg" alt="wakatime"></a>
