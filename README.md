@@ -87,13 +87,13 @@ The e-Mutation engine operates as a strictly verified finite state machine:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SUBMITTED: Application submitted with Deed and NID
-    SUBMITTED --> IN_REVIEW: Tahsildar initiates field inquiry
-    IN_REVIEW --> NEEDS_CORRECTION: Discrepancy detected in boundary or deed
-    NEEDS_CORRECTION --> IN_REVIEW: Citizen submits updated correction
-    IN_REVIEW --> APPROVED: AC Land approves case
-    IN_REVIEW --> REJECTED: AC Land rejects application
-    APPROVED --> DCR_ISSUED: Treasury fee verified and DCR generated
+    [*] --> SUBMITTED: Application Filed
+    SUBMITTED --> IN_REVIEW: Inquiry Started
+    IN_REVIEW --> NEEDS_CORRECTION: Discrepancy Found
+    NEEDS_CORRECTION --> IN_REVIEW: Fix Submitted
+    IN_REVIEW --> APPROVED: Approved by AC Land
+    IN_REVIEW --> REJECTED: Rejected by AC Land
+    APPROVED --> DCR_ISSUED: DCR Fee Paid & Certificate Issued
     DCR_ISSUED --> [*]
 ```
 
