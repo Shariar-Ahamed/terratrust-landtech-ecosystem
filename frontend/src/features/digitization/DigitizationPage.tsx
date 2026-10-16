@@ -2063,7 +2063,7 @@ export const DigitizationPage: React.FC = () => {
 
               {/* Step 5: Mandatory Review Checklist & User Confirmation Section */}
               {ocrCompleted && (
-                <div className="mt-6 pt-5 border-t border-gov-border space-y-4 bg-gov-surface/70 p-4 rounded-xl border border-gov-border">
+                <div className="mt-6 space-y-4 bg-gov-surface/70 p-4 rounded-xl border border-gov-border">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h4 className="text-xs font-bold text-gov-text flex items-center gap-1.5">
