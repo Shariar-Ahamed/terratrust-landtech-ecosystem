@@ -1093,27 +1093,26 @@ export const DigitizationPage: React.FC = () => {
                   </p>
                 </div>
               ) : (
-                /* Document Mock Illustration for Synthetic Samples */
-                <div className="w-full max-w-sm bg-white border border-gray-300 shadow-md p-5 rounded font-mono text-[11px] text-gray-700 space-y-2">
-                  <div className="text-center font-bold text-xs pb-2 border-b border-gray-200 text-gov-primary">
-                    গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • ভূমি জরিপ রেকর্ড
+                /* Authentic Pre-loaded Sample Mutation Khatian Form Image */
+                <div className="flex flex-col items-center gap-2 w-full">
+                  <div className="relative max-h-[340px] w-full flex items-center justify-center overflow-hidden rounded-lg bg-white border border-gray-200 shadow-xs">
+                    <img
+                      src="/images/Blank-Mutation-Khatian-web.webp"
+                      alt="Blank Mutation Khatian Sample"
+                      className="max-h-[320px] w-auto max-w-full object-contain rounded"
+                      loading="eager"
+                    />
+                    <div className="absolute bottom-2 right-2">
+                      <span className="text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded bg-white/90 text-gov-primary border border-gray-300 shadow-2xs">
+                        {language === 'bn' ? 'নমুনা নামজারি খতিয়ান' : 'Sample Mutation Khatian'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span>খতিয়ান নং: {formData.khatian_number || '512'}</span>
-                    <span>দাগ নং: {formData.dag_number || '502'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>মৌজা: {formData.mouza || 'বিরুলিয়া (42)'}</span>
-                    <span>শ্রেণী: {formData.land_type || 'নাল'}</span>
-                  </div>
-                  <div className="text-gray-500 pt-2 text-[10px]">
-                    মালিক: {formData.owner_name || 'মোঃ রফিকুল ইসলাম'} | হিস্যা: {formData.ownership_share || '1.0000'}
-                  </div>
-                  <div className="pt-2 text-right">
-                    <span className="text-[9px] px-2 py-0.5 rounded bg-gray-100 border border-gray-300">
-                      SYNTHETIC DOCUMENT
-                    </span>
-                  </div>
+                  <p className="text-[11px] text-gov-muted">
+                    {language === 'bn'
+                      ? 'নামজারি খতিয়ানের নমুনা স্ক্যান (Blank Mutation Khatian)'
+                      : 'Sample Mutation Khatian Standard Form'}
+                  </p>
                 </div>
               )}
             </div>

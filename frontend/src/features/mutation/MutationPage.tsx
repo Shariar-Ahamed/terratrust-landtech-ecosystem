@@ -23,6 +23,44 @@ import {
   User
 } from 'lucide-react';
 
+const getLocalizedApplicantName = (name?: string, lang?: string) => {
+  if (!name) return '';
+  if (lang === 'bn') return name;
+  const nameMap: Record<string, string> = {
+    'মোছাঃ ফারহানা ইসলাম': 'Farhana Islam',
+    'ফারহানা ইসলাম': 'Farhana Islam',
+    'তানভীর আহমেদ': 'Tanvir Ahmed',
+    'মোঃ কামরুল হাসান': 'Md. Kamrul Hasan',
+    'সালমা বেগম': 'Salma Begum',
+    'আহমেদ জুবায়ের': 'Ahmed Zubayer',
+    'আহমেদ জুবায়ের': 'Ahmed Zubayer',
+    'মোছাঃ নাজনীন আক্তার': 'Nazneen Akhter',
+    'গোপাল চন্দ্র রায়': 'Gopal Chandra Roy',
+    'গোপাল চন্দ্র রায়': 'Gopal Chandra Roy',
+    'যোগেন্দ্র নাথ রায়': 'Jogendra Nath Roy',
+    'যোগেন্দ্র নাথ রায়': 'Jogendra Nath Roy',
+  };
+  return nameMap[name.trim()] || name;
+};
+
+const getLocalizedMouza = (mouza?: string, lang?: string) => {
+  if (!mouza) return '';
+  if (lang === 'bn') return mouza;
+  const mouzaMap: Record<string, string> = {
+    'বিরুলিয়া (সাভার)': 'Birulia (Savar)',
+    'বিরুলিয়া (সাভার)': 'Birulia (Savar)',
+    'বিরুলিয়া': 'Birulia',
+    'বিরুলিয়া': 'Birulia',
+    'চন্দ্রা': 'Chandra',
+    'চন্দ্রা (কালিয়াকৈর)': 'Chandra (Kaliakair)',
+    'চন্দ্রা (কালিয়াকৈর)': 'Chandra (Kaliakair)',
+    'চন্দ্রা, কালিয়াকৈর': 'Chandra, Kaliakair',
+    'চন্দ্রা, কালিয়াকৈর': 'Chandra, Kaliakair',
+    'সাহাপুর': 'Sahapur',
+  };
+  return mouzaMap[mouza.trim()] || mouza;
+};
+
 export const MutationPage: React.FC = () => {
   const { t, language } = useLanguage();
   const { currentRole, currentPersona, switchRole, isLoading: authLoading } = useAuth();
@@ -283,13 +321,13 @@ export const MutationPage: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-                  <span>{currentPersona.name}</span>
+                  <span>{language === 'bn' ? currentPersona.name : (currentPersona.nameEn || currentPersona.name)}</span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#D4AF37] text-[#07361E]">
                     {currentPersona.role}
                   </span>
                 </h1>
                 <p className="text-xs text-[#C4E8D1] font-medium">
-                  {currentPersona.title} • <span className="font-mono text-white/80">{currentPersona.nid}</span>
+                  {language === 'bn' ? currentPersona.title : (currentPersona.titleEn || currentPersona.title)} • <span className="font-mono text-white/80">{currentPersona.nid}</span>
                 </p>
               </div>
             </div>
@@ -484,9 +522,13 @@ export const MutationPage: React.FC = () => {
                     {app.status}
                   </Badge>
                 </div>
-                <div className="mt-1.5 text-xs font-bold text-gov-text">{app.applicant_name}</div>
+                <div className="mt-1.5 text-xs font-bold text-gov-text">
+                  {getLocalizedApplicantName(app.applicant_name, language)}
+                </div>
                 <div className="text-[11px] text-gov-muted mt-0.5">
-                  মৌজা: {app.mouza} | খতিয়ান: {app.target_khatian_number} | দাগ: {app.dag_number} | জমি: {app.proposed_area} শতক
+                  {language === 'bn'
+                    ? `মৌজা: ${app.mouza} | খতিয়ান: ${app.target_khatian_number} | দাগ: ${app.dag_number} | জমি: ${app.proposed_area} শতক`
+                    : `Mouza: ${getLocalizedMouza(app.mouza, language)} | Khatian: ${app.target_khatian_number} | Dag: ${app.dag_number} | Land: ${app.proposed_area} Dec`}
                 </div>
               </div>
             ))}
@@ -548,7 +590,7 @@ export const MutationPage: React.FC = () => {
             <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
                 <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'আবেদনকারী' : 'Applicant'}</span>
-                <span className="font-bold text-gov-text">{activeApp?.applicant_name}</span>
+                <span className="font-bold text-gov-text">{getLocalizedApplicantName(activeApp?.applicant_name, language)}</span>
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
                 <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'সংযুক্ত দলিল' : 'Deed Ref'}</span>
@@ -556,7 +598,9 @@ export const MutationPage: React.FC = () => {
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
                 <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'প্রস্তাবিত জমি' : 'Proposed Land'}</span>
-                <span className="font-bold text-gov-text">{activeApp?.proposed_area} শতক</span>
+                <span className="font-bold text-gov-text">
+                  {activeApp?.proposed_area} {language === 'bn' ? 'শতক' : 'Decimal'}
+                </span>
               </div>
               <div className="p-3 bg-gov-bg rounded-lg border border-gov-border">
                 <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'বর্তমান স্ট্যাটাস' : 'Status'}</span>
@@ -585,7 +629,7 @@ export const MutationPage: React.FC = () => {
                       </div>
                       <p className="text-gov-muted mt-0.5">{evt.note}</p>
                       <span className="text-[10px] text-gov-primary font-bold mt-1 inline-block">
-                        সম্পাদনাকারী ভূমিকা: {evt.actor_role}
+                        {language === 'bn' ? `সম্পাদনাকারী ভূমিকা: ${evt.actor_role}` : `Actor Role: ${evt.actor_role}`}
                       </span>
                     </div>
                   </div>
@@ -804,11 +848,16 @@ export const MutationPage: React.FC = () => {
             {/* Official Looking Document Header */}
             <div className="text-center space-y-1 pb-4 border-b-2 border-gov-primary">
               <div className="text-xs font-bold text-gov-primary uppercase tracking-widest">
-                গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • সহকারী কমিশনার (ভূমি) এর কার্যালয়
+                {language === 'bn'
+                  ? 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • সহকারী কমিশনার (ভূমি) এর কার্যালয়'
+                  : "Government of the People's Republic of Bangladesh • Office of Assistant Commissioner (Land)"}
               </div>
-              <h2 className="text-xl font-bold text-gray-900">ই-নামজারি ও জমাভাগ সনদ (DCR খসড়া)</h2>
+              <h2 className="text-xl font-bold text-gray-900">
+                {language === 'bn' ? 'ই-নামজারি ও জমাভাগ সনদ (DCR খসড়া)' : 'e-Mutation & Land Partition Certificate (DCR Draft)'}
+              </h2>
               <p className="text-xs text-gov-muted">
-                আবেদন ট্র্যাকিং নম্বর: <span className="font-mono font-bold text-gov-primary">{activeApp?.tracking_number}</span>
+                {language === 'bn' ? 'আবেদন ট্র্যাকিং নম্বর:' : 'Application Tracking No:'}{' '}
+                <span className="font-mono font-bold text-gov-primary">{activeApp?.tracking_number}</span>
               </p>
             </div>
 
@@ -816,32 +865,36 @@ export const MutationPage: React.FC = () => {
             <div className="my-6 space-y-4 text-xs text-gray-800">
               <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <div>
-                  <span className="text-gray-500 block">মালিক/আবেদনকারী:</span>
-                  <span className="font-bold text-sm">{activeApp?.applicant_name}</span>
+                  <span className="text-gray-500 block">{language === 'bn' ? 'মালিক/আবেদনকারী:' : 'Owner / Applicant:'}</span>
+                  <span className="font-bold text-sm">{getLocalizedApplicantName(activeApp?.applicant_name, language)}</span>
                   <span className="font-mono text-gray-500 block text-[11px]">{activeApp?.applicant_nid}</span>
                 </div>
                 <div>
-                  <span className="text-gray-500 block">স্থান ও মৌজা:</span>
-                  <span className="font-bold text-sm">বিরুলিয়া (জে.এল. 42), সাভার, ঢাকা</span>
-                  <span className="text-gray-500 block text-[11px]">দাগ নম্বর: {activeApp?.dag_number}</span>
+                  <span className="text-gray-500 block">{language === 'bn' ? 'স্থান ও মৌজা:' : 'Location & Mouza:'}</span>
+                  <span className="font-bold text-sm">
+                    {language === 'bn' ? 'বিরুলিয়া (জে.এল. 42), সাভার, ঢাকা' : 'Birulia (J.L. 42), Savar, Dhaka'}
+                  </span>
+                  <span className="text-gray-500 block text-[11px]">
+                    {language === 'bn' ? `দাগ নম্বর: ${activeApp?.dag_number}` : `Dag / Plot No: ${activeApp?.dag_number}`}
+                  </span>
                 </div>
               </div>
 
               <div className="border border-gray-200 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between border-b pb-2">
-                  <span>নামজারি পূর্ববর্তী মূল খতিয়ান:</span>
+                  <span>{language === 'bn' ? 'নামজারি পূর্ববর্তী মূল খতিয়ান:' : 'Previous Parent Khatian:'}</span>
                   <span className="font-bold font-mono">RS-512</span>
                 </div>
                 <div className="flex justify-between border-b pb-2">
-                  <span>নতুন সৃষ্ট জমাভাগ খতিয়ান নম্বর:</span>
-                  <span className="font-bold font-mono text-gov-primary text-sm">104/বিরুলিয়া-2026</span>
+                  <span>{language === 'bn' ? 'নতুন সৃষ্ট জমাভাগ খতিয়ান নম্বর:' : 'Newly Created Mutation Khatian No:'}</span>
+                  <span className="font-bold font-mono text-gov-primary text-sm">104/Birulia-2026</span>
                 </div>
                 <div className="flex justify-between border-b pb-2">
-                  <span>নামজারি কৃত জমির পরিমাণ:</span>
-                  <span className="font-bold">{activeApp?.proposed_area} শতক (12.00 ডেসিমেল)</span>
+                  <span>{language === 'bn' ? 'নামজারি কৃত জমির পরিমাণ:' : 'Mutated Land Area:'}</span>
+                  <span className="font-bold">{activeApp?.proposed_area} {language === 'bn' ? 'শতক (12.00 ডেসিমেল)' : 'Decimal'}</span>
                 </div>
                 <div className="flex justify-between pt-1">
-                  <span>ডিসিআর (DCR) ফি রশিদ:</span>
+                  <span>{language === 'bn' ? 'ডিসিআর (DCR) ফি রশিদ:' : 'DCR Fee Receipt:'}</span>
                   <span className="font-bold font-mono text-emerald-700">PAID • BDT 1,150</span>
                 </div>
               </div>

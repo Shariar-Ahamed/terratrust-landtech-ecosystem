@@ -235,7 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
             </span>
           </div>
           <p className="text-[10px] text-[#526659] leading-tight truncate">
-            {currentPersona.title}
+            {language === 'bn' ? currentPersona.title : (currentPersona.titleEn || currentPersona.title)}
           </p>
         </div>
       </aside>

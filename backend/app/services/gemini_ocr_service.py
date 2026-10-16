@@ -93,15 +93,13 @@ CRITICAL INTEGRITY INSTRUCTIONS:
 
 
 DEFAULT_MODEL_PRIORITY: List[str] = [
-    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
     "gemini-3.5-flash",
-    "gemini-3.7-flash",
-    "gemini-3.1-pro-preview",
+    "gemini-3.6-flash",
     "gemini-3-flash-preview",
-    "gemini-3.1-flash-lite-preview",
-    "gemini-flash-latest",
-    "gemma-4-26b-a4b-it",
-    "gemma-4-31b-it",
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
 ]
 
 
@@ -122,7 +120,7 @@ class GeminiOcrService:
         self._rotation_index = 0
         self.explicit_key = api_key
         self.explicit_keys = api_keys
-        self.default_model = model_name or settings.GEMINI_MODEL or "gemini-3.8-flash"
+        self.default_model = model_name or settings.GEMINI_MODEL or "gemini-3.5-flash-lite"
         self.fallback_models = fallback_models or getattr(settings, "fallback_models_list", DEFAULT_MODEL_PRIORITY)
 
     @property
@@ -246,7 +244,7 @@ class GeminiOcrService:
                         api_key=curr_key,
                         http_options=types.HttpOptions(
                             timeout=60000,
-                            retry_options=types.HttpRetryOptions(attempts=1)
+                            retry_options=types.HttpRetryOptions(attempts=3)
                         )
                     )
 
@@ -310,9 +308,9 @@ class GeminiOcrService:
                     err_lower = safe_err.lower()
 
                     # Classify error type:
-                    is_model_overloaded = any(
+                    is_server_error = any(
                         term in err_lower
-                        for term in ("503", "504", "deadline_exceeded", "unavailable", "high demand", "temporarily unavailable")
+                        for term in ("500", "502", "503", "504", "internal error", "internal error encountered", "unavailable", "high demand", "temporarily unavailable", "deadline_exceeded")
                     )
                     is_quota_or_rate_limit = any(
                         term in err_lower
@@ -324,22 +322,26 @@ class GeminiOcrService:
                     )
                     is_model_unsupported = any(
                         term in err_lower
-                        for term in ("404", "not found", "not supported", "is not found for api version", "model not found", "500 internal", "internal error")
+                        for term in ("404", "not found", "is not found for api version", "model not found", "no longer available")
                     )
 
-                    if is_model_overloaded:
+                    if is_model_unsupported:
                         logger.warning(
-                            "Model %s is currently experiencing high demand/timeout (503/504). Automatically falling back to next model.",
+                            "Model %s is unsupported or deprecated. Breaking to next fallback model.",
                             model_name
                         )
                         break  # Fall back to next model immediately
 
-                    elif is_model_unsupported:
+                    elif is_server_error:
                         logger.warning(
-                            "Model %s is unsupported or cannot process images. Breaking to next fallback model.",
-                            model_name
+                            "Transient server error with model %s on key #%d: %s. Retrying with next key.",
+                            model_name, key_display_num, safe_err[:120]
                         )
-                        break  # Fall back to next model immediately
+                        time.sleep(1.0)
+                        if key_attempts_for_model >= 3:
+                            logger.warning("Tried %d keys for model %s; falling back to next model.", key_attempts_for_model, model_name)
+                            break
+                        continue
 
                     elif is_quota_or_rate_limit:
                         exhausted_keys_count += 1
@@ -381,12 +383,18 @@ class GeminiOcrService:
             len(keys), len(priority_models), last_error[:200]
         )
 
-        user_friendly_error = (
-            "সকল Gemini API কী-এর দৈনিক ফ্রি লিমিট (429 Quota Exceeded) অতিক্রান্ত হয়েছে। "
-            "অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা 'স্ট্যান্ডার্ড OCR (Tesseract)' বোতামটি ব্যবহার করুন।"
-            if "429" in last_error.lower() or "resource_exhausted" in last_error.lower()
-            else f"AI প্রসেসিং সম্পন্ন করা যায়নি: {last_error[:180]}"
-        )
+        if "429" in last_error.lower() or "resource_exhausted" in last_error.lower():
+            user_friendly_error = (
+                "সকল Gemini API কী-এর দৈনিক ফ্রি লিমিট (429 Quota Exceeded) অতিক্রান্ত হয়েছে। "
+                "অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা 'স্ট্যান্ডার্ড OCR (Tesseract)' বোতামটি ব্যবহার করুন।"
+            )
+        elif any(t in last_error.lower() for t in ("500", "503", "internal error", "unavailable", "high demand")):
+            user_friendly_error = (
+                "Google AI ক্লাউডে সাময়িক সার্ভার ট্রাফিক বা ইন্টারনাল লোড (500/503 Internal Error) দেখা দিয়েছে। "
+                "অনুগ্রহ করে কয়েক সেকেন্ড পর পুনরায় চেষ্টা করুন অথবা 'স্ট্যান্ডার্ড OCR (Tesseract)' ব্যবহার করুন।"
+            )
+        else:
+            user_friendly_error = f"AI প্রসেসিং সম্পন্ন করা যায়নি: {last_error[:180]}"
 
         return {
             "status": "FAILED",

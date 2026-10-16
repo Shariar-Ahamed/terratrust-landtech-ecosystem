@@ -168,7 +168,7 @@ export const PersonaSwitcher: React.FC = () => {
           </div>
 
           <div className="px-3 py-2 bg-[#F0F5F2] border-t border-[#CFE0D5] text-[10px] text-[#526659] flex items-center justify-between">
-            <span>{currentPersona.name}</span>
+            <span>{language === 'bn' ? currentPersona.name : (currentPersona.nameEn || currentPersona.name)}</span>
             <span className="font-mono text-[#0B4D2C] font-bold">{currentPersona.nid}</span>
           </div>
         </div>
