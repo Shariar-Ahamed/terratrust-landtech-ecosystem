@@ -44,13 +44,19 @@ def configure_tesseract_cmd() -> Optional[str]:
         pytesseract.pytesseract.tesseract_cmd = settings.TESSERACT_CMD
         return settings.TESSERACT_CMD
 
-    # 2. Check system PATH
+    # 2. Check local backend/bin directory (for Linux/Render static binary)
+    local_bin = Path(__file__).resolve().parent.parent.parent / "bin" / "tesseract"
+    if local_bin.exists():
+        pytesseract.pytesseract.tesseract_cmd = str(local_bin)
+        return str(local_bin)
+
+    # 3. Check system PATH
     system_path = shutil.which("tesseract")
     if system_path:
         pytesseract.pytesseract.tesseract_cmd = system_path
         return system_path
 
-    # 3. Common Windows install locations
+    # 4. Common Windows install locations
     common_windows_paths = [
         r"C:\Program Files\Tesseract-OCR\tesseract.exe",
         r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
