@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     )
 
     # MongoDB Atlas or Local
-    MONGODB_URI: str = "mongodb://localhost:27017"
+    MONGODB_URI: str = (
+        "mongodb+srv://landtechgovbd_db_user:hjojLd6jDpQuCtc0@cluster0.0casy8o.mongodb.net/terratrust?retryWrites=true&w=majority&appName=Cluster0"
+    )
     MONGODB_DB_NAME: str = "terratrust"
 
     # JWT Authentication

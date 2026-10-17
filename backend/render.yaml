@@ -13,7 +13,7 @@ services:
       - key: PORT
         value: 10000
       - key: MONGODB_URI
-        sync: false
+        value: "mongodb+srv://landtechgovbd_db_user:hjojLd6jDpQuCtc0@cluster0.0casy8o.mongodb.net/terratrust?retryWrites=true&w=majority&appName=Cluster0"
       - key: MONGODB_DB_NAME
         value: terratrust
       - key: ALLOWED_ORIGINS
