@@ -103,6 +103,7 @@ const getLocalizedActorRole = (role?: string, lang?: string) => {
   return roleMap[role] || role;
 };
 
+
 export const DashboardPage: React.FC = () => {
   const { language } = useLanguage();
   const { currentRole, currentPersona } = useAuth();
@@ -118,6 +119,7 @@ export const DashboardPage: React.FC = () => {
   const [records, setRecords] = useState<LandRecord[]>(initialLandRecords);
   const [deeds, setDeeds] = useState<RegisteredDeed[]>(initialDeeds);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
+  const [lastSyncedTime, setLastSyncedTime] = useState<Date | null>(null);
 
   // Person/Case Docket Interactive State
   const [expandedCaseId, setExpandedCaseId] = useState<string | null>(null);
@@ -149,6 +151,7 @@ export const DashboardPage: React.FC = () => {
       if (auditRes.status === 'fulfilled' && auditRes.value && auditRes.value.length > 0) {
         setAuditLogs(auditRes.value);
       }
+      setLastSyncedTime(new Date());
     } catch (e) {
       console.warn('Dashboard live refresh error:', e);
     }
@@ -379,6 +382,7 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'আমার খতিয়ান ও রেকর্ড' : 'My Land Records',
+          rawVal: totalRecordsCount,
           val: fmtNum(totalRecordsCount),
           sub:
             language === 'bn'
@@ -389,6 +393,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'আমার নামজারি আবেদন' : 'My Active Mutations',
+          rawVal: activeApps.length,
           val: fmtNum(activeApps.length),
           sub:
             activeApps.length > 0
@@ -399,6 +404,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'অনুমোদিত DCR সনদ' : 'Approved DCR Certificate',
+          rawVal: approvedApps.length,
           val: fmtNum(approvedApps.length),
           sub:
             approvedApps.length > 0
@@ -409,6 +415,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'রেজিস্ট্রিকৃত দলিল' : 'Registered Deeds',
+          rawVal: citizenDeedList.length,
           val: fmtNum(citizenDeedList.length),
           sub:
             citizenDeedList.length > 1
@@ -429,6 +436,7 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'নতুন দাখিলকৃত আবেদন' : 'New Submitted Cases',
+          rawVal: submitted.length,
           val: fmtNum(submitted.length),
           sub:
             submitted.length > 0
@@ -439,6 +447,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'সরেজমিন তদন্তাধীন' : 'Field Inquiries',
+          rawVal: inReview.length,
           val: fmtNum(inReview.length),
           sub:
             inReview.length > 0
@@ -449,6 +458,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'সংশোধন প্রয়োজন' : 'Needs Correction',
+          rawVal: correction.length,
           val: fmtNum(correction.length),
           sub:
             correction.length > 0
@@ -459,6 +469,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'এসি ল্যান্ডে ফরোয়ার্ডকৃত' : 'Forwarded Reports',
+          rawVal: forwarded.length,
           val: fmtNum(forwarded.length),
           sub:
             forwarded.length > 0
@@ -479,6 +490,7 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'শুনানির অপেক্ষমাণ কেস' : 'Pending Hearings',
+          rawVal: inHearing.length,
           val: fmtNum(inHearing.length),
           sub:
             inHearing.length > 0
@@ -499,7 +511,8 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'মঞ্জুরকৃত খতিয়ান' : 'Approved Mutations',
-          val: fmtNum(approved.length),
+  rawVal: approved.length,
+  val: fmtNum(approved.length),
           sub:
             approved.length > 0
               ? (language === 'bn' ? `${fmtNum(approved.length)}টি নতুন জমাভাগ খতিয়ান সৃষ্টি` : `${approved.length} Jamabhag Khatian(s) created`)
@@ -509,7 +522,8 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'নামঞ্জুরকৃত আবেদন' : 'Rejected Cases',
-          val: fmtNum(rejected.length),
+  rawVal: rejected.length,
+  val: fmtNum(rejected.length),
           sub:
             rejected.length > 0
               ? (language === 'bn' ? `${fmtNum(rejected.length)}টি আইনগত কারণে নামঞ্জুর` : `${rejected.length} application(s) rejected`)
@@ -524,6 +538,7 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'মোট অডিট ব্লক' : 'Total Audit Blocks',
+          rawVal: auditLogs.length > 0 ? auditLogs.length : 2,
           val: fmtNum(auditLogs.length > 0 ? auditLogs.length : 2),
           sub: language === 'bn' ? 'SHA-256 ক্রিপ্টোগ্রাফিক চেইন' : 'SHA-256 Chained blocks',
           icon: Database,
@@ -538,6 +553,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'টেম্পার অ্যালার্ট' : 'Active Tamper Alerts',
+          rawVal: auditLogs.filter((a) => a.action_type === 'TAMPER_ALERT').length,
           val: fmtNum(auditLogs.filter((a) => a.action_type === 'TAMPER_ALERT').length),
           sub: language === 'bn' ? 'কোনো জালিয়াতি শনাক্ত হয়নি' : 'Zero tampering detected',
           icon: Shield,
@@ -545,6 +561,7 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'নিরীক্ষিত ট্রানজিশন' : 'Audited Transitions',
+          rawVal: auditLogs.length > 0 ? auditLogs.length : 2,
           val: fmtNum(auditLogs.length > 0 ? auditLogs.length : 2),
           sub: language === 'bn' ? 'কর্মকর্তা ও নাগরিক কার্যক্রম' : 'Actor & state transitions',
           icon: Layers,
@@ -557,6 +574,7 @@ export const DashboardPage: React.FC = () => {
     return [
       {
         title: language === 'bn' ? 'মোট প্ল্যাটফর্ম রেকর্ড' : 'Survey Records',
+        rawVal: records.length > 0 ? records.length : 5,
         val: fmtNum(records.length > 0 ? records.length : 5),
         sub: language === 'bn' ? 'CS, SA, RS, BS ডেটাসেট' : 'Historical Survey Khatians',
         icon: Layers,
@@ -571,6 +589,7 @@ export const DashboardPage: React.FC = () => {
       },
       {
         title: language === 'bn' ? 'মোট নামজারি কেস' : 'Total Mutations',
+        rawVal: mutations.length,
         val: fmtNum(mutations.length),
         sub: language === 'bn' ? `${fmtNum(mutations.filter(m => m.status === 'APPROVED').length)}টি মঞ্জুরকৃত খতিয়ান` : `${mutations.filter(m => m.status === 'APPROVED').length} approved khatians`,
         icon: User,
@@ -1123,23 +1142,68 @@ export const DashboardPage: React.FC = () => {
                 ? 'text-[#B91C1C]'
                 : 'text-[#9C5103]';
 
+            const borderAccent =
+              m.variant === 'emerald'
+                ? 'border-t-[#115E39]'
+                : m.variant === 'sky'
+                ? 'border-t-[#1A5A85]'
+                : m.variant === 'rose'
+                ? 'border-t-[#B91C1C]'
+                : 'border-t-[#9C5103]';
+
+            const staggerDelay = `${idx * 80}ms`;
+
             return (
               <div
                 key={idx}
-                className="bg-white border border-[#CFE0D5] rounded-xl p-5 shadow-xs hover:shadow-md transition-shadow"
+                style={{ animationDelay: staggerDelay }}
+                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-2xl p-5 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group`}
               >
-                <div className="flex items-center justify-between">
+                {/* Luminous Shimmer Sweep on Hover */}
+                <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-emerald-100/30 to-transparent pointer-events-none" />
+
+                {/* Subtle Card Ambient Glow */}
+                <div className="absolute top-0 right-0 w-28 h-28 bg-gradient-to-bl from-emerald-500/8 to-transparent rounded-bl-full pointer-events-none group-hover:scale-125 transition-transform duration-500" />
+
+                <div className="flex items-center justify-between relative z-10">
                   <span className="text-xs font-bold text-[#526659] uppercase tracking-wider">
                     {m.title}
                   </span>
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center border border-[#CFE0D5] ${bgClass}`}>
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center border border-[#CFE0D5]/70 shadow-2xs group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 ${bgClass}`}>
                     <MetricIcon className="w-5 h-5" />
                   </div>
                 </div>
-                <div className={`text-2xl sm:text-3xl font-black mt-2 font-mono ${textClass}`}>
-                  {m.val}
+
+                <div className={`text-2xl sm:text-3xl font-black mt-2 font-mono flex items-baseline gap-1.5 relative z-10 ${textClass}`}>
+                  <div key={String(m.val)} className="animate-smooth-value flex items-baseline gap-1">
+                    <span>{m.val}</span>
+                  </div>
                 </div>
-                <p className="text-xs text-[#526659] mt-1 font-medium">{m.sub}</p>
+
+                <p className="text-xs text-[#526659] mt-1 font-medium leading-tight relative z-10">{m.sub}</p>
+
+                {/* Live Sync & Last Update Micro-Footer with Breathing Ring */}
+                <div className="mt-3.5 pt-2.5 border-t border-[#E8F0EA] flex items-center justify-between text-[10px] text-[#526659] relative z-10">
+                  <div className="flex items-center gap-2">
+                    <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                      <span className="animate-live-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-600"></span>
+                    </span>
+                    <span className="font-semibold text-emerald-800 tracking-tight">
+                      {language === 'bn' ? 'লাইভ ক্লাউড সিঙ্ক' : 'Live Cloud Sync'}
+                    </span>
+                  </div>
+                  <span className="text-[#697D71] text-[10px] font-medium flex items-center gap-1 bg-[#F0F7F2] px-2 py-0.5 rounded-full border border-[#DCEADE]">
+                    <Clock className="w-3 h-3 text-[#2D7A50]" />
+                    <span>
+                      {lastSyncedTime
+                        ? (language === 'bn'
+                            ? `হালনাগাদ: ${lastSyncedTime.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}`
+                            : `Updated: ${lastSyncedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
+                        : (language === 'bn' ? 'সিঙ্ক হচ্ছে...' : 'Syncing...')}
+                    </span>
+                  </span>
+                </div>
               </div>
             );
           })}
