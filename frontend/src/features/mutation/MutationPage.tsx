@@ -2057,7 +2057,7 @@ export const MutationPage: React.FC = () => {
                           <span className="font-bold font-mono text-gray-800">{language === 'bn' ? '৫০.০০ ৳' : 'BDT 50.00'}</span>
                         </div>
                         <div className="border-l pl-2 border-gov-border">
-                          <span className="text-gov-muted block text-[10px] font-bold text-emerald-800">{language === 'bn' ? 'মোট প্রদেয়' : 'Total Payable'}</span>
+                          <span className="block text-[10px] font-bold text-emerald-800">{language === 'bn' ? 'মোট প্রদেয়' : 'Total Payable'}</span>
                           <span className="font-extrabold font-mono text-emerald-700 text-sm">{language === 'bn' ? '১,১৫০.০০ ৳' : 'BDT 1,150.00'}</span>
                         </div>
                       </div>
