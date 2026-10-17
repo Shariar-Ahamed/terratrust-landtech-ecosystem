@@ -104,6 +104,19 @@ const getLocalizedActorRole = (role?: string, lang?: string) => {
 };
 
 
+const getCachedData = <T,>(key: string, fallback: T): { data: T; hasCache: boolean } => {
+  try {
+    const raw = localStorage.getItem(`terratrust_cache_${key}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return { data: parsed as unknown as T, hasCache: true };
+      }
+    }
+  } catch (_) {}
+  return { data: fallback, hasCache: false };
+};
+
 export const DashboardPage: React.FC = () => {
   const { language } = useLanguage();
   const { currentRole, currentPersona } = useAuth();
@@ -114,12 +127,25 @@ export const DashboardPage: React.FC = () => {
   const isAuditor = currentRole === 'AUDITOR';
   const isAdmin = currentRole === 'SYSTEM_ADMIN' || currentRole === 'ADMIN';
 
-  // Live state with seed fallbacks
-  const [mutations, setMutations] = useState<MutationApplication[]>(initialMutations);
-  const [records, setRecords] = useState<LandRecord[]>(initialLandRecords);
-  const [deeds, setDeeds] = useState<RegisteredDeed[]>(initialDeeds);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
-  const [lastSyncedTime, setLastSyncedTime] = useState<Date | null>(null);
+  const cachedMut = getCachedData('mutations', initialMutations);
+  const cachedRec = getCachedData('records', initialLandRecords);
+  const cachedDeed = getCachedData('deeds', initialDeeds);
+  const cachedAudit = getCachedData('audit', initialAuditLogs);
+
+  // Live state with seed fallbacks & persistent local cache
+  const [mutations, setMutations] = useState<MutationApplication[]>(cachedMut.data);
+  const [records, setRecords] = useState<LandRecord[]>(cachedRec.data);
+  const [deeds, setDeeds] = useState<RegisteredDeed[]>(cachedDeed.data);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(cachedAudit.data);
+  const [isDataReady, setIsDataReady] = useState<boolean>(cachedMut.hasCache);
+  const [lastSyncedTime, setLastSyncedTime] = useState<Date | null>(() => {
+    try {
+      const saved = localStorage.getItem('terratrust_cache_sync_time');
+      return saved ? new Date(saved) : null;
+    } catch (_) {
+      return null;
+    }
+  });
 
   // Person/Case Docket Interactive State
   const [expandedCaseId, setExpandedCaseId] = useState<string | null>(null);
@@ -141,19 +167,27 @@ export const DashboardPage: React.FC = () => {
 
       if (mutRes.status === 'fulfilled' && mutRes.value && mutRes.value.length > 0) {
         setMutations(mutRes.value);
+        try { localStorage.setItem('terratrust_cache_mutations', JSON.stringify(mutRes.value)); } catch (_) {}
       }
       if (recRes.status === 'fulfilled' && recRes.value && recRes.value.length > 0) {
         setRecords(recRes.value);
+        try { localStorage.setItem('terratrust_cache_records', JSON.stringify(recRes.value)); } catch (_) {}
       }
       if (deedRes.status === 'fulfilled' && deedRes.value && deedRes.value.length > 0) {
         setDeeds(deedRes.value);
+        try { localStorage.setItem('terratrust_cache_deeds', JSON.stringify(deedRes.value)); } catch (_) {}
       }
       if (auditRes.status === 'fulfilled' && auditRes.value && auditRes.value.length > 0) {
         setAuditLogs(auditRes.value);
+        try { localStorage.setItem('terratrust_cache_audit', JSON.stringify(auditRes.value)); } catch (_) {}
       }
-      setLastSyncedTime(new Date());
+      const now = new Date();
+      setLastSyncedTime(now);
+      try { localStorage.setItem('terratrust_cache_sync_time', now.toISOString()); } catch (_) {}
     } catch (e) {
       console.warn('Dashboard live refresh error:', e);
+    } finally {
+      setIsDataReady(true);
     }
   }, []);
 
@@ -1175,12 +1209,20 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className={`text-2xl sm:text-3xl font-black mt-2 font-mono flex items-baseline gap-1.5 relative z-10 ${textClass}`}>
-                  <div key={String(m.val)} className="animate-smooth-value flex items-baseline gap-1">
-                    <span>{m.val}</span>
-                  </div>
+                  {!isDataReady ? (
+                    <div className="h-8 w-16 bg-[#D7E6DC]/70 rounded-md animate-pulse my-0.5" />
+                  ) : (
+                    <div key={String(m.val)} className="animate-smooth-value flex items-baseline gap-1">
+                      <span>{m.val}</span>
+                    </div>
+                  )}
                 </div>
 
-                <p className="text-xs text-[#526659] mt-1 font-medium leading-tight relative z-10">{m.sub}</p>
+                {!isDataReady ? (
+                  <div className="h-3.5 w-32 bg-[#D7E6DC]/50 rounded animate-pulse mt-1.5" />
+                ) : (
+                  <p className="text-xs text-[#526659] mt-1 font-medium leading-tight relative z-10">{m.sub}</p>
+                )}
 
                 {/* Live Sync & Last Update Micro-Footer with Breathing Ring */}
                 <div className="mt-3.5 pt-2.5 border-t border-[#E8F0EA] flex items-center justify-between text-[10px] text-[#526659] relative z-10">

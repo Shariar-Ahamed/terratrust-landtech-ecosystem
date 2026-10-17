@@ -219,6 +219,7 @@ export const initialMutations: MutationApplication[] = [
     tracking_number: 'TT-MUT-2026-0091',
     applicant_name: 'মোছাঃ ফারহানা ইসলাম',
     applicant_nid: 'SYNTH-NID-1985010203',
+    applicant_role: 'CITIZEN',
     deed_number: 'DEED-2026-4401',
     target_khatian_number: '512',
     dag_number: '205',
@@ -263,48 +264,14 @@ export const initialMutations: MutationApplication[] = [
   {
     application_id: 'MUT-2026-0092',
     tracking_number: 'TT-MUT-2026-0092',
-    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
-    applicant_nid: 'SYNTH-NID-1985010203',
-    deed_number: 'DEED-2026-4402',
-    target_khatian_number: '512',
-    dag_number: '206',
-    mouza: 'বিরুলিয়া (সাভার)',
-    proposed_area: 8.5,
-    unit: 'decimal',
-    status: 'AWAITING_PAYMENT',
-    submitted_at: '2026-10-17T07:15:00Z',
-    reviewer_comments: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।',
-    timeline: [
-      {
-        stage: 'SUBMITTED',
-        timestamp: '2026-10-17T07:15:00Z',
-        actor_role: 'CITIZEN',
-        note: 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
-      },
-      {
-        stage: 'IN_REVIEW',
-        timestamp: '2026-10-17T08:45:00Z',
-        actor_role: 'LAND_OFFICER',
-        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা) সরেজমিন তদন্ত সম্পন্ন ও প্রতিবেদন দাখিল।'
-      },
-      {
-        stage: 'AWAITING_PAYMENT',
-        timestamp: '2026-10-17T10:15:00Z',
-        actor_role: 'APPROVING_OFFICER',
-        note: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।'
-      }
-    ]
-  },
-  {
-    application_id: 'MUT-2026-0093',
-    tracking_number: 'TT-MUT-2026-0093',
-    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
-    applicant_nid: 'SYNTH-NID-1985010203',
-    deed_number: 'DEED-2026-4403',
-    target_khatian_number: '512',
-    dag_number: '207',
-    mouza: 'বিরুলিয়া (সাভার)',
-    proposed_area: 15.0,
+    applicant_name: 'মোছাঃ শাহিদা বেগম',
+    applicant_nid: 'SYNTH-NID-1985020202',
+    applicant_role: 'CITIZEN',
+    deed_number: 'DEED-2026-8812',
+    target_khatian_number: '3304',
+    dag_number: '819',
+    mouza: 'চন্দ্রা (কালিয়াকৈর)',
+    proposed_area: 7.5,
     unit: 'decimal',
     status: 'APPROVED',
     submitted_at: '2026-10-16T10:00:00Z',
@@ -313,7 +280,7 @@ export const initialMutations: MutationApplication[] = [
     payment_method: 'বিকাশ (bKash)',
     payment_txn_id: 'TXN-EKPAY-2026-894120',
     payment_date: '2026-10-16T14:30:00Z',
-    reviewer_comments: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: TXN-EKPAY-2026-894120',
+    reviewer_comments: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন।',
     timeline: [
       {
         stage: 'SUBMITTED',
@@ -328,16 +295,115 @@ export const initialMutations: MutationApplication[] = [
         note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা সরেজমিন তদন্ত সম্পন্ন করেছেন।'
       },
       {
-        stage: 'AWAITING_PAYMENT',
-        timestamp: '2026-10-16T13:30:00Z',
-        actor_role: 'APPROVING_OFFICER',
-        note: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।'
-      },
-      {
         stage: 'APPROVED',
         timestamp: '2026-10-16T14:30:00Z',
         actor_role: 'CITIZEN',
-        note: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: TXN-EKPAY-2026-894120'
+        note: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন।'
+      }
+    ]
+  },
+  {
+    application_id: 'MUT-2026-0094',
+    tracking_number: 'TT-MUT-2026-0094',
+    applicant_name: 'MD Shariar Ahamed Ripon',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    applicant_role: 'CITIZEN',
+    deed_number: 'DEED-2026-4401',
+    target_khatian_number: '512',
+    dag_number: '205',
+    mouza: 'Birulia',
+    proposed_area: 12.0,
+    unit: 'decimal',
+    status: 'APPROVED',
+    submitted_at: '2026-10-17T09:40:44.064570+00:00',
+    payment_status: 'PAID',
+    payment_amount: 1150.0,
+    payment_method: 'bKash',
+    payment_txn_id: 'TXN-INSTANT-360720',
+    payment_date: '2026-10-17T09:45:41.358Z',
+    reviewer_comments: 'Applicant successfully paid BDT 1,150 government DCR fee via bKash. Transaction ID: TXN-INSTANT-360720',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-17T09:40:44.064570+00:00',
+        actor_role: 'CITIZEN',
+        note: 'আবেদন দাখিল করা হয়েছে। দলিল রেফারেন্স: DEED-2026-4401'
+      },
+      {
+        stage: 'APPROVED',
+        timestamp: '2026-10-17T09:45:42.318095+00:00',
+        actor_role: 'CITIZEN',
+        note: 'Applicant successfully paid BDT 1,150 government DCR fee via bKash. Transaction ID: TXN-INSTANT-360720'
+      }
+    ]
+  },
+  {
+    application_id: 'MUT-2026-0095',
+    tracking_number: 'TT-MUT-2026-0095',
+    applicant_name: 'Arif Hasan Rakib',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    applicant_role: 'CITIZEN',
+    deed_number: 'DEED-2026-4401',
+    target_khatian_number: '512',
+    dag_number: '205',
+    mouza: 'Birulia',
+    proposed_area: 12.0,
+    unit: 'decimal',
+    status: 'APPROVED',
+    submitted_at: '2026-10-17T09:46:45.426991+00:00',
+    payment_status: 'PAID',
+    payment_amount: 1150.0,
+    payment_method: 'Sonali Bank e-Challan',
+    payment_txn_id: 'ECH-ACLAND-347297',
+    payment_date: '2026-10-17T09:47:29.969Z',
+    reviewer_comments: 'AC Land verified offline treasury challan deposit of BDT 1,150, granted final approval, and released DCR certificate. Challan No: ECH-ACLAND-347297',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-17T09:46:45.426991+00:00',
+        actor_role: 'CITIZEN',
+        note: 'আবেদন দাখিল করা হয়েছে। দলিল রেফারেন্স: DEED-2026-4401'
+      },
+      {
+        stage: 'APPROVED',
+        timestamp: '2026-10-17T09:47:30.929390+00:00',
+        actor_role: 'APPROVING_OFFICER',
+        note: 'AC Land verified offline treasury challan deposit of BDT 1,150, granted final approval, and released DCR certificate. Challan No: ECH-ACLAND-347297'
+      }
+    ]
+  },
+  {
+    application_id: 'MUT-2026-0096',
+    tracking_number: 'TT-MUT-2026-0096',
+    applicant_name: 'Monir',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    applicant_role: 'CITIZEN',
+    deed_number: 'DEED-2026-4401',
+    target_khatian_number: '512',
+    dag_number: '205',
+    mouza: 'Birulia',
+    proposed_area: 12.0,
+    unit: 'decimal',
+    status: 'APPROVED',
+    submitted_at: '2026-10-17T12:41:03.253527+00:00',
+    payment_status: 'PAID',
+    payment_amount: 1150.0,
+    payment_method: 'Sonali Bank e-Challan',
+    payment_txn_id: 'ECH-ACLAND-251666',
+    payment_date: '2026-10-17T12:41:14.128Z',
+    reviewer_comments: 'AC Land verified offline treasury challan deposit of BDT 1,150, granted final approval, and released DCR certificate. Challan No: ECH-ACLAND-251666',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-17T12:41:03.253527+00:00',
+        actor_role: 'CITIZEN',
+        note: 'আবেদন দাখিল করা হয়েছে। দলিল রেফারেন্স: DEED-2026-4401'
+      },
+      {
+        stage: 'APPROVED',
+        timestamp: '2026-10-17T12:41:15.091154+00:00',
+        actor_role: 'APPROVING_OFFICER',
+        note: 'AC Land verified offline treasury challan deposit of BDT 1,150, granted final approval, and released DCR certificate. Challan No: ECH-ACLAND-251666'
       }
     ]
   }
