@@ -92,6 +92,7 @@ export interface MutationTimelineEvent {
 export interface MutationApplication {
   application_id: string;
   tracking_number: string;
+  applicant_id?: string;
   applicant_name: string;
   applicant_nid: string;
   applicant_role?: string;
@@ -112,6 +113,11 @@ export interface MutationApplication {
   payment_method?: string;
   payment_txn_id?: string;
   payment_date?: string;
+  is_hidden?: boolean;
+  hidden_at?: string;
+  hidden_by?: string;
+  restored_at?: string;
+  restored_by?: string;
 }
 
 export interface AuditLogEntry {
@@ -187,6 +193,22 @@ export interface UserProfile {
   permanent_address?: AddressInfo;
   is_verified?: boolean;
   profile_completeness?: number;
+}
+
+export interface AdminUserAccount {
+  user_id: string;
+  username: string;
+  password?: string;
+  role: UserRole | string;
+  name: string;
+  name_en?: string;
+  phone: string;
+  email: string;
+  organization: string;
+  organization_en?: string;
+  nid: string;
+  is_verified?: boolean;
+  status?: string;
 }
 
 export interface OCRExtractedFields {

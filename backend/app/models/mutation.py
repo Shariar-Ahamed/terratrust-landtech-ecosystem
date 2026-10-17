@@ -27,6 +27,11 @@ class MutationApplication(BaseModel):
     payment_method: Optional[str] = None
     payment_txn_id: Optional[str] = None
     payment_date: Optional[str] = None
+    is_hidden: Optional[bool] = False
+    hidden_at: Optional[str] = None
+    hidden_by: Optional[str] = None
+    restored_at: Optional[str] = None
+    restored_by: Optional[str] = None
 
 class MutationCreate(BaseModel):
     applicant_name: str

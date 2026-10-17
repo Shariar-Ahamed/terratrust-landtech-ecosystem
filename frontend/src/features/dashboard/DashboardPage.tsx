@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { apiService, subscribeMutationUpdates } from '../../services/api';
-import type { MutationApplication, LandRecord, RegisteredDeed, AuditLogEntry } from '../../types';
+import type { MutationApplication, LandRecord, RegisteredDeed, AuditLogEntry, AdminUserAccount } from '../../types';
 import { initialMutations, initialLandRecords, initialDeeds, initialAuditLogs } from '../../data/mockData';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -26,7 +27,20 @@ import {
   Search,
   Calendar,
   MapPin,
-  X
+  X,
+  Trash2,
+  Key,
+  Eye,
+  EyeOff,
+  UserCog,
+  RefreshCw,
+  Check,
+  Copy,
+  Users,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw
 } from 'lucide-react';
 
 const toBengaliNumber = (num: number | string): string => {
@@ -104,6 +118,26 @@ const getLocalizedActorRole = (role?: string, lang?: string) => {
 };
 
 
+export const getLocalizedOfficerName = (user: AdminUserAccount, lang: string): string => {
+  if (lang === 'bn') return user.name;
+  return user.name_en || user.name;
+};
+
+export const getLocalizedCitizenName = (citizen: AdminUserAccount, lang: string): string => {
+  if (lang === 'bn') return citizen.name;
+  return citizen.name_en || citizen.name;
+};
+
+export const getLocalizedOffice = (org: string, role?: string, lang?: string, orgEn?: string): string => {
+  if (lang === 'bn') return org;
+  if (orgEn) return orgEn;
+  if (role === 'LAND_OFFICER' || role === 'TAHSILDAR') return 'Union Land Assistant Officer (Tahsildar)';
+  if (role === 'APPROVING_OFFICER' || role === 'AC_LAND') return 'Assistant Commissioner (Land) / AC Land';
+  if (role === 'AUDITOR') return 'System & Cryptographic Compliance Auditor';
+  if (role === 'SYSTEM_ADMIN' || role === 'ADMIN') return 'Directorate of Land Records and Survey';
+  return org;
+};
+
 const getCachedData = <T,>(key: string, fallback: T): { data: T; hasCache: boolean } => {
   try {
     const raw = localStorage.getItem(`terratrust_cache_${key}`);
@@ -154,6 +188,203 @@ export const DashboardPage: React.FC = () => {
   const [adminViewMode, setAdminViewMode] = useState<'DOCKET' | 'AUDIT'>('DOCKET');
 
   const fmtNum = (num: number | string) => language === 'bn' ? toBengaliNumber(num) : String(num);
+
+  // Admin Management Suite State (All 5 Roles & Mutation DB Control)
+  const [adminUsers, setAdminUsers] = useState<AdminUserAccount[]>([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(false);
+  const [activeAdminTab, setActiveAdminTab] = useState<'USERS' | 'MUTATIONS'>('USERS');
+  
+  // Split between Official Workers vs Citizen Directory
+  const [userRoleSection, setUserRoleSection] = useState<'OFFICIALS' | 'CITIZENS'>('OFFICIALS');
+  const [citizenSearchQuery, setCitizenSearchQuery] = useState<string>('');
+  const [citizenCurrentPage, setCitizenCurrentPage] = useState<number>(1);
+  const citizenPageSize = 8;
+
+  const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
+  const [editingUser, setEditingUser] = useState<AdminUserAccount | null>(null);
+  const [showEditPassword, setShowEditPassword] = useState<boolean>(false);
+  const [editForm, setEditForm] = useState({
+    username: '',
+    password: '',
+    name: '',
+    phone: '',
+    email: '',
+    organization: ''
+  });
+  const [isSavingUser, setIsSavingUser] = useState<boolean>(false);
+  const [deletingUser, setDeletingUser] = useState<AdminUserAccount | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState<boolean>(false);
+  const [deletingMutation, setDeletingMutation] = useState<MutationApplication | null>(null);
+  const [isDeletingMutation, setIsDeletingMutation] = useState<boolean>(false);
+  const [isTogglingVisibility, setIsTogglingVisibility] = useState<string | null>(null);
+  const [adminMutationFilter, setAdminMutationFilter] = useState<'ALL' | 'ACTIVE' | 'HIDDEN'>('ALL');
+  const [adminActionMessage, setAdminActionMessage] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const loadAdminUsers = useCallback(async () => {
+    if (!isAdmin) return;
+    setIsLoadingUsers(true);
+    try {
+      const users = await apiService.getAdminUsers();
+      if (users && users.length > 0) {
+        setAdminUsers(users);
+      }
+    } catch (e) {
+      console.warn('Failed to load admin users from MongoDB Atlas:', e);
+    } finally {
+      setIsLoadingUsers(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadAdminUsers();
+    }
+  }, [isAdmin, loadAdminUsers]);
+
+  const handleOpenEditUser = (user: AdminUserAccount) => {
+    setEditingUser(user);
+    setShowEditPassword(false);
+    setEditForm({
+      username: user.username || user.phone || '',
+      password: user.password || 'password123',
+      name: user.name || '',
+      phone: user.phone || '',
+      email: user.email || '',
+      organization: user.organization || ''
+    });
+  };
+
+  const handleSaveUserCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setIsSavingUser(true);
+    try {
+      await apiService.updateAdminUser(editingUser.user_id, editForm);
+      setAdminUsers((prev) =>
+        prev.map((u) => (u.user_id === editingUser.user_id ? { ...u, ...editForm } : u))
+      );
+      setAdminActionMessage(
+        language === 'bn'
+          ? `✓ ইউজার "${editingUser.name}" এর লগইন তথ্য ও পাসওয়ার্ড সফলভাবে ডাটাবেজে হালনাগাদ করা হয়েছে!`
+          : `✓ Credentials updated successfully in MongoDB Atlas for "${editingUser.name}"!`
+      );
+      setTimeout(() => setAdminActionMessage(null), 6000);
+      setEditingUser(null);
+    } catch (err: any) {
+      alert(err.message || 'ক্রেডেনশিয়াল আপডেট করতে সমস্যা হয়েছে');
+    } finally {
+      setIsSavingUser(false);
+    }
+  };
+
+  const handleDeleteUser = async (user: AdminUserAccount) => {
+    setIsDeletingUser(true);
+    try {
+      const res = await apiService.deleteAdminUser(user.user_id);
+      setAdminUsers((prev) => prev.filter((u) => u.user_id !== user.user_id));
+      if (res.deleted_mutations_count > 0) {
+        setMutations((prev) =>
+          prev.filter(
+            (m) =>
+              (!m.applicant_id || m.applicant_id !== user.user_id) &&
+              (!user.nid || m.applicant_nid !== user.nid) &&
+              (!user.phone || m.applicant_phone !== user.phone) &&
+              m.applicant_name !== user.name
+          )
+        );
+      }
+      const displayName = language === 'bn' ? user.name : (user.name_en || user.name);
+      setAdminActionMessage(
+        language === 'bn'
+          ? `✓ ইউজার "${displayName}" এবং তার সংশ্লিষ্ট সকল রেকর্ড ও প্রোফাইল ডাটাবেজ থেকে সফলভাবে মুছে ফেলা হয়েছে!`
+          : `✓ User "${displayName}" and all associated records permanently purged from MongoDB Atlas!`
+      );
+      setTimeout(() => setAdminActionMessage(null), 6000);
+      setDeletingUser(null);
+    } catch (err: any) {
+      alert(err.message || 'ইউজার মুছে ফেলতে ব্যর্থ হয়েছে');
+    } finally {
+      setIsDeletingUser(false);
+    }
+  };
+
+  const handleDeleteMutation = async (app: MutationApplication) => {
+    setIsDeletingMutation(true);
+    try {
+      const ok = await apiService.cancelMutation(app.application_id);
+      if (ok) {
+        setMutations((prev) => prev.filter((m) => m.application_id !== app.application_id));
+        setAdminActionMessage(
+          language === 'bn'
+            ? `✓ নামজারি আবেদন ${app.tracking_number} ডাটাবেজ থেকে সফলভাবে স্থায়ীভাবে মুছে ফেলা হয়েছে!`
+            : `✓ Mutation application ${app.tracking_number} was permanently purged from database!`
+        );
+        setTimeout(() => setAdminActionMessage(null), 6000);
+      }
+    } catch (err: any) {
+      alert(err.message || 'আবেদন মুছতে সমস্যা হয়েছে');
+    } finally {
+      setIsDeletingMutation(false);
+      setDeletingMutation(null);
+    }
+  };
+
+  const handleHideMutation = async (app: MutationApplication) => {
+    setIsTogglingVisibility(app.application_id);
+    try {
+      const updated = await apiService.hideMutation(app.application_id);
+      setMutations((prev) =>
+        prev.map((m) =>
+          m.application_id === app.application_id
+            ? { ...m, is_hidden: true, hidden_at: updated?.hidden_at, hidden_by: 'SYSTEM_ADMIN' }
+            : m
+        )
+      );
+      setAdminActionMessage(
+        language === 'bn'
+          ? `✓ নামজারি আবেদন "${app.tracking_number}" সাময়িকভাবে প্রত্যাহার করা হয়েছে। নাগরিক, ভূমি কর্মকর্তা ও এসি ল্যান্ডের নিকট এটি আর দৃশ্যমান নয়।`
+          : `✓ Mutation "${app.tracking_number}" temporarily removed. Completely hidden from Citizen, Land Officer, and AC Land portals!`
+      );
+      setTimeout(() => setAdminActionMessage(null), 6000);
+    } catch (err: any) {
+      alert(err.message || 'আবেদন সাময়িক প্রত্যাহার করতে সমস্যা হয়েছে');
+    } finally {
+      setIsTogglingVisibility(null);
+    }
+  };
+
+  const handleRestoreMutation = async (app: MutationApplication) => {
+    setIsTogglingVisibility(app.application_id);
+    try {
+      const updated = await apiService.restoreMutation(app.application_id);
+      setMutations((prev) =>
+        prev.map((m) =>
+          m.application_id === app.application_id
+            ? { ...m, is_hidden: false, restored_at: updated?.restored_at, hidden_at: undefined, hidden_by: undefined }
+            : m
+        )
+      );
+      setAdminActionMessage(
+        language === 'bn'
+          ? `✓ নামজারি আবেদন "${app.tracking_number}" সফলভাবে পুনরুদ্ধার করা হয়েছে! এটি পুনরায় সকল নাগরিক ও কর্মকর্তার নিকট দৃশ্যমান।`
+          : `✓ Mutation "${app.tracking_number}" restored successfully! Visible again to Citizen, Land Officer, and AC Land.`
+      );
+      setTimeout(() => setAdminActionMessage(null), 6000);
+    } catch (err: any) {
+      alert(err.message || 'আবেদন পুনরুদ্ধার করতে সমস্যা হয়েছে');
+    } finally {
+      setIsTogglingVisibility(null);
+    }
+  };
+
+  const copyToClipboard = (text: string, key: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2500);
+    }
+  };
 
   // Live Data Synchronizer
   const loadDashboardData = useCallback(async () => {
@@ -375,10 +606,18 @@ export const DashboardPage: React.FC = () => {
   const hero = renderHeroContent();
   const HeroBadgeIcon = hero.badgeIcon;
 
+  // Scoped mutations for role views (Citizens & Officers only see active, non-hidden applications)
+  const effectiveMutations = useMemo<MutationApplication[]>(() => {
+    if (isAdmin) {
+      return mutations;
+    }
+    return mutations.filter((m) => !m.is_hidden);
+  }, [mutations, isAdmin]);
+
   // 2. Role-specific 4 Metrics Cards (Dynamic & Real-Time Sync)
   const getMetrics = () => {
     if (isCitizen) {
-      const citizenMutations = mutations.filter(
+      const citizenMutations = effectiveMutations.filter(
         (app) =>
           app.applicant_nid === currentPersona.nid ||
           app.applicant_name === currentPersona.name ||
@@ -462,10 +701,10 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (isLandOfficer) {
-      const submitted = mutations.filter((a) => a.status === 'SUBMITTED');
-      const inReview = mutations.filter((a) => a.status === 'IN_REVIEW');
-      const correction = mutations.filter((a) => a.status === 'NEEDS_CORRECTION');
-      const forwarded = mutations.filter((a) => a.status === 'AWAITING_PAYMENT' || a.status === 'APPROVED');
+      const submitted = effectiveMutations.filter((a) => a.status === 'SUBMITTED');
+      const inReview = effectiveMutations.filter((a) => a.status === 'IN_REVIEW');
+      const correction = effectiveMutations.filter((a) => a.status === 'NEEDS_CORRECTION');
+      const forwarded = effectiveMutations.filter((a) => a.status === 'AWAITING_PAYMENT' || a.status === 'APPROVED');
 
       return [
         {
@@ -516,10 +755,10 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (isApprovingOfficer) {
-      const inHearing = mutations.filter((a) => a.status === 'IN_REVIEW');
-      const awaitingFee = mutations.filter((a) => a.status === 'AWAITING_PAYMENT');
-      const approved = mutations.filter((a) => a.status === 'APPROVED');
-      const rejected = mutations.filter((a) => a.status === 'REJECTED');
+      const inHearing = effectiveMutations.filter((a) => a.status === 'IN_REVIEW');
+      const awaitingFee = effectiveMutations.filter((a) => a.status === 'AWAITING_PAYMENT');
+      const approved = effectiveMutations.filter((a) => a.status === 'APPROVED');
+      const rejected = effectiveMutations.filter((a) => a.status === 'REJECTED');
 
       return [
         {
@@ -853,7 +1092,7 @@ export const DashboardPage: React.FC = () => {
   // 4. Role-specific Activity Stream (Dynamic & Real-Time)
   const getActivityLogs = () => {
     if (isCitizen) {
-      const citizenMutations = mutations.filter(
+      const citizenMutations = effectiveMutations.filter(
         (app) =>
           app.applicant_nid === currentPersona.nid ||
           app.applicant_name === currentPersona.name ||
@@ -910,7 +1149,7 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (isLandOfficer) {
-      const allEvents = mutations
+      const allEvents = effectiveMutations
         .filter((app) => ['SUBMITTED', 'IN_REVIEW', 'NEEDS_CORRECTION', 'AWAITING_PAYMENT', 'APPROVED'].includes(app.status))
         .flatMap((app) =>
           (app.timeline || []).map((evt) => ({
@@ -958,7 +1197,7 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (isApprovingOfficer) {
-      const allEvents = mutations
+      const allEvents = effectiveMutations
         .flatMap((app) =>
           (app.timeline || []).map((evt) => ({
             time: evt.timestamp || app.submitted_at,
@@ -1020,7 +1259,7 @@ export const DashboardPage: React.FC = () => {
 
   // Scoped & Filtered Mutation Cases for Person-Centric Dockets
   const getScopedCases = () => {
-    let baseList = [...mutations];
+    let baseList = [...effectiveMutations];
 
     if (isCitizen) {
       baseList = baseList.filter(
@@ -1072,6 +1311,35 @@ export const DashboardPage: React.FC = () => {
       return getLatestTime(b) - getLatestTime(a);
     });
   };
+
+  // Official vs Citizen segment computations for Admin Suite - directly from MongoDB Atlas
+  const officialUsers = adminUsers.filter((u: AdminUserAccount) => u.role !== 'CITIZEN');
+  const citizenList = adminUsers.filter((u: AdminUserAccount) => u.role === 'CITIZEN');
+
+  const filteredCitizens = citizenList.filter((c: AdminUserAccount) => {
+    if (!citizenSearchQuery.trim()) return true;
+    const q = citizenSearchQuery.toLowerCase().trim();
+    const enName = getLocalizedCitizenName(c, 'en').toLowerCase();
+    const bnName = c.name.toLowerCase();
+    const enOrg = (c.organization_en || getLocalizedOffice(c.organization, c.role, 'en')).toLowerCase();
+    const bnOrg = c.organization.toLowerCase();
+
+    return (
+      bnName.includes(q) ||
+      enName.includes(q) ||
+      (c.username && c.username.toLowerCase().includes(q)) ||
+      (c.phone && c.phone.toLowerCase().includes(q)) ||
+      (c.nid && c.nid.toLowerCase().includes(q)) ||
+      bnOrg.includes(q) ||
+      enOrg.includes(q)
+    );
+  });
+
+  const totalCitizenPages = Math.ceil(filteredCitizens.length / citizenPageSize) || 1;
+  const paginatedCitizens = filteredCitizens.slice(
+    (citizenCurrentPage - 1) * citizenPageSize,
+    citizenCurrentPage * citizenPageSize
+  );
 
   const scopedCases = getScopedCases();
 
@@ -1251,6 +1519,820 @@ export const DashboardPage: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* SYSTEM ADMIN MANAGEMENT SUITE: Full Access to All User Profiles, Login Information, and Mutation Database Deletion */}
+      {isAdmin && (
+        <div className="space-y-4">
+          {/* Admin Success/Info Alert Banner */}
+          {adminActionMessage && (
+            <div className="p-4 rounded-xl bg-emerald-600 text-white shadow-md flex items-center justify-between gap-3 animate-in fade-in duration-300">
+              <div className="flex items-center gap-2.5 font-bold text-xs sm:text-sm">
+                <CheckCircle2 className="w-5 h-5 text-[#F3E5AB] shrink-0" />
+                <span>{adminActionMessage}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminActionMessage(null)}
+                className="p-1 hover:bg-white/20 rounded-md text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <Card
+            title={
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#D4AF37] text-[#07361E] flex items-center justify-center font-bold shadow-xs">
+                  <UserCog className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-base sm:text-lg font-black text-[#0B4D2C]">
+                    {language === 'bn' ? 'সিস্টেম অ্যাডমিন রুট এক্সেস ও ইউজার কন্ট্রোল কনসোল' : 'System Admin Root Access & User Control Suite'}
+                  </span>
+                </div>
+              </div>
+            }
+            subtitle={
+              language === 'bn'
+                ? 'সকল রোলের অ্যাকাউন্ট ও লগইন তথ্য পর্যবেক্ষণ/সম্পাদনা এবং ডাটাবেজ থেকে নামজারি আবেদন সরাসরি মুছে ফেলার নিয়ন্ত্রণ কেন্দ্র।'
+                : 'Full management of all persona login credentials (usernames/passwords) and direct database purge of mutation applications.'
+            }
+            action={
+              <div className="flex items-center gap-2 bg-[#E5F3EB] p-1 rounded-xl border border-[#CFE0D5]">
+                <button
+                  type="button"
+                  onClick={() => setActiveAdminTab('USERS')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeAdminTab === 'USERS'
+                      ? 'bg-[#0F5433] text-white shadow-xs'
+                      : 'text-[#0F5433] hover:bg-white/60'
+                  }`}
+                >
+                  <Key className="w-3.5 h-3.5" />
+                  <span>{language === 'bn' ? 'ইউজার একাউন্ট ও লগইন তথ্য' : 'User Accounts & Logins'}</span>
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
+                    {adminUsers.length || 5}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveAdminTab('MUTATIONS')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeAdminTab === 'MUTATIONS'
+                      ? 'bg-[#0F5433] text-white shadow-xs'
+                      : 'text-[#0F5433] hover:bg-white/60'
+                  }`}
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-300" />
+                  <span>{language === 'bn' ? 'নামজারি আবেদন ডাটাবেজ কন্ট্রোল' : 'Mutation DB Purge'}</span>
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-mono">
+                    {mutations.length}
+                  </span>
+                </button>
+              </div>
+            }
+          >
+            {/* Tab 1: User Accounts & Login Credentials Manager */}
+            {activeAdminTab === 'USERS' && (
+              <div className="space-y-5">
+                {/* 2-Way Segmented Switch: Official Personnel vs Citizen Directory */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#CFE0D5]">
+                  <div className="flex items-center gap-2 bg-[#E5F3EB] p-1.5 rounded-xl border border-[#CFE0D5] w-full sm:w-auto shadow-2xs">
+                    {/* Segment 1: Official Workers */}
+                    <button
+                      type="button"
+                      onClick={() => setUserRoleSection('OFFICIALS')}
+                      className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        userRoleSection === 'OFFICIALS'
+                          ? 'bg-[#0F5433] text-white shadow-xs'
+                          : 'text-[#0F5433] hover:bg-white/70'
+                      }`}
+                    >
+                      <Building2 className="w-4 h-4 text-[#F3E5AB]" />
+                      <span>{language === 'bn' ? 'অফিশিয়াল কর্মকর্তা ও স্টাফ' : 'Official Personnel'}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono font-bold">
+                        {officialUsers.length || 4}
+                      </span>
+                    </button>
+
+                    {/* Segment 2: Citizens (100+ Scalable Directory) */}
+                    <button
+                      type="button"
+                      onClick={() => setUserRoleSection('CITIZENS')}
+                      className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        userRoleSection === 'CITIZENS'
+                          ? 'bg-[#0F5433] text-white shadow-xs'
+                          : 'text-[#0F5433] hover:bg-white/70'
+                      }`}
+                    >
+                      <Users className="w-4 h-4 text-emerald-300" />
+                      <span>{language === 'bn' ? 'সাধারণ নাগরিক রেজিস্ট্রি' : 'Citizen Directory'}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-mono font-bold">
+                        {language === 'bn' ? `${toBengaliNumber(citizenList.length)}+` : `${citizenList.length}+`}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={loadAdminUsers}
+                      disabled={isLoadingUsers}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#0F5433] font-bold hover:bg-[#E5F3EB] rounded-lg border border-[#CFE0D5] transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isLoadingUsers ? 'animate-spin' : ''}`} />
+                      <span>{language === 'bn' ? 'সিঙ্ক ও রিফ্রেশ' : 'Sync & Refresh'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* --- SECTION 1: OFFICIAL PERSONNEL --- */}
+                {userRoleSection === 'OFFICIALS' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between text-xs text-[#526659]">
+                      <p>
+                        {language === 'bn'
+                          ? 'ভূমি প্রশাসন, বিচারিক এজলাস, ক্রিপ্টোগ্রাফিক অডিট ও সিস্টেম প্রশাসনের দায়িত্বে নিয়োজিত ৪ জন মুখ্য কর্মকর্তার অ্যাকাউন্ট।'
+                          : 'Executive administrative accounts for field inquiry, judicial bench, compliance audit, and platform governance.'}
+                      </p>
+                      <span className="font-mono font-bold text-[#0F5433] bg-[#E5F3EB] px-2.5 py-0.5 rounded-full border border-[#CFE0D5]">
+                        {language === 'bn' ? '৪ জন কর্মকর্তা' : '4 Officials'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4">
+                      {officialUsers.map((user) => {
+                        const isPwVisible = !!showPasswordMap[user.user_id];
+                        const officerName = getLocalizedOfficerName(user, language);
+                        const roleColor =
+                          user.role === 'LAND_OFFICER' || user.role === 'TAHSILDAR'
+                            ? 'border-blue-300 bg-blue-50/40'
+                            : user.role === 'APPROVING_OFFICER' || user.role === 'AC_LAND'
+                            ? 'border-amber-300 bg-amber-50/40'
+                            : user.role === 'AUDITOR'
+                            ? 'border-purple-300 bg-purple-50/40'
+                            : 'border-emerald-400 bg-emerald-50/40 ring-1 ring-emerald-300';
+
+                        const roleBadgeBg =
+                          user.role === 'LAND_OFFICER' || user.role === 'TAHSILDAR'
+                            ? 'bg-blue-100 text-blue-900 border-blue-200'
+                            : user.role === 'APPROVING_OFFICER' || user.role === 'AC_LAND'
+                            ? 'bg-amber-100 text-amber-900 border-amber-200'
+                            : user.role === 'AUDITOR'
+                            ? 'bg-purple-100 text-purple-900 border-purple-200'
+                            : 'bg-[#D4AF37] text-[#07361E] border-[#F3E5AB]';
+
+                        const roleLabel =
+                          user.role === 'LAND_OFFICER' || user.role === 'TAHSILDAR'
+                            ? (language === 'bn' ? 'ভূমি কর্মকর্তা' : 'Land Officer')
+                            : user.role === 'APPROVING_OFFICER' || user.role === 'AC_LAND'
+                            ? (language === 'bn' ? 'সহকারী কমিশনার (ভূমি)' : 'AC Land')
+                            : user.role === 'AUDITOR'
+                            ? (language === 'bn' ? 'কমপ্লায়েন্স অডিটর' : 'Auditor')
+                            : (language === 'bn' ? 'সিস্টেম অ্যাডমিন' : 'System Admin');
+
+                        return (
+                          <div
+                            key={user.user_id}
+                            className={`rounded-2xl p-4 border ${roleColor} bg-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between`}
+                          >
+                            <div className="space-y-3">
+                              {/* Officer Header */}
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2.5">
+                                  <div className="w-10 h-10 rounded-xl bg-[#0F5433] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                                    {officerName.charAt(0)}
+                                  </div>
+                                  <div>
+                                    <h4 className="font-bold text-[#1C2E24] text-sm leading-tight">
+                                      {officerName}
+                                    </h4>
+                                    <span className="text-[11px] text-[#526659] block font-mono">
+                                      {user.user_id}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between">
+                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${roleBadgeBg}`}>
+                                  {roleLabel}
+                                </span>
+                                <span className="text-[10px] font-mono text-gray-500 font-semibold">
+                                  {user.role}
+                                </span>
+                              </div>
+
+                              {/* Organization & Details */}
+                              <div className="text-[11px] text-[#526659] space-y-1.5 bg-[#F9FCFA] p-2.5 rounded-xl border border-[#E5F3EB]">
+                                <div>
+                                  <span className="font-semibold text-gray-800">{language === 'bn' ? 'পদবী/দপ্তর: ' : 'Office: '}</span>
+                                  <span className="font-medium text-gray-700">{getLocalizedOffice(user.organization, user.role, language)}</span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span><span className="font-semibold text-gray-800">NID: </span><span className="font-mono">{user.nid}</span></span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span><span className="font-semibold text-gray-800">{language === 'bn' ? 'মোবাইল: ' : 'Phone: '}</span><span className="font-mono">{user.phone}</span></span>
+                                </div>
+                              </div>
+
+                              {/* Highlighted Credentials Box */}
+                              <div className="p-3 bg-gradient-to-r from-emerald-50 via-white to-emerald-50/50 rounded-xl border border-emerald-200 space-y-2">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="font-bold text-emerald-950 flex items-center gap-1">
+                                    <Key className="w-3.5 h-3.5 text-emerald-700" />
+                                    <span>{language === 'bn' ? 'লগইন ইউজারনেম:' : 'Login Username:'}</span>
+                                  </span>
+                                  <div className="flex items-center gap-1 font-mono font-bold text-[#0F5433]">
+                                    <span>{user.username}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => copyToClipboard(user.username, `user_${user.user_id}`)}
+                                      title={language === 'bn' ? 'ইউজারনেম কপি করুন' : 'Copy username'}
+                                      className="p-1 hover:bg-emerald-100 rounded text-emerald-700 transition-colors cursor-pointer"
+                                    >
+                                      {copiedKey === `user_${user.user_id}` ? (
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                      ) : (
+                                        <Copy className="w-3 h-3 text-gray-400 hover:text-emerald-700" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-emerald-100">
+                                  <span className="font-bold text-emerald-950 flex items-center gap-1">
+                                    <Shield className="w-3.5 h-3.5 text-emerald-700" />
+                                    <span>{language === 'bn' ? 'পাসওয়ার্ড:' : 'Password:'}</span>
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-mono font-bold text-gray-800">
+                                      {isPwVisible ? (user.password || 'password123') : '••••••••••••'}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setShowPasswordMap((prev) => ({
+                                          ...prev,
+                                          [user.user_id]: !prev[user.user_id]
+                                        }))
+                                      }
+                                      className="p-1 hover:bg-emerald-100 rounded text-emerald-700 transition-colors cursor-pointer"
+                                      title={isPwVisible ? (language === 'bn' ? 'লুকান' : 'Hide password') : (language === 'bn' ? 'পাসওয়ার্ড দেখুন' : 'Show password')}
+                                    >
+                                      {isPwVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Actions Button Bar */}
+                            <div className="pt-3 mt-3 border-t border-gray-100 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditUser(user)}
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0F5433] hover:bg-[#0B4D2C] text-white text-xs font-bold rounded-xl shadow-2xs hover:shadow-xs transition-all cursor-pointer"
+                              >
+                                <UserCog className="w-3.5 h-3.5" />
+                                <span>{language === 'bn' ? 'সম্পাদনা' : 'Edit Credentials'}</span>
+                              </button>
+                              {user.role !== 'SYSTEM_ADMIN' && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingUser(user)}
+                                  className="inline-flex items-center justify-center p-2 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 rounded-xl transition-all cursor-pointer shadow-2xs"
+                                  title={language === 'bn' ? 'ইউজার ও প্রোফাইল ডাটাবেজ থেকে মুছুন' : 'Delete user from database'}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* --- SECTION 2: CITIZEN DIRECTORY (100+ CITIZENS SCALABLE REGISTRY) --- */}
+                {userRoleSection === 'CITIZENS' && (
+                  <div className="space-y-4">
+                    {/* Search & Overview Toolbar */}
+                    <div className="p-3.5 bg-gradient-to-r from-[#F4FAF6] via-white to-[#F4FAF6] rounded-xl border border-[#CFE0D5] flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+                      {/* Search Input */}
+                      <div className="relative flex-1">
+                        <Search className="w-4 h-4 text-[#0F5433] absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={citizenSearchQuery}
+                          onChange={(e) => {
+                            setCitizenSearchQuery(e.target.value);
+                            setCitizenCurrentPage(1);
+                          }}
+                          placeholder={
+                            language === 'bn'
+                              ? 'নাগরিকের নাম, মোবাইল নম্বর, NID বা এলাকা দিয়ে দ্রুত খুঁজুন...'
+                              : 'Search citizens by name, mobile, NID, or location...'
+                          }
+                          className="w-full pl-9 pr-8 py-2 text-xs border border-[#CFE0D5] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F5433] bg-white text-gray-800 placeholder-gray-400"
+                        />
+                        {citizenSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCitizenSearchQuery('');
+                              setCitizenCurrentPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Stats & Pagination Summary */}
+                      <div className="flex items-center gap-2 shrink-0 text-xs">
+                        <span className="font-bold text-[#0F5433] bg-[#E5F3EB] px-3 py-1 rounded-full border border-[#CFE0D5] flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5" />
+                          <span>
+                            {language === 'bn'
+                              ? `মোট নাগরিক: ${toBengaliNumber(citizenList.length)} জন (১০০+ স্কেলেবল রেজিস্ট্রি)`
+                              : `Total Citizens: ${citizenList.length} (100+ Scalable)`}
+                          </span>
+                        </span>
+                        {citizenSearchQuery && (
+                          <span className="text-[11px] text-[#526659]">
+                            {language === 'bn'
+                              ? `পাওয়া গেছে: ${toBengaliNumber(filteredCitizens.length)} জন`
+                              : `Found: ${filteredCitizens.length}`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Responsive Modern Citizen Table */}
+                    <div className="overflow-x-auto bg-white rounded-xl border border-[#CFE0D5] shadow-xs">
+                      <table className="w-full text-xs text-left">
+                        <thead>
+                          <tr className="bg-[#E5F3EB] text-[#0F5433] uppercase font-bold border-b border-[#CFE0D5]">
+                            <th className="py-3 px-3.5">{language === 'bn' ? 'নাগরিক পরিচয় ও NID' : 'Citizen Identity & NID'}</th>
+                            <th className="py-3 px-3.5">{language === 'bn' ? 'দখল / এলাকা / পদবী' : 'Jurisdiction / Role'}</th>
+                            <th className="py-3 px-3.5">{language === 'bn' ? 'লগইন ইউজারনেম (Phone)' : 'Login Username (Phone)'}</th>
+                            <th className="py-3 px-3.5">{language === 'bn' ? 'লগইন পাসওয়ার্ড' : 'Login Password'}</th>
+                            <th className="py-3 px-3.5 text-right">{language === 'bn' ? 'ক্রেডেনশিয়াল এক্সেস' : 'Credential Access'}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {paginatedCitizens.length > 0 ? (
+                            paginatedCitizens.map((citizen) => {
+                              const isPwVisible = !!showPasswordMap[citizen.user_id];
+                              const isPrimary = citizen.user_id === 'USR-CITIZEN-001';
+                              const citName = getLocalizedCitizenName(citizen, language);
+                              const citOffice = language === 'bn' ? citizen.organization : (citizen.organization_en || getLocalizedOffice(citizen.organization, citizen.role, language));
+
+                              return (
+                                <tr
+                                  key={citizen.user_id}
+                                  className={`hover:bg-[#F4FAF6] transition-colors ${
+                                    isPrimary ? 'bg-emerald-50/40' : ''
+                                  }`}
+                                >
+                                  {/* Citizen Identity */}
+                                  <td className="py-2.5 px-3.5">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                                        isPrimary ? 'bg-[#0F5433] text-white shadow-2xs' : 'bg-[#E5F3EB] text-[#0F5433]'
+                                      }`}>
+                                        {citName.charAt(0)}
+                                      </div>
+                                      <div>
+                                        <div className="font-bold text-[#1C2E24] flex items-center gap-1.5">
+                                          <span>{citName}</span>
+                                          {isPrimary && (
+                                            <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#D4AF37] text-[#07361E] font-bold">
+                                              {language === 'bn' ? 'ডেমো প্রধান' : 'Primary Demo'}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="text-[10px] font-mono text-[#526659] flex items-center gap-2">
+                                          <span>{citizen.user_id}</span>
+                                          <span>•</span>
+                                          <span>{citizen.nid}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </td>
+
+                                  {/* Organization / Area */}
+                                  <td className="py-2.5 px-3.5 text-[#526659]">
+                                    <div className="font-medium text-[#1C2E24]">{citOffice}</div>
+                                    <div className="text-[10px] text-gray-400">
+                                      {language === 'bn' ? 'খতিয়ানধারক ও আবেদনকারী' : 'Khatian Holder & Applicant'}
+                                    </div>
+                                  </td>
+
+                                  {/* Username / Mobile */}
+                                  <td className="py-2.5 px-3.5">
+                                    <div className="inline-flex items-center gap-1 font-mono font-bold text-[#0F5433] bg-[#E5F3EB] px-2 py-0.5 rounded border border-[#CFE0D5]">
+                                      <span>{citizen.username}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => copyToClipboard(citizen.username, `user_${citizen.user_id}`)}
+                                        title={language === 'bn' ? 'ইউজারনেম কপি করুন' : 'Copy username'}
+                                        className="p-0.5 hover:bg-emerald-200 rounded text-emerald-800 transition-colors cursor-pointer"
+                                      >
+                                        {copiedKey === `user_${citizen.user_id}` ? (
+                                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                        ) : (
+                                          <Copy className="w-3 h-3 text-gray-400 hover:text-emerald-700" />
+                                        )}
+                                      </button>
+                                    </div>
+                                  </td>
+
+                                  {/* Password */}
+                                  <td className="py-2.5 px-3.5">
+                                    <div className="inline-flex items-center gap-1.5 font-mono text-gray-800">
+                                      <span className="font-bold text-xs">
+                                        {isPwVisible ? (citizen.password || 'password123') : '••••••••'}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setShowPasswordMap((prev) => ({
+                                            ...prev,
+                                            [citizen.user_id]: !prev[citizen.user_id]
+                                          }))
+                                        }
+                                        className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-[#0F5433] transition-colors cursor-pointer"
+                                        title={isPwVisible ? (language === 'bn' ? 'লুকান' : 'Hide password') : (language === 'bn' ? 'পাসওয়ার্ড দেখুন' : 'Show password')}
+                                      >
+                                        {isPwVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                      </button>
+                                    </div>
+                                  </td>
+
+                                  {/* Actions */}
+                                  <td className="py-2.5 px-3.5 text-right">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenEditUser(citizen)}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0F5433] hover:bg-[#0B4D2C] text-white text-xs font-bold rounded-lg shadow-2xs hover:shadow-xs transition-all cursor-pointer"
+                                      >
+                                        <UserCog className="w-3.5 h-3.5" />
+                                        <span>{language === 'bn' ? 'সম্পাদনা' : 'Edit'}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeletingUser(citizen)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 rounded-lg text-xs font-bold shadow-2xs hover:shadow-xs transition-all cursor-pointer"
+                                        title={language === 'bn' ? 'নাগরিক ডাটাবেজ থেকে স্থায়ীভাবে মুছুন' : 'Delete citizen from database'}
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>{language === 'bn' ? 'মুছুন' : 'Delete'}</span>
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          ) : (
+                            <tr>
+                              <td colSpan={5} className="py-8 text-center text-gray-500">
+                                <p className="text-sm font-semibold">{language === 'bn' ? 'কোনো নাগরিকের তথ্য পাওয়া যায়নি।' : 'No citizens found matching search query.'}</p>
+                                <p className="text-xs text-gray-400 mt-1">{language === 'bn' ? 'অনুগ্রহ করে অন্য নাম বা মোবাইল নম্বর দিয়ে খুঁজুন।' : 'Try searching with another name or mobile.'}</p>
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination Bar for 100+ Citizens */}
+                    {totalCitizenPages > 1 && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs">
+                        <span className="text-[#526659] font-medium">
+                          {language === 'bn'
+                            ? `প্রদর্শিত হচ্ছে ${toBengaliNumber((citizenCurrentPage - 1) * citizenPageSize + 1)} - ${toBengaliNumber(
+                                Math.min(citizenCurrentPage * citizenPageSize, filteredCitizens.length)
+                              )} (মোট ${toBengaliNumber(filteredCitizens.length)} জন নাগরিকের মধ্যে)`
+                            : `Showing ${(citizenCurrentPage - 1) * citizenPageSize + 1} - ${Math.min(
+                                citizenCurrentPage * citizenPageSize,
+                                filteredCitizens.length
+                              )} of ${filteredCitizens.length} citizens`}
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={citizenCurrentPage === 1}
+                            onClick={() => setCitizenCurrentPage((prev) => Math.max(prev - 1, 1))}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 border border-[#CFE0D5] rounded-lg font-bold text-[#0F5433] hover:bg-[#E5F3EB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>{language === 'bn' ? 'পূর্ববর্তী' : 'Previous'}</span>
+                          </button>
+
+                          <div className="flex items-center gap-1 px-1">
+                            {Array.from({ length: Math.min(totalCitizenPages, 5) }).map((_, idx) => {
+                              const pageNum = idx + 1;
+                              const isActive = pageNum === citizenCurrentPage;
+                              return (
+                                <button
+                                  key={pageNum}
+                                  type="button"
+                                  onClick={() => setCitizenCurrentPage(pageNum)}
+                                  className={`w-7 h-7 rounded-md font-mono text-xs font-bold transition-all cursor-pointer ${
+                                    isActive
+                                      ? 'bg-[#0F5433] text-white shadow-2xs'
+                                      : 'hover:bg-[#E5F3EB] text-[#0F5433]'
+                                  }`}
+                                >
+                                  {language === 'bn' ? toBengaliNumber(pageNum) : pageNum}
+                                </button>
+                              );
+                            })}
+                            {totalCitizenPages > 5 && (
+                              <>
+                                <span className="px-1 text-gray-400">...</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setCitizenCurrentPage(totalCitizenPages)}
+                                  className={`w-7 h-7 rounded-md font-mono text-xs font-bold transition-all cursor-pointer ${
+                                    citizenCurrentPage === totalCitizenPages
+                                      ? 'bg-[#0F5433] text-white'
+                                      : 'hover:bg-[#E5F3EB] text-[#0F5433]'
+                                  }`}
+                                >
+                                  {language === 'bn' ? toBengaliNumber(totalCitizenPages) : totalCitizenPages}
+                                </button>
+                              </>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={citizenCurrentPage === totalCitizenPages}
+                            onClick={() => setCitizenCurrentPage((prev) => Math.min(prev + 1, totalCitizenPages))}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 border border-[#CFE0D5] rounded-lg font-bold text-[#0F5433] hover:bg-[#E5F3EB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            <span>{language === 'bn' ? 'পরবর্তী' : 'Next'}</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 2: Mutation Applications Management & Visibility Control */}
+            {activeAdminTab === 'MUTATIONS' && (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#CFE0D5]">
+                  <div>
+                    <h4 className="font-bold text-[#1C2E24] text-sm">
+                      {language === 'bn' ? 'নামজারি আবেদন সাময়িক স্থগিত ও দৃশ্যমানতা নিয়ন্ত্রণ' : 'Mutation Case Visibility & Database Control'}
+                    </h4>
+                    <p className="text-xs text-[#526659] mt-0.5">
+                      {language === 'bn'
+                        ? 'অ্যাডমিন হিসেবে যেকোনো আবেদন এককভাবে সাময়িক প্রত্যাহার (সকল ইউজার থেকে অদৃশ্য) অথবা পুনরায় দৃশ্যমান (Reback) করুন।'
+                        : 'Temporarily hide mutation cases from all citizen and officer views, or restore them with full data intact.'}
+                    </p>
+                  </div>
+
+                  {/* 3-Way Filter Switch */}
+                  <div className="flex items-center gap-1.5 bg-[#E5F3EB] p-1 rounded-xl border border-[#CFE0D5] self-start sm:self-auto shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => setAdminMutationFilter('ALL')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        adminMutationFilter === 'ALL'
+                          ? 'bg-[#0F5433] text-white shadow-xs'
+                          : 'text-[#0F5433] hover:bg-white/60'
+                      }`}
+                    >
+                      <span>{language === 'bn' ? 'সকল আবেদন' : 'All Cases'}</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
+                        {mutations.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminMutationFilter('ACTIVE')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        adminMutationFilter === 'ACTIVE'
+                          ? 'bg-emerald-700 text-white shadow-xs'
+                          : 'text-emerald-800 hover:bg-white/60'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      <span>{language === 'bn' ? 'সক্রিয় / দৃশ্যমান' : 'Active / Visible'}</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
+                        {mutations.filter((m) => !m.is_hidden).length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminMutationFilter('HIDDEN')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        adminMutationFilter === 'HIDDEN'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'text-amber-800 hover:bg-white/60'
+                      }`}
+                    >
+                      <EyeOff className="w-3 h-3 text-amber-200" />
+                      <span>{language === 'bn' ? 'সাময়িক স্থগিত' : 'Hidden / Suspended'}</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
+                        {mutations.filter((m) => m.is_hidden).length}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto bg-white rounded-xl border border-[#CFE0D5] shadow-xs">
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="bg-[#E5F3EB] text-[#0F5433] uppercase font-bold border-b border-[#CFE0D5]">
+                        <th className="py-2.5 px-3">{language === 'bn' ? 'ট্র্যাকিং নম্বর ও আবেদনকারী' : 'Tracking & Applicant'}</th>
+                        <th className="py-2.5 px-3">{language === 'bn' ? 'মৌজা ও খতিয়ান/দাগ' : 'Mouza & Khatian/Plot'}</th>
+                        <th className="py-2.5 px-3">{language === 'bn' ? 'জমি (শতক)' : 'Area (Dec)'}</th>
+                        <th className="py-2.5 px-3">{language === 'bn' ? 'দৃশ্যমানতা ও স্ট্যাটাস' : 'Visibility & Status'}</th>
+                        <th className="py-2.5 px-3">{language === 'bn' ? 'পেমেন্ট' : 'Payment'}</th>
+                        <th className="py-2.5 px-3 text-right">{language === 'bn' ? 'অ্যাডমিন অ্যাকশন কন্ট্রোল' : 'Admin Control Actions'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {mutations
+                        .filter((m) => {
+                          if (adminMutationFilter === 'ACTIVE') return !m.is_hidden;
+                          if (adminMutationFilter === 'HIDDEN') return !!m.is_hidden;
+                          return true;
+                        })
+                        .map((app) => {
+                          const isHidden = !!app.is_hidden;
+                          const isBusy = isTogglingVisibility === app.application_id;
+                          return (
+                            <tr
+                              key={app.application_id}
+                              className={`transition-colors ${
+                                isHidden
+                                  ? 'bg-amber-50/60 hover:bg-amber-100/50 border-l-4 border-l-amber-500'
+                                  : 'hover:bg-[#F4FAF6]'
+                              }`}
+                            >
+                              {/* Tracking & Applicant */}
+                              <td className="py-2.5 px-3">
+                                <div className="font-bold text-[#1C2E24] flex items-center gap-1.5">
+                                  <span>{app.applicant_name}</span>
+                                  {isHidden && (
+                                    <span className="px-1.5 py-0.2 rounded text-[9px] bg-amber-200 text-amber-900 border border-amber-300 font-bold">
+                                      {language === 'bn' ? 'অদৃশ্য' : 'Hidden'}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[10px] font-mono text-[#526659]">{app.tracking_number}</div>
+                              </td>
+
+                              {/* Mouza & Plot */}
+                              <td className="py-2.5 px-3">
+                                <div className="font-medium text-[#1C2E24]">{app.mouza}</div>
+                                <div className="text-[10px] font-mono text-[#526659]">
+                                  {language === 'bn'
+                                    ? `খতিয়ান #${toBengaliNumber(app.target_khatian_number || '৫১২')} • দাগ #${toBengaliNumber(app.dag_number || '২০৫')}`
+                                    : `Khatian #${app.target_khatian_number || '512'} • Plot #${app.dag_number || '205'}`}
+                                </div>
+                              </td>
+
+                              {/* Area */}
+                              <td className="py-2.5 px-3 font-mono font-bold text-[#0F5433]">
+                                {fmtNum(app.proposed_area)} {language === 'bn' ? 'শতক' : 'Dec'}
+                              </td>
+
+                              {/* Visibility & Stage Status */}
+                              <td className="py-2.5 px-3">
+                                <div className="flex flex-col gap-1 items-start">
+                                  {isHidden ? (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs"
+                                      title={language === 'bn' ? 'নাগরিক, ভূমি কর্মকর্তা ও এসি ল্যান্ডের নিকট সম্পূর্ণ অদৃশ্য' : 'Hidden from Citizen, Land Officer, and AC Land'}
+                                    >
+                                      <EyeOff className="w-3 h-3 text-amber-700" />
+                                      <span>{language === 'bn' ? 'সাময়িক স্থগিত (অদৃশ্য)' : 'Hidden / Suspended'}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                      <span>{language === 'bn' ? 'সবার নিকট দৃশ্যমান' : 'Active & Visible'}</span>
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold ${
+                                      app.status === 'APPROVED'
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : app.status === 'REJECTED'
+                                        ? 'bg-rose-50 text-rose-700'
+                                        : 'bg-amber-50 text-amber-700'
+                                    }`}
+                                  >
+                                    Stage: {app.status}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* Payment */}
+                              <td className="py-2.5 px-3">
+                                <span
+                                  className={`text-[11px] font-semibold ${
+                                    app.payment_status === 'PAID' ? 'text-emerald-700' : 'text-amber-700'
+                                  }`}
+                                >
+                                  {app.payment_status === 'PAID'
+                                    ? language === 'bn'
+                                      ? '১,১৫০/- পরিশোধিত'
+                                      : 'BDT 1,150 Paid'
+                                    : language === 'bn'
+                                    ? 'বকেয়া'
+                                    : 'Unpaid'}
+                                </span>
+                              </td>
+
+                              {/* Actions: Reback / Hide / Purge */}
+                              <td className="py-2.5 px-3 text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {isHidden ? (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => handleRestoreMutation(app)}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer disabled:opacity-50"
+                                      title={
+                                        language === 'bn'
+                                          ? 'নাগরিক ও সকল কর্মকর্তার কাছে আবেদনটি পুনরায় দৃশ্যমান করুন (Reback)'
+                                          : 'Restore visibility to Citizen and Officers'
+                                      }
+                                    >
+                                      <RotateCcw className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
+                                      <span>{language === 'bn' ? 'পুনরুদ্ধার (Reback)' : 'Reback / Restore'}</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => handleHideMutation(app)}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white border border-amber-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer disabled:opacity-50"
+                                      title={
+                                        language === 'bn'
+                                          ? 'নাগরিক ও অফিসারদের থেকে আবেদনটি সাময়িকভাবে অদৃশ্য করুন'
+                                          : 'Temporarily hide from Citizen and Officers'
+                                      }
+                                    >
+                                      <EyeOff className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
+                                      <span>{language === 'bn' ? 'সাময়িক লুকান' : 'Hide / Suspend'}</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingMutation(app)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer"
+                                    title={language === 'bn' ? 'ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলুন' : 'Purge permanently from database'}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>{language === 'bn' ? 'মুছুন' : 'Purge'}</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      {mutations.filter((m) => {
+                        if (adminMutationFilter === 'ACTIVE') return !m.is_hidden;
+                        if (adminMutationFilter === 'HIDDEN') return !!m.is_hidden;
+                        return true;
+                      }).length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="py-8 text-center text-gray-500">
+                            <p className="text-sm font-semibold">
+                              {language === 'bn'
+                                ? 'এই ফিল্টারে কোনো আবেদন পাওয়া যায়নি।'
+                                : 'No mutation applications found in this filter.'}
+                            </p>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
 
       {/* 3. Role-Tailored Service Gateways / Modules */}
       <div>
@@ -1775,19 +2857,57 @@ export const DashboardPage: React.FC = () => {
                                 ? 'এই কেসের বিস্তারিত শুনানি, সংযুক্তি এবং আদেশনামা পরিচালনার জন্য মূল ডেস্কে প্রবেশ করুন।'
                                 : 'Open the main desk to inspect attached deeds, hearing reports, and official orders.'}
                             </span>
-                            <Link
-                              to="/mutation"
-                              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#0F5433] hover:bg-[#0B4D2C] text-white text-xs font-bold rounded-lg shadow-xs hover:shadow-md transition-all shrink-0"
-                            >
-                              <span>
-                                {isLandOfficer
-                                  ? (language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ডেস্কে ফাইলটি পরিচালনা করুন' : 'Open in Land Officer Desk')
-                                  : isApprovingOfficer
-                                  ? (language === 'bn' ? 'এসি ল্যান্ড এজলাসে শুনানি ও আদেশ নথি পরিচালনা করুন' : 'Open in AC Land Hearing Court')
-                                  : (language === 'bn' ? 'নামজারি ডেস্কে সম্পূর্ণ ফাইল দেখুন' : 'Open in Mutation Desk')}
-                              </span>
-                              <ArrowRight className="w-4 h-4" />
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                              {isAdmin && (
+                                <>
+                                  {app.is_hidden ? (
+                                    <button
+                                      type="button"
+                                      disabled={isTogglingVisibility === app.application_id}
+                                      onClick={() => handleRestoreMutation(app)}
+                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                                      title={language === 'bn' ? 'নাগরিক ও অফিসারদের নিকট পুনরায় দৃশ্যমান করুন' : 'Restore visibility to all'}
+                                    >
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      <span>{language === 'bn' ? 'পুনরুদ্ধার (Reback)' : 'Reback / Restore'}</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={isTogglingVisibility === app.application_id}
+                                      onClick={() => handleHideMutation(app)}
+                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white border border-amber-300 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                                      title={language === 'bn' ? 'নাগরিক ও অফিসারদের থেকে সাময়িকভাবে অদৃশ্য করুন' : 'Temporarily hide from all'}
+                                    >
+                                      <EyeOff className="w-3.5 h-3.5" />
+                                      <span>{language === 'bn' ? 'সাময়িক লুকান' : 'Hide / Suspend'}</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingMutation(app)}
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer"
+                                    title="ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলুন"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>{language === 'bn' ? 'ডাটাবেজ থেকে মুছুন' : 'Delete from DB'}</span>
+                                  </button>
+                                </>
+                              )}
+                              <Link
+                                to="/mutation"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#0F5433] hover:bg-[#0B4D2C] text-white text-xs font-bold rounded-lg shadow-xs hover:shadow-md transition-all shrink-0"
+                              >
+                                <span>
+                                  {isLandOfficer
+                                    ? (language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ডেস্কে ফাইলটি পরিচালনা করুন' : 'Open in Land Officer Desk')
+                                    : isApprovingOfficer
+                                    ? (language === 'bn' ? 'এসি ল্যান্ড এজলাসে শুনানি ও আদেশ নথি পরিচালনা করুন' : 'Open in AC Land Hearing Court')
+                                    : (language === 'bn' ? 'নামজারি ডেস্কে সম্পূর্ণ ফাইল দেখুন' : 'Open in Mutation Desk')}
+                                </span>
+                                <ArrowRight className="w-4 h-4" />
+                              </Link>
+                            </div>
                           </div>
                         </div>
                       )}
@@ -1799,6 +2919,305 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      {/* Edit User Profile & Login Credentials Modal */}
+      {editingUser && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative border border-[#CFE0D5] max-h-[92vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setEditingUser(null)}
+              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 pb-3 border-b border-gray-100 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-[#E5F3EB] text-[#0F5433] flex items-center justify-center font-bold">
+                <UserCog className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  {language === 'bn' ? 'ইউজার প্রোফাইল ও লগইন ক্রেডেনশিয়াল সম্পাদনা' : 'Edit User Profile & Login Credentials'}
+                </h3>
+                <p className="text-xs text-gray-500 font-mono">
+                  {editingUser.role} • {editingUser.user_id}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveUserCredentials} className="space-y-4 text-xs">
+              {/* Highlighted Login Credentials Box */}
+              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
+                <div className="flex items-center gap-1.5 text-emerald-900 font-bold">
+                  <Key className="w-4 h-4 text-emerald-700" />
+                  <span>{language === 'bn' ? 'লগইন তথ্য ও নিরাপত্তা (Login Credentials)' : 'Login Credentials & Access'}</span>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1 text-gray-700">
+                    {language === 'bn' ? 'লগইন ইউজারনেম (Login Username / Phone)' : 'Login Username / Phone'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.username}
+                    onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono text-gray-900 bg-white"
+                    placeholder="01711223344"
+                  />
+                  <span className="text-[10px] text-gray-500 block mt-0.5">
+                    {language === 'bn' ? 'এই ইউজারনেম দিয়ে সংশ্লিষ্ট রোলের ইউজার সিস্টেমে লগইন করবেন।' : 'Username used to log into this persona account.'}
+                  </span>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1 text-gray-700">
+                    {language === 'bn' ? 'লগইন পাসওয়ার্ড (Password)' : 'Login Password'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showEditPassword ? 'text' : 'password'}
+                      value={editForm.password}
+                      onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono text-gray-900 bg-white pr-10"
+                      placeholder="password123"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditPassword(!showEditPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 p-1 cursor-pointer"
+                    >
+                      {showEditPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <span className="text-[10px] text-gray-500 block mt-0.5">
+                    {language === 'bn' ? 'পরিবর্তন করার পর অবিলম্বে এই পাসওয়ার্ড ডাটাবেজে সক্রিয় হবে।' : 'Password update takes effect immediately.'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Profile Details */}
+              <div className="space-y-3">
+                <div>
+                  <label className="font-semibold block mb-1 text-gray-700">
+                    {language === 'bn' ? 'পূর্ণ নাম (Full Name)' : 'Full Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-gray-900 font-medium"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'যোগাযোগের মোবাইল নম্বর' : 'Phone'}
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono text-gray-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'ইমেইল এড্রেস' : 'Email'}
+                    </label>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono text-gray-900"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1 text-gray-700">
+                    {language === 'bn' ? 'প্রতিষ্ঠান / পদবী' : 'Organization / Title'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.organization}
+                    onChange={(e) => setEditForm({ ...editForm, organization: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-gray-900"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={isSavingUser}
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-semibold cursor-pointer"
+                >
+                  {language === 'bn' ? 'বাতিল' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingUser}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F5433] hover:bg-[#0B4D2C] text-white font-bold rounded-lg shadow-sm cursor-pointer transition-colors"
+                >
+                  {isSavingUser ? (
+                    <>
+                      <Clock className="w-3.5 h-3.5 animate-spin" />
+                      <span>{language === 'bn' ? 'সংরক্ষণ হচ্ছে...' : 'Saving...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'ডাটাবেজে সেভ করুন' : 'Save to Database'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Delete Mutation Application Confirmation Modal */}
+      {deletingMutation && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative space-y-4 border border-rose-200">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-rose-600" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  {language === 'bn' ? 'নামজারি আবেদন ডাটাবেজ থেকে মুছুন' : 'Delete Mutation from Database'}
+                </h3>
+                <p className="text-xs text-gray-500 font-mono">
+                  {deletingMutation.tracking_number}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs space-y-1 text-rose-900">
+              <p className="font-semibold text-rose-950">
+                {language === 'bn' ? 'আবেদনের সারসংক্ষেপ:' : 'Application Summary:'}
+              </p>
+              <p>• {language === 'bn' ? 'আবেদনকারী:' : 'Applicant:'} <span className="font-bold">{deletingMutation.applicant_name}</span></p>
+              <p>• {language === 'bn' ? 'মৌজা ও দাগ:' : 'Plot:'} <span className="font-mono">{deletingMutation.mouza}, দাগ #{deletingMutation.dag_number || '২০৫'}</span></p>
+              <p>• {language === 'bn' ? 'জমির পরিমাণ:' : 'Land Area:'} <span className="font-bold font-mono">{fmtNum(deletingMutation.proposed_area)} শতক</span></p>
+              <p>• {language === 'bn' ? 'বর্তমান স্ট্যাটাস:' : 'Status:'} <span className="font-bold">{deletingMutation.status}</span></p>
+            </div>
+
+            <p className="text-xs text-gray-600 leading-relaxed">
+              {language === 'bn'
+                ? 'সিস্টেম অ্যাডমিন হিসেবে আপনি কি নিশ্চিত যে এই আবেদনটি ক্লাউড ডাটাবেজ (MongoDB Atlas) থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি মুছে ফেললে ভূমি কর্মকর্তা ও এসি ল্যান্ডের এজলাস থেকে অবিলম্বে অপসারিত হবে।'
+                : 'As System Administrator, are you sure you want to permanently purge this mutation application from MongoDB Atlas? It will be removed from all officer queues immediately.'}
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                disabled={isDeletingMutation}
+                onClick={() => setDeletingMutation(null)}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 text-xs font-semibold cursor-pointer"
+              >
+                {language === 'bn' ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingMutation}
+                onClick={() => handleDeleteMutation(deletingMutation)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer transition-colors"
+              >
+                {isDeletingMutation ? (
+                  <>
+                    <Clock className="w-3.5 h-3.5 animate-spin" />
+                    <span>{language === 'bn' ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'হ্যাঁ, ডাটাবেজ থেকে মুছুন' : 'Confirm Delete'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Delete User & Profile Confirmation Modal */}
+      {deletingUser && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative space-y-4 border border-rose-200">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-rose-600" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  {language === 'bn' ? 'ইউজার ও প্রোফাইল ডাটাবেজ থেকে মুছুন' : 'Purge User from Database'}
+                </h3>
+                <p className="text-xs text-gray-500 font-mono">
+                  {deletingUser.user_id} • {deletingUser.role}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs space-y-1 text-rose-900">
+              <p className="font-semibold text-rose-950">
+                {language === 'bn' ? 'ইউজার পরিচিতি:' : 'User Identity:'}
+              </p>
+              <p>• {language === 'bn' ? 'নাম:' : 'Name:'} <span className="font-bold">{language === 'bn' ? deletingUser.name : (deletingUser.name_en || deletingUser.name)}</span></p>
+              <p>• {language === 'bn' ? 'লগইন ইউজারনেম:' : 'Login:'} <span className="font-mono font-bold">{deletingUser.username}</span></p>
+              <p>• {language === 'bn' ? 'মোবাইল নম্বর:' : 'Phone:'} <span className="font-mono">{deletingUser.phone}</span></p>
+              <p>• {language === 'bn' ? 'NID নম্বর:' : 'NID:'} <span className="font-mono">{deletingUser.nid}</span></p>
+              <p>• {language === 'bn' ? 'পদবী/এলাকা:' : 'Office/Area:'} <span>{language === 'bn' ? deletingUser.organization : (deletingUser.organization_en || deletingUser.organization)}</span></p>
+            </div>
+
+            <p className="text-xs text-gray-600 leading-relaxed">
+              {language === 'bn'
+                ? 'সিস্টেম অ্যাডমিন হিসেবে আপনি কি নিশ্চিত যে আপনি এই ইউজারের সম্পূর্ণ প্রোফাইল, ক্রেডেনশিয়াল এবং তার দাখিলকৃত যেকোনো নামজারি আবেদনের রেকর্ড ক্লাউড ডাটাবেজ (MongoDB Atlas) থেকে স্থায়ীভাবে অপসারণ করতে চান? এটি অপসারণ করলে তা ক্রিপ্টোগ্রাফিক অডিট লগে রেকর্ড হবে।'
+                : 'As System Administrator, are you sure you want to permanently delete this user, credentials, and all associated mutation records from MongoDB Atlas? This action will be recorded in the cryptographic audit ledger.'}
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                disabled={isDeletingUser}
+                onClick={() => setDeletingUser(null)}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 text-xs font-semibold cursor-pointer"
+              >
+                {language === 'bn' ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingUser}
+                onClick={() => handleDeleteUser(deletingUser)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer transition-colors"
+              >
+                {isDeletingUser ? (
+                  <>
+                    <Clock className="w-3.5 h-3.5 animate-spin" />
+                    <span>{language === 'bn' ? 'মুছে ফেলা হচ্ছে...' : 'Deleting...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'হ্যাঁ, স্থায়ীভাবে মুছুন' : 'Confirm Delete'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

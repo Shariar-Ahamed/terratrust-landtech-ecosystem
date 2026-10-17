@@ -4,14 +4,15 @@ Adheres strictly to Hackathon Rulebook Section 8: Zero PII, 100% Synthetic Data.
 Civic Bangladesh Land Administration (CS, SA, RS, BS, City Surveys & Mutations)
 """
 
-INITIAL_USERS = [
+INITIAL_CORE_USERS = [
     {
         "user_id": "USR-CITIZEN-001",
         "username": "01711987654",
         "email": "citizen@terratrust.gov.bd",
         "password": "password123",
         "role": "CITIZEN",
-        "organization": "সাধারণ নাগরিক / জমির মালিক",
+        "organization": "সাধারণ নাগরিক / জমির মালিক (সাভার, ঢাকা)",
+        "organization_en": "General Citizen / Landowner (Savar, Dhaka)",
         "name": "মোছাঃ ফারহানা ইসলাম",
         "name_en": "Farhana Islam",
         "phone": "01711-987654",
@@ -54,7 +55,8 @@ INITIAL_USERS = [
         "email": "officer@terratrust.gov.bd",
         "password": "password123",
         "role": "LAND_OFFICER",
-        "organization": "ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা)",
+        "organization": "ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার)",
+        "organization_en": "Union Land Assistant Officer (Tahsildar)",
         "name": "মোঃ কামরুল হাসান",
         "name_en": "Md. Kamrul Hasan",
         "phone": "01819-234567",
@@ -98,6 +100,7 @@ INITIAL_USERS = [
         "password": "password123",
         "role": "APPROVING_OFFICER",
         "organization": "সহকারী কমিশনার (ভূমি) / এসি ল্যান্ড",
+        "organization_en": "Assistant Commissioner (Land) / AC Land",
         "name": "সালমা বেগম",
         "name_en": "Salma Begum (BCS Admin)",
         "phone": "01912-345678",
@@ -141,6 +144,7 @@ INITIAL_USERS = [
         "password": "password123",
         "role": "AUDITOR",
         "organization": "সিস্টেম ও ক্রিপ্টোগ্রাফিক কমপ্লায়েন্স অডিটর",
+        "organization_en": "System & Cryptographic Compliance Auditor",
         "name": "তানভীর আহমেদ",
         "name_en": "Tanvir Ahmed, CISA",
         "phone": "01611-456789",
@@ -184,8 +188,9 @@ INITIAL_USERS = [
         "password": "password123",
         "role": "SYSTEM_ADMIN",
         "organization": "ভূমি রেকর্ড ও জরিপ অধিদপ্তর",
-        "name": "ইঞ্জিনিয়ার শরিফুল হক",
-        "name_en": "Engr. Shariful Haque",
+        "organization_en": "Directorate of Land Records and Survey",
+        "name": "শহরিয়ার আহমেদ রিপন",
+        "name_en": "Shariar Ahamed Ripon",
         "phone": "01552-567890",
         "father_name": "শামসুল হক",
         "father_name_en": "Shamsul Haque",
@@ -221,6 +226,76 @@ INITIAL_USERS = [
         "profile_completeness": 100
     }
 ]
+
+BANGLA_FIRST_NAMES = [
+    'মোছাঃ ফারহানা', 'মোঃ রফিকুল', 'নুসরাত', 'মোঃ করিম উল্লাহ', 'তানজিলা',
+    'মোঃ সাইদুর', 'আফরোজা', 'শফিকুল', 'নাজমুন', 'মোঃ আশরাফুল',
+    'ফারজানা', 'কাজী এনামুল', 'সালমা', 'মোঃ জহিরুল', 'তাসলিমা',
+    'মোঃ মহিউদ্দিন', 'রোকেয়া', 'আরিফ', 'শামীমা', 'মোঃ মনিরুল',
+    'রওশন', 'সাইফুল', 'ফরিদা', 'মোঃ হারুনুর', 'শাহনাজ',
+    'আনোয়ার', 'শিরিন', 'মোঃ বেলায়েত', 'মমতাজ', 'সোহেল',
+    'নাসরিন', 'মোঃ জিল্লুর', 'পারভীন', 'মাহবুব', 'সাবিনা',
+    'মোঃ লুৎফর', 'নাজমা', 'কামরুল', 'রাবেয়া', 'মোঃ আসাদুজ্জামান'
+]
+
+ENGLISH_FIRST_NAMES = [
+    'Mosammat Farhana', 'Md. Rafiqul', 'Nusrat', 'Md. Karim Ullah', 'Tanjila',
+    'Md. Saidur', 'Afroza', 'Shafiqul', 'Najmun', 'Md. Ashraful',
+    'Farjana', 'Kazi Enamul', 'Salma', 'Md. Jahirul', 'Taslima',
+    'Md. Mohiuddin', 'Rokeya', 'Arif', 'Shamima', 'Md. Monirul',
+    'Rowshan', 'Saiful', 'Farida', 'Md. Harunur', 'Shahnaz',
+    'Anwar', 'Shirin', 'Md. Belayet', 'Momtaz', 'Sohel',
+    'Nasrin', 'Md. Zillur', 'Parvin', 'Mahbub', 'Sabina',
+    'Md. Lutfor', 'Najma', 'Kamrul', 'Rabeya', 'Md. Asaduzzaman'
+]
+
+BANGLA_LAST_NAMES = [
+    'ইসলাম', 'আহমেদ', 'রহমান', 'খাতুন', 'বেগম', 'চৌধুরী', 'খান', 'আলম', 'হোসেন', 'হক', 'মিয়া', 'শেখর'
+]
+
+ENGLISH_LAST_NAMES = [
+    'Islam', 'Ahmed', 'Rahman', 'Khatun', 'Begum', 'Chowdhury', 'Khan', 'Alam', 'Hossain', 'Haque', 'Miah', 'Shekhar'
+]
+
+CITIZEN_UPAZILAS = ['সাভার, ঢাকা', 'ধামরাই, ঢাকা', 'কেরানীগঞ্জ, ঢাকা', 'দোহার, ঢাকা', 'নবাবগঞ্জ, ঢাকা', 'গাজীপুর সদর', 'কালিয়াকৈর, গাজীপুর', 'রূপগঞ্জ, নারায়ণগঞ্জ', 'সোনারগাঁও, নারায়ণগঞ্জ', 'মানিকগঞ্জ সদর']
+
+CITIZEN_UPAZILAS_EN = ['Savar, Dhaka', 'Dhamrai, Dhaka', 'Keraniganj, Dhaka', 'Dohar, Dhaka', 'Nawabganj, Dhaka', 'Gazipur Sadar', 'Kaliakair, Gazipur', 'Rupganj, Narayanganj', 'Sonargaon, Narayanganj', 'Manikganj Sadar']
+
+def generate_synthetic_citizens(count: int = 125) -> list:
+    citizens = []
+    for i in range(2, count + 1):
+        fn_idx = (i * 7) % len(BANGLA_FIRST_NAMES)
+        ln_idx = (i * 3) % len(BANGLA_LAST_NAMES)
+        upz_idx = i % len(CITIZEN_UPAZILAS)
+        fn_bn = BANGLA_FIRST_NAMES[fn_idx]
+        ln_bn = BANGLA_LAST_NAMES[ln_idx]
+        fn_en = ENGLISH_FIRST_NAMES[fn_idx]
+        ln_en = ENGLISH_LAST_NAMES[ln_idx]
+        upz_bn = CITIZEN_UPAZILAS[upz_idx]
+        upz_en = CITIZEN_UPAZILAS_EN[upz_idx]
+        num_str = str(10000000 + i * 837)[-8:]
+        phone = f"017{num_str[:4]}-{num_str[4:]}"
+        username = f"017{num_str}"
+        nid = f"SYNTH-NID-19{70 + (i % 25)}{str(100000 + i * 47)[-6:]}"
+
+        citizens.append({
+            "user_id": f"USR-CITIZEN-{str(i).zfill(3)}",
+            "username": username,
+            "password": "password123",
+            "role": "CITIZEN",
+            "name": f"{fn_bn} {ln_bn}",
+            "name_en": f"{fn_en} {ln_en}",
+            "phone": phone,
+            "email": f"citizen{i}@terratrust.gov.bd",
+            "organization": f"সাধারণ নাগরিক / জমির মালিক ({upz_bn})",
+            "organization_en": f"General Citizen / Landowner ({upz_en})",
+            "nid": nid,
+            "status": "ACTIVE",
+            "is_verified": True
+        })
+    return citizens
+
+INITIAL_USERS = INITIAL_CORE_USERS + generate_synthetic_citizens(125)
 
 INITIAL_LAND_RECORDS = [
     {

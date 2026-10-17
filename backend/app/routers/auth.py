@@ -1,10 +1,13 @@
+import copy
+from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, status
 from app.models.auth import LoginRequest, TokenResponse, UserOut
 from app.core.security import (
     create_access_token,
     normalize_role,
     VALID_ROLES,
-    get_current_role
+    get_current_role,
+    calculate_sha256
 )
 from app.db.mongodb import db_manager
 from app.db.seed_data import INITIAL_USERS
@@ -19,9 +22,23 @@ def login(creds: LoginRequest):
     user = users_col.find_one({
         "$or": [
             {"username": creds.username_or_email},
-            {"email": creds.username_or_email}
+            {"email": creds.username_or_email},
+            {"phone": creds.username_or_email}
         ]
     })
+
+    if not user:
+        # Fallback to seed user matching phone/username/email
+        seed_u = next(
+            (u for u in INITIAL_USERS if u.get("username") == creds.username_or_email or u.get("email") == creds.username_or_email or u.get("phone") == creds.username_or_email),
+            None
+        )
+        if seed_u:
+            user = copy.deepcopy(seed_u)
+            try:
+                users_col.insert_one(copy.deepcopy(user))
+            except Exception:
+                pass
 
     if not user:
         raise HTTPException(
@@ -193,5 +210,218 @@ def update_current_user_profile(
         "message": f"প্রোফাইল সফলভাবে হালনাগাদ করা হয়েছে ({target_role} profile updated in MongoDB)",
         "profile": get_current_user_profile(role=target_role, current_role=target_role)
     }
+
+@router.get("/users")
+def get_all_users_for_admin():
+    """
+    Returns full list of all user profiles across all roles with login usernames,
+    passwords, and profile details for System Admin management.
+    """
+    users_col = db_manager.get_collection("users")
+    db_users = list(users_col.find())
+    
+    # Ensure all users from INITIAL_USERS exist in MongoDB Atlas, excluding permanently purged ones
+    purged_col = db_manager.get_collection("purged_users")
+    purged_uids = {p.get("user_id") for p in purged_col.find() if p.get("user_id")}
+    existing_uids = {u.get("user_id") for u in db_users if u.get("user_id")}
+    missing_users = [
+        copy.deepcopy(u) for u in INITIAL_USERS 
+        if u["user_id"] not in existing_uids and u["user_id"] not in purged_uids
+    ]
+    
+    if missing_users:
+        try:
+            users_col.insert_many(missing_users)
+            db_users.extend(missing_users)
+        except Exception as ex:
+            # Fallback to single inserts if any collision occurs
+            for mu in missing_users:
+                try:
+                    users_col.insert_one(mu)
+                    db_users.append(mu)
+                except Exception:
+                    db_users.append(mu)
+                
+    result = []
+    seen_uids = set()
+    for u in db_users:
+        uid = u.get("user_id")
+        if not uid or uid in seen_uids:
+            continue
+        seen_uids.add(uid)
+        result.append({
+            "user_id": uid,
+            "username": u.get("username", u.get("phone", "")),
+            "password": u.get("password", "password123"),
+            "role": u.get("role"),
+            "name": u.get("name"),
+            "name_en": u.get("name_en"),
+            "phone": u.get("phone"),
+            "email": u.get("email"),
+            "organization": u.get("organization"),
+            "organization_en": u.get("organization_en"),
+            "nid": u.get("nid"),
+            "is_verified": u.get("is_verified", True),
+            "status": u.get("status", "ACTIVE")
+        })
+        
+    return {"users": result}
+
+@router.put("/users/{user_id}")
+def update_user_by_admin(user_id: str, payload: dict):
+    """
+    Allows System Admin to edit username, password, phone, name, and profile information for any role.
+    Persists directly to MongoDB Atlas.
+    """
+    users_col = db_manager.get_collection("users")
+    
+    allowed = ["username", "password", "name", "name_en", "phone", "email", "organization", "status", "nid"]
+    update_data = {k: v for k, v in payload.items() if k in allowed and v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="হালনাগাদ করার জন্য কোনো তথ্য পাওয়া যায়নি (No valid update fields)")
+        
+    res = users_col.update_one(
+        {"$or": [{"user_id": user_id}, {"role": user_id}, {"username": user_id}]},
+        {"$set": update_data}
+    )
+    
+    if res.matched_count == 0:
+        seed_u = next((u for u in INITIAL_USERS if u["user_id"] == user_id or u["role"] == user_id), None)
+        if seed_u:
+            new_u = copy.deepcopy(seed_u)
+            new_u.update(update_data)
+            try:
+                users_col.insert_one(new_u)
+            except Exception:
+                pass
+                
+    # Record in cryptographic audit ledger
+    try:
+        audit_col = db_manager.get_collection("audit_logs")
+        all_logs = list(audit_col.find())
+        prev_log = all_logs[-1] if all_logs else None
+        prev_hash = prev_log.get("current_hash", "0000" * 16) if prev_log else "0000" * 16
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        curr_hash = calculate_sha256(f"{user_id}-ADMIN-CREDENTIALS-{now_str}".encode())
+        
+        audit_col.insert_one({
+            "record_id": f"AUD-{datetime.now().strftime('%Y')}-{str(len(all_logs) + 1).zfill(5)}",
+            "action": f"Admin updated credentials for {user_id}",
+            "actor": "USR-SYSTEM_ADMIN",
+            "role": "System Administrator",
+            "timestamp": now_str,
+            "result": "Success",
+            "previous_hash": prev_hash,
+            "current_hash": curr_hash,
+            "integrity_status": "Consensus Verified",
+            "details": f"Credentials updated for user ID {user_id}. Username: {update_data.get('username') or 'Unchanged'}. Password updated: {'Yes' if 'password' in update_data else 'No'}."
+        })
+    except Exception:
+        pass
+        
+    updated = users_col.find_one({"$or": [{"user_id": user_id}, {"role": user_id}, {"username": update_data.get("username")}]})
+    if not updated:
+        updated = {**payload, "user_id": user_id}
+        
+    return {
+        "status": "success",
+        "message": f"ইউজার {user_id} এর তথ্য ও লগইন ক্রেডেনশিয়াল সফলভাবে হালনাগাদ করা হয়েছে (Updated in MongoDB Atlas)",
+        "user": {
+            "user_id": updated.get("user_id"),
+            "username": updated.get("username"),
+            "password": updated.get("password"),
+            "role": updated.get("role"),
+            "name": updated.get("name"),
+            "name_en": updated.get("name_en"),
+            "phone": updated.get("phone"),
+            "email": updated.get("email"),
+            "organization": updated.get("organization"),
+            "nid": updated.get("nid")
+        }
+    }
+
+
+@router.delete("/users/{user_id}")
+def delete_user_by_admin(user_id: str):
+    """
+    Permanently deletes a user from MongoDB Atlas and purges all associated records,
+    mutation applications, and history filed by or belonging to this user.
+    Logs cryptographic audit trail entry.
+    """
+    if user_id in ["USR-ADMIN-005", "admin"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="সিস্টেম অ্যাডমিনিস্ট্রেটরের মূল রুট একাউন্ট মুছে ফেলা যাবে না (Cannot delete primary System Admin account)."
+        )
+
+    users_col = db_manager.get_collection("users")
+    user = users_col.find_one({"$or": [{"user_id": user_id}, {"username": user_id}]})
+    
+    user_name = user.get("name") if user else user_id
+    user_name_en = user.get("name_en") if user else user_name
+    user_phone = user.get("phone") if user else None
+    user_nid = user.get("nid") if user else None
+    
+    # 1. Permanently delete user profile from users collection
+    del_res = users_col.delete_many({"$or": [{"user_id": user_id}, {"username": user_id}]})
+    
+    # 2. Delete any mutation applications associated with this user
+    mutations_col = db_manager.get_collection("mutations")
+    delete_filter = [{"applicant_id": user_id}]
+    if user_phone:
+        delete_filter.append({"applicant_phone": user_phone})
+    if user_name:
+        delete_filter.append({"applicant_name": user_name})
+    if user_nid:
+        delete_filter.append({"applicant_nid": user_nid})
+        
+    deleted_mutations_res = mutations_col.delete_many({"$or": delete_filter})
+    deleted_mutations_count = deleted_mutations_res.deleted_count
+    
+    # 3. Add to purged_users tombstone collection to prevent re-seeding
+    try:
+        purged_col = db_manager.get_collection("purged_users")
+        purged_col.update_one(
+            {"user_id": user_id},
+            {"$set": {"user_id": user_id, "name": user_name, "purged_at": datetime.now().isoformat()}},
+            upsert=True
+        )
+    except Exception:
+        pass
+        
+    # 4. Cryptographic audit trail entry
+    try:
+        audit_col = db_manager.get_collection("audit_logs")
+        all_logs = list(audit_col.find())
+        prev_log = all_logs[-1] if all_logs else None
+        prev_hash = prev_log.get("current_hash", "0000" * 16) if prev_log else "0000" * 16
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        curr_hash = calculate_sha256(f"{user_id}-ADMIN-PURGE-USER-{now_str}".encode())
+        
+        audit_col.insert_one({
+            "record_id": f"AUD-{datetime.now().strftime('%Y')}-{str(len(all_logs) + 1).zfill(5)}",
+            "action": f"Admin permanently purged user {user_id}",
+            "actor": "USR-SYSTEM_ADMIN",
+            "role": "System Administrator",
+            "timestamp": now_str,
+            "result": "Purged",
+            "previous_hash": prev_hash,
+            "current_hash": curr_hash,
+            "integrity_status": "Consensus Verified",
+            "details": f"User {user_id} ({user_name}) and all associated records permanently purged from MongoDB Atlas. Removed applications: {deleted_mutations_count}."
+        })
+    except Exception:
+        pass
+        
+    return {
+        "status": "success",
+        "message": f"ইউজার '{user_name}' ({user_id}) এবং তার সংশ্লিষ্ট সকল রেকর্ড ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।",
+        "user_id": user_id,
+        "name": user_name,
+        "name_en": user_name_en,
+        "deleted_mutations_count": deleted_mutations_count
+    }
+
 
 

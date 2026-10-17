@@ -143,28 +143,61 @@ DEFAULT_MUTATIONS = [
 ]
 
 @router.get("", response_model=List[MutationApplication])
-def list_mutations(tracking: Optional[str] = None):
+def list_mutations(
+    tracking: Optional[str] = None,
+    include_hidden: Optional[bool] = None,
+    current_role: str = Depends(get_current_role)
+):
     col = db_manager.get_collection("mutations")
+    purged_col = db_manager.get_collection("purged_mutations")
+    purged_ids = {p.get("application_id") for p in purged_col.find()}
+
     existing = list(col.find())
     existing_ids = {m.get("application_id") for m in existing}
     for m in DEFAULT_MUTATIONS:
-        if m["application_id"] not in existing_ids:
+        if m["application_id"] not in existing_ids and m["application_id"] not in purged_ids:
             col.insert_one(dict(m))
     existing = list(col.find())
+
+    # Role-based visibility scoping:
+    # Only SYSTEM_ADMIN or ADMIN can see hidden mutations unless include_hidden is requested
+    is_admin = current_role in ["SYSTEM_ADMIN", "ADMIN"]
+    should_include_hidden = include_hidden if (include_hidden is not None and is_admin) else is_admin
+
+    if not should_include_hidden:
+        existing = [m for m in existing if not m.get("is_hidden", False)]
+
     if tracking:
         return [m for m in existing if tracking.lower() in m.get("tracking_number", "").lower()]
     return existing
 
 @router.get("/{app_id}", response_model=MutationApplication)
-def get_mutation(app_id: str):
+def get_mutation(
+    app_id: str,
+    current_role: str = Depends(get_current_role)
+):
     col = db_manager.get_collection("mutations")
+    purged_col = db_manager.get_collection("purged_mutations")
+    purged_ids = {p.get("application_id") for p in purged_col.find()}
+
     app = col.find_one({"application_id": app_id})
     if not app:
+        app = col.find_one({"tracking_number": app_id})
+    if not app and app_id not in purged_ids:
         for m in DEFAULT_MUTATIONS:
             if m["application_id"] == app_id:
                 col.insert_one(dict(m))
-                return col.find_one({"application_id": app_id})
+                app = col.find_one({"application_id": app_id})
+                break
+    if not app:
         raise HTTPException(status_code=404, detail="Mutation application not found")
+
+    # If hidden and non-admin, deny access
+    if app.get("is_hidden", False) and current_role not in ["SYSTEM_ADMIN", "ADMIN"]:
+        raise HTTPException(
+            status_code=404,
+            detail="আবেদনটি বর্তমানে সাময়িকভাবে স্থগিত বা অনুপলব্ধ রয়েছে।"
+        )
     return app
 
 @router.post("", response_model=MutationApplication, status_code=status.HTTP_201_CREATED)
@@ -330,11 +363,16 @@ def advance_mutation_status(
 
     return updated_app
 
-@router.delete("/{app_id}")
-def cancel_or_delete_mutation(
+@router.post("/{app_id}/hide")
+def hide_mutation_temporarily(
     app_id: str,
     current_role: str = Depends(get_current_role)
 ):
+    if current_role not in ["SYSTEM_ADMIN", "ADMIN"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="শুধুমাত্র সিস্টেম অ্যাডমিনিস্ট্রেটর নামজারি আবেদন সাময়িক স্থগিত বা প্রত্যাহার করতে পারেন।"
+        )
     col = db_manager.get_collection("mutations")
     app = col.find_one({"application_id": app_id})
     if not app:
@@ -343,8 +381,163 @@ def cancel_or_delete_mutation(
         raise HTTPException(status_code=404, detail="Mutation application not found")
 
     target_id = app.get("application_id", app_id)
-    col.delete_one({"application_id": target_id})
+    now_iso = datetime.now(timezone.utc).isoformat()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    col.update_one(
+        {"application_id": target_id},
+        {"$set": {
+            "is_hidden": True,
+            "hidden_at": now_iso,
+            "hidden_by": current_role
+        }}
+    )
+
+    # Cryptographic Audit Ledger Entry
+    try:
+        audit_col = db_manager.get_collection("audit_logs")
+        all_logs = list(audit_col.find())
+        prev_log = all_logs[-1] if all_logs else None
+        prev_hash = prev_log.get("current_hash", "0000" * 16) if prev_log else "0000" * 16
+        curr_hash = calculate_sha256(f"{target_id}-SUSPENDED-{now_str}".encode())
+
+        audit_col.insert_one({
+            "record_id": f"AUD-{datetime.now().strftime('%Y')}-{str(len(all_logs) + 1).zfill(5)}",
+            "action": f"Mutation {target_id} temporarily suspended by Admin",
+            "actor": f"USR-{current_role}",
+            "role": "System Administrator",
+            "timestamp": now_str,
+            "result": "Suspended",
+            "previous_hash": prev_hash,
+            "current_hash": curr_hash,
+            "integrity_status": "Consensus Verified",
+            "details": f"Mutation application {target_id} was temporarily removed from Citizen, Land Officer, and AC Land visibility by Admin."
+        })
+    except Exception:
+        pass
+
+    updated = col.find_one({"application_id": target_id})
+    updated.pop("_id", None)
     return {
         "status": "SUCCESS",
-        "message": f"Mutation application {target_id} successfully cancelled and withdrawn from all officer queues."
+        "message": f"নামজারি আবেদন {target_id} সাময়িকভাবে স্থগিত করা হয়েছে। সাধারণ নাগরিক ও কর্মকর্তাদের কাছে এটি আর দৃশ্যমান নয়।",
+        "application": updated
+    }
+
+@router.post("/{app_id}/restore")
+def restore_mutation_visibility(
+    app_id: str,
+    current_role: str = Depends(get_current_role)
+):
+    if current_role not in ["SYSTEM_ADMIN", "ADMIN"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="শুধুমাত্র সিস্টেম অ্যাডমিনিস্ট্রেটর স্থগিত নামজারি আবেদন পুনরুদ্ধার করতে পারেন।"
+        )
+    col = db_manager.get_collection("mutations")
+    app = col.find_one({"application_id": app_id})
+    if not app:
+        app = col.find_one({"tracking_number": app_id})
+    if not app:
+        raise HTTPException(status_code=404, detail="Mutation application not found")
+
+    target_id = app.get("application_id", app_id)
+    now_iso = datetime.now(timezone.utc).isoformat()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    col.update_one(
+        {"application_id": target_id},
+        {"$set": {
+            "is_hidden": False,
+            "restored_at": now_iso,
+            "restored_by": current_role
+        }}
+    )
+
+    # Cryptographic Audit Ledger Entry
+    try:
+        audit_col = db_manager.get_collection("audit_logs")
+        all_logs = list(audit_col.find())
+        prev_log = all_logs[-1] if all_logs else None
+        prev_hash = prev_log.get("current_hash", "0000" * 16) if prev_log else "0000" * 16
+        curr_hash = calculate_sha256(f"{target_id}-RESTORED-{now_str}".encode())
+
+        audit_col.insert_one({
+            "record_id": f"AUD-{datetime.now().strftime('%Y')}-{str(len(all_logs) + 1).zfill(5)}",
+            "action": f"Mutation {target_id} restored to active visibility",
+            "actor": f"USR-{current_role}",
+            "role": "System Administrator",
+            "timestamp": now_str,
+            "result": "Restored",
+            "previous_hash": prev_hash,
+            "current_hash": curr_hash,
+            "integrity_status": "Consensus Verified",
+            "details": f"Mutation application {target_id} re-enabled by Admin and made visible to all roles with full history intact."
+        })
+    except Exception:
+        pass
+
+    updated = col.find_one({"application_id": target_id})
+    updated.pop("_id", None)
+    return {
+        "status": "SUCCESS",
+        "message": f"নামজারি আবেদন {target_id} সফলভাবে পুনরুদ্ধার করা হয়েছে। নাগরিক ও সকল কর্মকর্তার নিকট এটি পুনরায় দৃশ্যমান।",
+        "application": updated
+    }
+
+@router.delete("/{app_id}")
+def cancel_or_delete_mutation(
+    app_id: str,
+    current_role: str = Depends(get_current_role)
+):
+    col = db_manager.get_collection("mutations")
+    purged_col = db_manager.get_collection("purged_mutations")
+
+    app = col.find_one({"application_id": app_id})
+    if not app:
+        app = col.find_one({"tracking_number": app_id})
+    if not app:
+        raise HTTPException(status_code=404, detail="Mutation application not found")
+
+    target_id = app.get("application_id", app_id)
+    col.delete_one({"application_id": target_id})
+
+    # Save to tombstone to prevent re-seeding
+    purged_col.update_one(
+        {"application_id": target_id},
+        {"$set": {
+            "application_id": target_id,
+            "purged_at": datetime.now(timezone.utc).isoformat(),
+            "purged_by": current_role
+        }},
+        upsert=True
+    )
+
+    # Write audit log for cryptographic ledger
+    try:
+        audit_col = db_manager.get_collection("audit_logs")
+        all_logs = list(audit_col.find())
+        prev_log = all_logs[-1] if all_logs else None
+        prev_hash = prev_log.get("current_hash", "0000" * 16) if prev_log else "0000" * 16
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        curr_hash = calculate_sha256(f"{target_id}-DELETED-{now_str}".encode())
+        
+        audit_col.insert_one({
+            "record_id": f"AUD-{datetime.now().strftime('%Y')}-{str(len(all_logs) + 1).zfill(5)}",
+            "action": f"Mutation application {target_id} purged from database",
+            "actor": f"USR-{current_role}",
+            "role": "System Administrator (Root Override)" if current_role in ["SYSTEM_ADMIN", "ADMIN"] else current_role,
+            "timestamp": now_str,
+            "result": "Purged",
+            "previous_hash": prev_hash,
+            "current_hash": curr_hash,
+            "integrity_status": "Consensus Verified",
+            "details": f"Mutation case {target_id} was removed from MongoDB Atlas and active queues by {current_role}."
+        })
+    except Exception:
+        pass
+
+    return {
+        "status": "SUCCESS",
+        "message": f"Mutation application {target_id} successfully cancelled and purged from database."
     }

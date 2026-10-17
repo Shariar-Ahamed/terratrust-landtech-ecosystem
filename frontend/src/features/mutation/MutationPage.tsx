@@ -32,7 +32,8 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  History
 } from 'lucide-react';
 
 const getLocalizedApplicantName = (name?: string, lang?: string) => {
@@ -282,6 +283,10 @@ export const MutationPage: React.FC = () => {
 
   // Role-Based Application Scoping (Enterprise Security & Privacy)
   const roleScopedApps = applications.filter((app) => {
+    // Hidden applications removed by Admin are strictly invisible to Citizen, Land Officer, AC Land & Auditor
+    if (app.is_hidden && !isAdmin) {
+      return false;
+    }
     if (isCitizen) {
       // Citizen sees their own applications (matching NID, persona name, synthetic citizen NID, or citizen role)
       return (
@@ -916,6 +921,130 @@ export const MutationPage: React.FC = () => {
         : `Application ${targetTracking} was successfully withdrawn and removed from all officer queues.`
     );
     setTimeout(() => setActionSuccessMsg(''), 5000);
+  };
+
+  // System Admin Master Force Handlers
+  const handleAdminForceApprove = async () => {
+    if (!activeApp) return;
+    const note = language === 'bn'
+      ? 'সিস্টেম অ্যাডমিনিস্ট্রেটর কর্তৃক জরুরি প্রশাসনিক আদেশে সরাসরি নামজারি মঞ্জুর এবং ১,১৫০/- টাকা DCR ছাড়পত্র অনুমোদিত।'
+      : 'System Administrator issued executive order granting final mutation approval and releasing DCR certificate.';
+
+    const paymentData = {
+      payment_status: 'PAID',
+      payment_amount: 1150,
+      payment_method: 'সরকারি কোষাগার (Admin Override)',
+      payment_txn_id: `TXN-ADMIN-${Math.floor(100000 + Math.random() * 900000)}`,
+      payment_date: new Date().toISOString()
+    };
+
+    const updated = applications.map((app) => {
+      if (app.application_id === activeApp.application_id) {
+        return {
+          ...app,
+          status: 'APPROVED' as MutationStage,
+          ...paymentData,
+          timeline: [
+            ...app.timeline,
+            {
+              stage: 'APPROVED' as MutationStage,
+              timestamp: new Date().toISOString(),
+              actor_role: 'SYSTEM_ADMIN' as UserRole,
+              note
+            }
+          ],
+          reviewer_comments: note
+        };
+      }
+      return app;
+    });
+
+    setApplications(updated);
+    setActionSuccessMsg(
+      language === 'bn'
+        ? `✓ [ADMIN OVERRIDE] আবেদন ${activeApp.tracking_number} সরাসরি অনুমোদন করা হয়েছে এবং নতুন খতিয়ান ও DCR সৃষ্টি হয়েছে!`
+        : `✓ [ADMIN OVERRIDE] Application ${activeApp.tracking_number} was force-approved and DCR certificate released!`
+    );
+    setTimeout(() => setActionSuccessMsg(''), 5000);
+
+    await apiService.advanceMutationStatus(activeApp.application_id, 'APPROVED', note, paymentData);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
+  };
+
+  const handleAdminForceReject = async () => {
+    if (!activeApp) return;
+    const note = language === 'bn'
+      ? 'সিস্টেম অ্যাডমিনিস্ট্রেটর কর্তৃক বিশেষ অডিট ও প্রশাসনিক তদন্তে ত্রুটির কারণে আবেদনটি নামঞ্জুর ও বাতিল করা হলো।'
+      : 'System Administrator dismissed the application due to audit finding or administrative order.';
+
+    const updated = applications.map((app) => {
+      if (app.application_id === activeApp.application_id) {
+        return {
+          ...app,
+          status: 'REJECTED' as MutationStage,
+          timeline: [
+            ...app.timeline,
+            {
+              stage: 'REJECTED' as MutationStage,
+              timestamp: new Date().toISOString(),
+              actor_role: 'SYSTEM_ADMIN' as UserRole,
+              note
+            }
+          ],
+          reviewer_comments: note
+        };
+      }
+      return app;
+    });
+
+    setApplications(updated);
+    setActionSuccessMsg(
+      language === 'bn'
+        ? `⚠️ [ADMIN OVERRIDE] আবেদন ${activeApp.tracking_number} সরাসরি নামঞ্জুর করা হয়েছে!`
+        : `⚠️ [ADMIN OVERRIDE] Application ${activeApp.tracking_number} was force-dismissed!`
+    );
+    setTimeout(() => setActionSuccessMsg(''), 5000);
+
+    await apiService.advanceMutationStatus(activeApp.application_id, 'REJECTED', note);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
+  };
+
+  const handleAdminReopenCase = async () => {
+    if (!activeApp) return;
+    const note = language === 'bn'
+      ? 'সিস্টেম অ্যাডমিনিস্ট্রেটর কর্তৃক আবেদনটি পুনরায় তদন্ত ও বিচারিক শুনানির জন্য এজলাসে উন্মুক্ত করা হলো।'
+      : 'System Administrator reopened the case and reassigned to active inquiry docket.';
+
+    const updated = applications.map((app) => {
+      if (app.application_id === activeApp.application_id) {
+        return {
+          ...app,
+          status: 'IN_REVIEW' as MutationStage,
+          timeline: [
+            ...app.timeline,
+            {
+              stage: 'IN_REVIEW' as MutationStage,
+              timestamp: new Date().toISOString(),
+              actor_role: 'SYSTEM_ADMIN' as UserRole,
+              note
+            }
+          ],
+          reviewer_comments: note
+        };
+      }
+      return app;
+    });
+
+    setApplications(updated);
+    setActionSuccessMsg(
+      language === 'bn'
+        ? `✓ [ADMIN OVERRIDE] আবেদন ${activeApp.tracking_number} পুনর্বিবেচনার জন্য তদন্ত ও শুনানিতে ফেরত নেওয়া হয়েছে!`
+        : `✓ [ADMIN OVERRIDE] Application ${activeApp.tracking_number} was reopened for inquiry!`
+    );
+    setTimeout(() => setActionSuccessMsg(''), 5000);
+
+    await apiService.advanceMutationStatus(activeApp.application_id, 'IN_REVIEW', note);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
   };
 
 
@@ -2078,6 +2207,106 @@ export const MutationPage: React.FC = () => {
                       <Search className="w-3.5 h-3.5" />
                       <span>{language === 'bn' ? 'ক্রিপ্টোগ্রাফিক অডিট লেজার পরিদর্শন করুন' : 'Verify in Cryptographic Ledger'}</span>
                     </Link>
+                  </div>
+                </div>
+              )}
+
+              {/* System Admin Master Override & Emergency Control Suite */}
+              {isAdmin && activeApp && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#072415] via-[#0C3F24] to-[#072415] text-white border-2 border-[#D4AF37]/80 shadow-xl space-y-3.5 relative overflow-hidden">
+                  <div className="absolute right-0 top-0 w-36 h-36 bg-gradient-to-bl from-[#D4AF37]/15 to-transparent rounded-bl-full pointer-events-none" />
+
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 border-b border-white/15 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-[#D4AF37] text-[#07361E] flex items-center justify-center font-black shadow-md shrink-0">
+                        <Shield className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs sm:text-sm font-black tracking-wide text-[#F3E5AB]">
+                            {language === 'bn' ? 'সিস্টেম অ্যাডমিন মাস্টার এক্সেস কনসোল' : 'System Admin Master Control Suite'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded text-[10px] bg-red-600 font-mono font-bold tracking-wider shadow-2xs">
+                            ROOT OVERRIDE
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-emerald-200/90 leading-tight mt-0.5">
+                          {language === 'bn'
+                            ? 'যেকোনো ধাপে থাকা আবেদনকে সরাসরি মাস্টার অনুমোদন, বাতিল, শুনানিতে পুনর্বিবেচনা বা ক্লাউড থেকে স্থায়ীভাবে ডিলিট করার ক্ষমতা।'
+                            : 'Executive override authority to force-approve, dismiss, reopen, or permanently purge case from database.'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono font-black">
+                      <Badge variant="warning" size="sm">
+                        SYSTEM_ADMIN
+                      </Badge>
+                    </span>
+                  </div>
+
+                  {/* Master Action Grid */}
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    {/* 1. Force Approve */}
+                    {activeApp.status !== 'APPROVED' && (
+                      <button
+                        type="button"
+                        onClick={handleAdminForceApprove}
+                        className="px-3.5 py-2 bg-[#D4AF37] hover:bg-[#E5BE42] text-[#07361E] text-xs font-black rounded-xl shadow-md transition-all hover:scale-102 flex items-center gap-1.5 cursor-pointer border border-[#F3E5AB]"
+                        title={language === 'bn' ? 'জরুরি প্রশাসনিক আদেশে সরাসরি নামজারি মঞ্জুর এবং DCR ছাড়পত্র প্রস্তুত করুন' : 'Bypass pending checks and immediately grant final approval'}
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-[#07361E]" />
+                        <span>{language === 'bn' ? 'মাস্টার ফোর্স অনুমোদন (Force Approve)' : 'Force Approve Case'}</span>
+                      </button>
+                    )}
+
+                    {/* 2. Force Dismiss */}
+                    {activeApp.status !== 'REJECTED' && (
+                      <button
+                        type="button"
+                        onClick={handleAdminForceReject}
+                        className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                        title={language === 'bn' ? 'প্রশাসনিক সিদ্ধান্তে অবিলম্বে আবেদনটি নামঞ্জুর করুন' : 'Dismiss this application immediately'}
+                      >
+                        <X className="w-4 h-4" />
+                        <span>{language === 'bn' ? 'মাস্টার নামঞ্জুর (Force Dismiss)' : 'Force Dismiss'}</span>
+                      </button>
+                    )}
+
+                    {/* 3. Reopen / Rollback Case to Inquiry */}
+                    {(activeApp.status === 'APPROVED' || activeApp.status === 'REJECTED' || activeApp.status === 'AWAITING_PAYMENT') && (
+                      <button
+                        type="button"
+                        onClick={handleAdminReopenCase}
+                        className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                        title={language === 'bn' ? 'আবেদনটিকে পুনরায় তদন্ত ও শুনানির ধাপে ফিরিয়ে আনুন' : 'Revert case status back to inquiry bench'}
+                      >
+                        <History className="w-4 h-4" />
+                        <span>{language === 'bn' ? 'শুনানিতে পুনর্বিবেচনা (Reopen to Inquiry)' : 'Reopen to Inquiry'}</span>
+                      </button>
+                    )}
+
+                    {/* 4. Direct Offline Treasury Challan Confirmation */}
+                    {activeApp.status === 'AWAITING_PAYMENT' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCompletePayment('echallan', `ECH-ADMIN-${Math.floor(100000 + Math.random() * 900000)}`)}
+                        className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CreditCard className="w-4 h-4 text-[#F3E5AB]" />
+                        <span>{language === 'bn' ? 'অ্যাডমিন চালান এন্ট্রি (Release DCR)' : 'Admin Challan Entry'}</span>
+                      </button>
+                    )}
+
+                    {/* 5. Permanent Delete Application */}
+                    <button
+                      type="button"
+                      onClick={() => setShowCancelModal(true)}
+                      className="px-3.5 py-2 bg-red-950/90 hover:bg-red-900 text-red-200 border border-red-500/50 text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer sm:ml-auto"
+                      title={language === 'bn' ? 'ভুল বা টেস্ট আবেদনটি ক্লাউড ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলুন' : 'Permanently purge this record from MongoDB Atlas'}
+                    >
+                      <Trash2 className="w-4 h-4 text-red-400" />
+                      <span>{language === 'bn' ? 'স্থায়ীভাবে মুছুন (Permanent Purge)' : 'Purge Record'}</span>
+                    </button>
                   </div>
                 </div>
               )}

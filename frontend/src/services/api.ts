@@ -10,7 +10,8 @@ import type {
   GeminiOCRResponse,
   GeminiStatusResponse,
   LandRecordCreatePayload,
-  LandRecordCreateResponse
+  LandRecordCreateResponse,
+  AdminUserAccount
 } from '../types';
 import { initialLandRecords, initialMutations, initialAuditLogs, initialDeeds, defaultSystemHealth } from '../data/mockData';
 
@@ -408,6 +409,36 @@ export const apiService = {
     }
   },
 
+  async hideMutation(appId: string): Promise<MutationApplication> {
+    const res = await fetch(`${API_BASE}/mutations/${appId}/hide`, {
+      method: 'POST',
+      headers: getHeaders(),
+      signal: AbortSignal.timeout(3000)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Failed to hide mutation application');
+    }
+    const data = await res.json();
+    notifyMutationUpdate();
+    return data.application;
+  },
+
+  async restoreMutation(appId: string): Promise<MutationApplication> {
+    const res = await fetch(`${API_BASE}/mutations/${appId}/restore`, {
+      method: 'POST',
+      headers: getHeaders(),
+      signal: AbortSignal.timeout(3000)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Failed to restore mutation application');
+    }
+    const data = await res.json();
+    notifyMutationUpdate();
+    return data.application;
+  },
+
   async cancelMutation(appId: string): Promise<boolean> {
     try {
       const res = await fetch(`${API_BASE}/mutations/${appId}`, {
@@ -673,6 +704,114 @@ export const apiService = {
       throw new Error(errData.detail || `HTTP Error ${res.status}`);
     }
 
+    return await res.json();
+  },
+
+  async getAdminUsers(): Promise<AdminUserAccount[]> {
+    try {
+      const res = await fetch(`${API_BASE}/auth/users`, {
+        headers: getHeaders(),
+        signal: AbortSignal.timeout(3000)
+      });
+      if (!res.ok) throw new Error('Failed to fetch admin users');
+      const data = await res.json();
+      return data.users || [];
+    } catch {
+      // Fallback synthetic users matching all 5 persona roles
+      return [
+        {
+          user_id: 'USR-CITIZEN-001',
+          username: '01711987654',
+          password: 'password123',
+          role: 'CITIZEN',
+          name: 'মোছাঃ ফারহানা ইসলাম',
+          name_en: 'Farhana Islam',
+          phone: '01711-987654',
+          email: 'citizen@terratrust.gov.bd',
+          organization: 'সাধারণ নাগরিক / জমির মালিক',
+          nid: 'SYNTH-NID-1985010203',
+          status: 'ACTIVE'
+        },
+        {
+          user_id: 'USR-OFFICER-002',
+          username: '01819234567',
+          password: 'password123',
+          role: 'LAND_OFFICER',
+          name: 'মোঃ কামরুল হাসান',
+          name_en: 'Md. Kamrul Hasan',
+          phone: '01819-234567',
+          email: 'officer@terratrust.gov.bd',
+          organization: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা)',
+          nid: 'SYNTH-NID-1978051214',
+          status: 'ACTIVE'
+        },
+        {
+          user_id: 'USR-ACLAND-003',
+          username: '01912345678',
+          password: 'password123',
+          role: 'APPROVING_OFFICER',
+          name: 'সালমা বেগম',
+          name_en: 'Salma Begum (BCS Admin)',
+          phone: '01912-345678',
+          email: 'acland@terratrust.gov.bd',
+          organization: 'সহকারী কমিশনার (ভূমি) / এসি ল্যান্ড',
+          nid: 'SYNTH-NID-1982030999',
+          status: 'ACTIVE'
+        },
+        {
+          user_id: 'USR-AUDITOR-004',
+          username: '01611456789',
+          password: 'password123',
+          role: 'AUDITOR',
+          name: 'তানভীর আহমেদ',
+          name_en: 'Tanvir Ahmed, CISA',
+          phone: '01611-456789',
+          email: 'auditor@terratrust.gov.bd',
+          organization: 'সিস্টেম ও ক্রিপ্টোগ্রাফিক কমপ্লায়েন্স অডিটর',
+          nid: 'SYNTH-NID-1989112233',
+          status: 'ACTIVE'
+        },
+        {
+          user_id: 'USR-ADMIN-005',
+          username: '01552567890',
+          password: 'password123',
+          role: 'SYSTEM_ADMIN',
+          name: 'ইঞ্জিনিয়ার শরিফুল হক',
+          name_en: 'Engr. Shariful Haque',
+          phone: '01552-567890',
+          email: 'admin@terratrust.gov.bd',
+          organization: 'ভূমি রেকর্ড ও জরিপ অধিদপ্তর',
+          nid: 'SYNTH-NID-1990001122',
+          status: 'ACTIVE'
+        }
+      ];
+    }
+  },
+
+  async updateAdminUser(userId: string, payload: Partial<AdminUserAccount>): Promise<{ status: string; message: string; user?: AdminUserAccount }> {
+    const res = await fetch(`${API_BASE}/auth/users/${userId}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'ইউজার তথ্য ও ক্রেডেনশিয়াল হালনাগাদ করতে ব্যর্থ হয়েছে');
+    }
+    return await res.json();
+  },
+
+  async deleteAdminUser(userId: string): Promise<{ status: string; message: string; user_id: string; deleted_mutations_count: number }> {
+    const res = await fetch(`${API_BASE}/auth/users/${userId}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'ইউজার ডাটাবেজ থেকে মুছে ফেলতে ব্যর্থ হয়েছে');
+    }
     return await res.json();
   }
 };
