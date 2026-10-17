@@ -8,7 +8,7 @@ export type ReviewStatus = 'PENDING_REVIEW' | 'REVIEWED_AND_CONFIRMED' | 'REJECT
 
 export type VerificationStatus = 'VERIFIED' | 'TAMPER_DETECTED' | 'SAMPLE_MATCH' | 'DISCREPANCY_FOUND';
 
-export type MutationStage = 'DRAFT' | 'SUBMITTED' | 'IN_REVIEW' | 'NEEDS_CORRECTION' | 'APPROVED' | 'REJECTED';
+export type MutationStage = 'DRAFT' | 'SUBMITTED' | 'IN_REVIEW' | 'NEEDS_CORRECTION' | 'AWAITING_PAYMENT' | 'APPROVED' | 'REJECTED';
 
 export type UserRole =
   | 'CITIZEN'
@@ -94,6 +94,7 @@ export interface MutationApplication {
   tracking_number: string;
   applicant_name: string;
   applicant_nid: string;
+  applicant_role?: string;
   applicant_phone?: string;
   deed_number: string;
   target_khatian_number: string;
@@ -106,6 +107,11 @@ export interface MutationApplication {
   updated_at?: string;
   timeline: MutationTimelineEvent[];
   reviewer_comments?: string;
+  payment_status?: 'UNPAID' | 'PAID' | string;
+  payment_amount?: number;
+  payment_method?: string;
+  payment_txn_id?: string;
+  payment_date?: string;
 }
 
 export interface AuditLogEntry {

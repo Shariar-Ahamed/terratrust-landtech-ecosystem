@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
-import { apiService } from '../../services/api';
+import { apiService, subscribeMutationUpdates } from '../../services/api';
 import { initialMutations } from '../../data/mockData';
 import type { MutationApplication, MutationStage, UserRole } from '../../types';
 import { Card } from '../../components/common/Card';
@@ -16,6 +16,7 @@ import {
   Clock,
   AlertCircle,
   Printer,
+  FileText,
   Send,
   X,
   Shield,
@@ -24,7 +25,14 @@ import {
   User,
   GitBranch,
   Trash2,
-  FileEdit
+  FileEdit,
+  CreditCard,
+  Scale,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 const getLocalizedApplicantName = (name?: string, lang?: string) => {
@@ -65,6 +73,31 @@ const getLocalizedMouza = (mouza?: string, lang?: string) => {
   return mouzaMap[mouza.trim()] || mouza;
 };
 
+const toBengaliNumber = (num?: number | string | null): string => {
+  if (num === undefined || num === null) return '';
+  const str = String(num);
+  const bengaliDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return str.replace(/[0-9]/g, (d) => bengaliDigits[parseInt(d, 10)]);
+};
+
+const getLocalizedReviewerComments = (comment?: string, lang?: string): string => {
+  if (!comment) return '';
+  if (lang !== 'bn') return comment;
+
+  let translated = comment;
+  translated = translated.replace(/Applicant successfully paid BDT 1,150 government DCR fee via Ekpay Card/gi, 'আবেদনকারী একপে কার্ডের মাধ্যমে সরকারি ১,১৫০/- টাকা ডিসিআর ফি সফলভাবে পরিশোধ করেছেন');
+  translated = translated.replace(/Applicant successfully paid BDT 1,150 government DCR fee via bKash/gi, 'আবেদনকারী বিকাশ অনলাইন গেটওয়ের মাধ্যমে সরকারি ১,১৫০/- টাকা ডিসিআর ফি সফলভাবে পরিশোধ করেছেন');
+  translated = translated.replace(/Applicant successfully paid BDT 1,150 government DCR fee via Nagad/gi, 'আবেদনকারী নগদ অনলাইন গেটওয়ের মাধ্যমে সরকারি ১,১৫০/- টাকা ডিসিআর ফি সফলভাবে পরিশোধ করেছেন');
+  translated = translated.replace(/Applicant successfully paid BDT 1,150 government DCR fee via online e-Challan/gi, 'আবেদনকারী অনলাইন ই-চালানের মাধ্যমে সরকারি ১,১৫০/- টাকা ডিসিআর ফি সফলভাবে পরিশোধ করেছেন');
+  translated = translated.replace(/Applicant successfully paid BDT 1,150 government DCR fee/gi, 'আবেদনকারী সরকারি ১,১৫০/- টাকা ডিসিআর ফি সফলভাবে পরিশোধ করেছেন');
+  translated = translated.replace(/Transaction ID:/gi, 'ট্রানজেকশন আইডি:');
+  translated = translated.replace(/Approved and closed/gi, 'অনুমোদিত ও নিষ্পত্তিকৃত');
+  translated = translated.replace(/Discrepancy detected in submitted documents/gi, 'দাখিলকৃত নথিপত্রে তথ্যের গড়মিল পরিলক্ষিত হয়েছে');
+
+  return translated;
+};
+
+
 const getLocalizedTimelineNote = (note?: string, _stage?: string, lang?: string) => {
   if (!note) return '';
   if (lang === 'bn') return note;
@@ -90,8 +123,12 @@ const getLocalizedTimelineNote = (note?: string, _stage?: string, lang?: string)
       'On-ground field inspection report submitted by Land Officer.',
     'নথিতে তথ্যের গড়মিল পরিলক্ষিত হওয়ায় আবেদনকারীর নিকট সংশোধনের নির্দেশ।':
       'Discrepancy detected in submitted documents; correction requested from applicant.',
+    'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।':
+      'AC Land reviewed inquiry report, approved mutation, and issued order for BDT 1,150 DCR fee payment.',
     'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং জমাভাগ খতিয়ান অনুমোদিত।':
       'AC Land reviewed inquiry report, approved mutation, and authorized new Jamabhag Khatian.',
+    'আবেদনকারী নাগরিক কর্তৃক ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি অনলাইন ই-চালানে সফলভাবে পরিশোধিত।':
+      'Applicant successfully paid BDT 1,150 government DCR fee via online e-Challan.',
     'নামজারি খতিয়ান অনুমোদিত ও ডিসিআর ফি পরিশোধিত।':
       'Mutation khatian approved and DCR treasury fee payment verified.',
     'আবেদন নামঞ্জুর করা হয়েছে।':
@@ -100,6 +137,9 @@ const getLocalizedTimelineNote = (note?: string, _stage?: string, lang?: string)
 
   if (directMap[trimmed]) return directMap[trimmed];
 
+  if (trimmed.includes('ফি পরিশোধ') || trimmed.includes('DCR ফি') || trimmed.includes('পরিশোধ সম্পন্ন')) {
+    return 'Government DCR treasury fee payment verified and settled.';
+  }
   if (trimmed.includes('আবেদন দাখিল')) {
     if (trimmed.includes('দলিল রেফারেন্স')) {
       return trimmed.replace('আবেদন দাখিল করা হয়েছে। দলিল রেফারেন্স:', 'Application submitted. Deed Ref:');
@@ -132,6 +172,7 @@ export const MutationPage: React.FC = () => {
   const [searchTracking, setSearchTracking] = useState<string>('');
   const [showNewModal, setShowNewModal] = useState<boolean>(false);
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
+  const [showOrderSheetModal, setShowOrderSheetModal] = useState<boolean>(false);
   const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
   const [isSubmittingApp, setIsSubmittingApp] = useState<boolean>(false);
   const [isCancellingApp, setIsCancellingApp] = useState<boolean>(false);
@@ -146,9 +187,39 @@ export const MutationPage: React.FC = () => {
   const [editExplanation, setEditExplanation] = useState<string>('');
   const [isResubmittingCorrection, setIsResubmittingCorrection] = useState<boolean>(false);
 
+  // DCR Treasury Payment Gateway State
+  const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
+  const [paymentMethod, setPaymentMethod] = useState<'bkash' | 'nagad' | 'echallan' | 'card'>('bkash');
+  const [paymentPhone, setPaymentPhone] = useState<string>('');
+  const [paymentPin, setPaymentPin] = useState<string>('');
+  const [paymentOtp, setPaymentOtp] = useState<string>('');
+  const [paymentCardNumber, setPaymentCardNumber] = useState<string>('');
+  const [paymentCardExpiry, setPaymentCardExpiry] = useState<string>('');
+  const [paymentCardCvv, setPaymentCardCvv] = useState<string>('');
+  const [paymentChallanNo, setPaymentChallanNo] = useState<string>('');
+  const [paymentError, setPaymentError] = useState<string>('');
+  const [isProcessingPayment, setIsProcessingPayment] = useState<boolean>(false);
+
+  const openPaymentModal = () => {
+    setPaymentPhone('');
+    setPaymentOtp('');
+    setPaymentPin('');
+    setPaymentCardNumber('');
+    setPaymentCardExpiry('');
+    setPaymentCardCvv('');
+    setPaymentChallanNo('');
+    setPaymentError('');
+    setShowPaymentModal(true);
+  };
+
   // Reviewer comment input
   const [officerNote, setOfficerNote] = useState<string>('');
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string>('');
+  const [benchFilter, setBenchFilter] = useState<string>('ALL');
+  const [acLandActiveTab, setAcLandActiveTab] = useState<'hearing' | 'register'>('hearing');
+  const [benchPage, setBenchPage] = useState<number>(1);
+  const [benchSearch, setBenchSearch] = useState<string>('');
+  const [isAuditHistoryOpen, setIsAuditHistoryOpen] = useState<boolean>(false);
 
   // Form states for new application
   const [applicantName, setApplicantName] = useState<string>(
@@ -178,55 +249,60 @@ export const MutationPage: React.FC = () => {
   const isAuditor = currentRole === 'AUDITOR';
   const isAdmin = currentRole === 'SYSTEM_ADMIN' || currentRole === 'ADMIN';
 
-  // Load live mutations from backend if available
-  useEffect(() => {
-    let isMounted = true;
-    setIsLoading(true);
-    apiService.getMutations().then((data) => {
-      if (isMounted) {
+  // Load live mutations from backend with seamless real-time synchronization
+  const fetchMutations = useCallback((silent = false) => {
+    if (!silent) setIsLoading(true);
+    apiService
+      .getMutations()
+      .then((data) => {
         if (data && data.length > 0) {
           setApplications(data);
-          if (!selectedAppId || !data.some((a) => a.application_id === selectedAppId)) {
-            setSelectedAppId(data[0].application_id);
-          }
+          setSelectedAppId((prev) => (!prev || !data.some((a) => a.application_id === prev) ? data[0].application_id : prev));
         }
-        setTimeout(() => {
-          if (isMounted) setIsLoading(false);
-        }, 300);
-      }
-    }).catch(() => {
-      if (isMounted) {
-        setTimeout(() => {
-          if (isMounted) setIsLoading(false);
-        }, 300);
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
+        if (!silent) {
+          setTimeout(() => setIsLoading(false), 200);
+        }
+      })
+      .catch(() => {
+        if (!silent) {
+          setTimeout(() => setIsLoading(false), 200);
+        }
+      });
   }, []);
+
+  useEffect(() => {
+    fetchMutations(false);
+    const unsubscribe = subscribeMutationUpdates(() => fetchMutations(true));
+    const interval = setInterval(() => fetchMutations(true), 3000);
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+    };
+  }, [fetchMutations]);
 
   // Role-Based Application Scoping (Enterprise Security & Privacy)
   const roleScopedApps = applications.filter((app) => {
     if (isCitizen) {
-      // Citizen only sees their own applications (matching NID or name)
+      // Citizen sees their own applications (matching NID, persona name, synthetic citizen NID, or citizen role)
       return (
         app.applicant_nid === currentPersona.nid ||
         app.applicant_name === currentPersona.name ||
         app.applicant_name?.toLowerCase().includes('ফারহানা') ||
         app.applicant_name?.toLowerCase().includes('farhana') ||
-        app.applicant_nid === 'SYNTH-NID-1985010203'
+        app.applicant_nid === 'SYNTH-NID-1985010203' ||
+        app.applicant_role === 'CITIZEN'
       );
     }
     if (isLandOfficer) {
-      // Land Officer only sees applications in SUBMITTED, IN_REVIEW, or NEEDS_CORRECTION
-      return app.status === 'SUBMITTED' || app.status === 'IN_REVIEW' || app.status === 'NEEDS_CORRECTION';
+      // Land Officer sees applications in SUBMITTED, IN_REVIEW, NEEDS_CORRECTION, and AWAITING_PAYMENT
+      return app.status === 'SUBMITTED' || app.status === 'IN_REVIEW' || app.status === 'NEEDS_CORRECTION' || app.status === 'AWAITING_PAYMENT';
     }
     if (isApprovingOfficer) {
-      // AC Land sees all cases in their judicial docket: active hearings, correction requests, approved and rejected
+      // AC Land sees all cases in their judicial docket: active hearings, correction requests, awaiting fee payment, approved and rejected
       return (
         app.status === 'IN_REVIEW' ||
         app.status === 'NEEDS_CORRECTION' ||
+        app.status === 'AWAITING_PAYMENT' ||
         app.status === 'APPROVED' ||
         app.status === 'REJECTED'
       );
@@ -257,6 +333,33 @@ export const MutationPage: React.FC = () => {
 
   const activeApp = filteredApps.find((a) => a.application_id === selectedAppId) || filteredApps[0] || null;
 
+  // AC Land Bench Register Stats & Scoped Filter
+  const benchStats = {
+    total: roleScopedApps.length,
+    approved: roleScopedApps.filter((a) => a.status === 'APPROVED').length,
+    awaitingPayment: roleScopedApps.filter((a) => a.status === 'AWAITING_PAYMENT').length,
+    correction: roleScopedApps.filter((a) => a.status === 'NEEDS_CORRECTION').length,
+    rejected: roleScopedApps.filter((a) => a.status === 'REJECTED').length,
+  };
+
+  const benchFilteredApps = roleScopedApps.filter((a) => {
+    const matchesFilter = benchFilter === 'ALL' || a.status === benchFilter;
+    const q = benchSearch.trim().toLowerCase();
+    const matchesSearch = !q ||
+      a.tracking_number.toLowerCase().includes(q) ||
+      a.applicant_name.toLowerCase().includes(q) ||
+      (a.deed_number && a.deed_number.toLowerCase().includes(q)) ||
+      (a.mouza && a.mouza.toLowerCase().includes(q));
+    return matchesFilter && matchesSearch;
+  });
+
+  const BENCH_PAGE_SIZE = 5;
+  const totalBenchPages = Math.max(1, Math.ceil(benchFilteredApps.length / BENCH_PAGE_SIZE));
+  const paginatedBenchApps = benchFilteredApps.slice(
+    (benchPage - 1) * BENCH_PAGE_SIZE,
+    benchPage * BENCH_PAGE_SIZE
+  );
+
   // Authentic Bangladesh e-Mutation 4-Stage Progressive Workflow
   const workflowStages = [
     {
@@ -286,48 +389,57 @@ export const MutationPage: React.FC = () => {
     {
       step: 4,
       id: 'APPROVED',
-      labelBn: '৪. চূড়ান্ত অনুমোদন',
-      labelEn: '4. Final Approval',
-      roleBn: 'খতিয়ান ও ডিসিআর',
+      labelBn: '৪. ফি ও চূড়ান্ত DCR',
+      labelEn: '4. Fee & Final DCR',
+      roleBn: 'ডিসিআর ও খতিয়ান',
       roleEn: 'DCR & Khatian'
     }
   ];
 
   const getStepState = (stepNumber: number) => {
-    if (!activeApp) return { isPassed: false, isCurrent: false, isCorrection: false };
+    if (!activeApp) return { isPassed: false, isCurrent: false, isCorrection: false, isPaymentPending: false };
 
     if (activeApp.status === 'APPROVED') {
-      return { isPassed: true, isCurrent: stepNumber === 4, isCorrection: false };
+      return { isPassed: true, isCurrent: stepNumber === 4, isCorrection: false, isPaymentPending: false };
+    }
+
+    if (activeApp.status === 'AWAITING_PAYMENT') {
+      // Step 1, 2, 3 are completed. Step 4 (DCR Fee payment) is active!
+      if (stepNumber < 4) return { isPassed: true, isCurrent: false, isCorrection: false, isPaymentPending: false };
+      if (stepNumber === 4) return { isPassed: false, isCurrent: true, isCorrection: false, isPaymentPending: true };
+      return { isPassed: false, isCurrent: false, isCorrection: false, isPaymentPending: false };
     }
 
     if (activeApp.status === 'IN_REVIEW') {
       // Step 1 and Step 2 are completed. Step 3 (Review & Hearing by AC Land) is active!
-      if (stepNumber < 3) return { isPassed: true, isCurrent: false, isCorrection: false };
-      if (stepNumber === 3) return { isPassed: false, isCurrent: true, isCorrection: false };
-      return { isPassed: false, isCurrent: false, isCorrection: false };
+      if (stepNumber < 3) return { isPassed: true, isCurrent: false, isCorrection: false, isPaymentPending: false };
+      if (stepNumber === 3) return { isPassed: false, isCurrent: true, isCorrection: false, isPaymentPending: false };
+      return { isPassed: false, isCurrent: false, isCorrection: false, isPaymentPending: false };
     }
 
     if (activeApp.status === 'SUBMITTED') {
       // Step 1 (Filing) is completed. Step 2 (Field Inquiry by Land Officer) is active!
-      if (stepNumber === 1) return { isPassed: true, isCurrent: false, isCorrection: false };
-      if (stepNumber === 2) return { isPassed: false, isCurrent: true, isCorrection: false };
-      return { isPassed: false, isCurrent: false, isCorrection: false };
+      if (stepNumber === 1) return { isPassed: true, isCurrent: false, isCorrection: false, isPaymentPending: false };
+      if (stepNumber === 2) return { isPassed: false, isCurrent: true, isCorrection: false, isPaymentPending: false };
+      return { isPassed: false, isCurrent: false, isCorrection: false, isPaymentPending: false };
     }
 
     if (activeApp.status === 'NEEDS_CORRECTION') {
-      // Step 1 is done. Step 2 is halted awaiting citizen correction!
-      if (stepNumber === 1) return { isPassed: true, isCurrent: false, isCorrection: false };
-      if (stepNumber === 2) return { isPassed: false, isCurrent: true, isCorrection: true };
-      return { isPassed: false, isCurrent: false, isCorrection: false };
+      // Step 1 is done. Step 2/3 is halted awaiting citizen correction!
+      if (stepNumber === 1) return { isPassed: true, isCurrent: false, isCorrection: false, isPaymentPending: false };
+      if (stepNumber === 2) return { isPassed: false, isCurrent: true, isCorrection: true, isPaymentPending: false };
+      return { isPassed: false, isCurrent: false, isCorrection: false, isPaymentPending: false };
     }
 
-    return { isPassed: false, isCurrent: stepNumber === 1, isCorrection: false };
+    return { isPassed: false, isCurrent: stepNumber === 1, isCorrection: false, isPaymentPending: false };
   };
 
   const getStageVariant = (status: MutationStage) => {
     switch (status) {
       case 'APPROVED':
         return 'success';
+      case 'AWAITING_PAYMENT':
+        return 'warning';
       case 'IN_REVIEW':
         return 'info';
       case 'NEEDS_CORRECTION':
@@ -344,7 +456,11 @@ export const MutationPage: React.FC = () => {
     if (!activeApp) return;
 
     const noteText = officerNote.trim() || (
-      nextStatus === 'APPROVED'
+      nextStatus === 'AWAITING_PAYMENT'
+        ? (language === 'bn'
+            ? 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং নাগরিকের নিকট ফি পরিশোধ ও ডাউনলোডের অনুমতি প্রেরণ।'
+            : 'AC Land reviewed inquiry report, approved mutation, and sent fee payment & download notice to citizen.')
+        : nextStatus === 'APPROVED'
         ? (language === 'bn'
             ? 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং জমাভাগ খতিয়ান অনুমোদিত।'
             : 'AC Land reviewed inquiry report, approved mutation, and authorized new Jamabhag Khatian.')
@@ -389,7 +505,11 @@ export const MutationPage: React.FC = () => {
     setApplications(updated);
     setOfficerNote('');
     setActionSuccessMsg(
-      language === 'bn'
+      nextStatus === 'AWAITING_PAYMENT'
+        ? (language === 'bn'
+            ? '✓ নামজারি মঞ্জুর করা হয়েছে এবং নাগরিকের নিকট ফি পরিশোধ ও ডাউনলোডের অনুমতি পাঠানো হয়েছে!'
+            : '✓ Mutation approved! Notice sent to citizen to pay statutory fee and download DCR.')
+        : language === 'bn'
         ? `আবেদনের স্ট্যাটাস সফলভাবে '${nextStatus}' করা হয়েছে!`
         : `Application status advanced to '${nextStatus}' successfully!`
     );
@@ -397,6 +517,222 @@ export const MutationPage: React.FC = () => {
 
     // Sync to backend API
     await apiService.advanceMutationStatus(activeApp.application_id, nextStatus, noteText);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
+  };
+
+  // Dedicated Complete Payment Handler (Citizen DCR Checkout or AC Land Offline Challan)
+  const handleCompletePayment = async (selectedMethod: string, customTxn?: string) => {
+    if (!activeApp) return;
+    setIsProcessingPayment(true);
+
+    const generatedTxn = customTxn || `TXN-EKPAY-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+    const paymentTimestamp = new Date().toISOString();
+    const methodNameMap: Record<string, { bn: string; en: string }> = {
+      bkash: { bn: 'বিকাশ (bKash)', en: 'bKash' },
+      nagad: { bn: 'নগদ (Nagad)', en: 'Nagad' },
+      echallan: { bn: 'সোনালী ব্যাংক ই-চালান', en: 'Sonali Bank e-Challan' },
+      card: { bn: 'Ekpay ভিসা/মাস্টারকার্ড', en: 'Ekpay Card' }
+    };
+
+    const methodLabel = methodNameMap[selectedMethod]?.[language === 'bn' ? 'bn' : 'en'] || 'Online e-Challan';
+
+    const noteText = (isApprovingOfficer || isLandOfficer || isAdmin) && selectedMethod === 'echallan'
+      ? (language === 'bn'
+          ? `সহকারী কমিশনার (ভূমি) কর্তৃক অফলাইন ট্রেজারি চালানে ১,১৫০/- টাকা জমা নিশ্চিতপূর্বক চূড়ান্ত অনুমোদন ও DCR ছাড়পত্র প্রদান। চালান নম্বর: ${generatedTxn}`
+          : `AC Land verified offline treasury challan deposit of BDT 1,150, granted final approval, and released DCR certificate. Challan No: ${generatedTxn}`)
+      : (language === 'bn'
+          ? `আবেদনকারী নাগরিক কর্তৃক ${methodLabel}-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: ${generatedTxn}`
+          : `Applicant successfully paid BDT 1,150 government DCR fee via ${methodLabel}. Transaction ID: ${generatedTxn}`);
+
+    const paymentData = {
+      payment_status: 'PAID',
+      payment_amount: 1150,
+      payment_method: methodLabel,
+      payment_txn_id: generatedTxn,
+      payment_date: paymentTimestamp
+    };
+
+    // Realistic civic processing animation delay
+    await new Promise((r) => setTimeout(r, 900));
+
+    // Optimistic local state update
+    const updated = applications.map((app) => {
+      if (app.application_id === activeApp.application_id) {
+        return {
+          ...app,
+          status: 'APPROVED' as MutationStage,
+          ...paymentData,
+          timeline: [
+            ...app.timeline,
+            {
+              stage: 'APPROVED' as MutationStage,
+              timestamp: paymentTimestamp,
+              actor_role: currentRole,
+              note: noteText
+            }
+          ],
+          reviewer_comments: noteText
+        };
+      }
+      return app;
+    });
+
+    setApplications(updated);
+    setIsProcessingPayment(false);
+    setShowPaymentModal(false);
+    setActionSuccessMsg(
+      (isApprovingOfficer || isLandOfficer || isAdmin) && selectedMethod === 'echallan'
+        ? (language === 'bn'
+            ? `✓ অফলাইন ট্রেজারি চালান নিশ্চিত করে চূড়ান্ত অনুমোদন সম্পন্ন! সবার নিকট DCR ও খতিয়ান ডাউনলোড প্রস্তুত।`
+            : `✓ Offline treasury challan confirmed & final approval granted! DCR & Khatian ready for download by all.`)
+        : (language === 'bn'
+            ? `✓ ১,১৫০/- টাকা সরকারি ফি সফলভাবে পরিশোধিত হয়েছে! ডিজিটাল DCR সনদ প্রস্তুত।`
+            : `✓ Government fee of BDT 1,150 successfully paid! Digital DCR Certificate unlocked.`)
+    );
+    setTimeout(() => setActionSuccessMsg(''), 5000);
+
+    // Sync to backend API
+    await apiService.advanceMutationStatus(
+      activeApp.application_id,
+      'APPROVED',
+      noteText,
+      paymentData
+    );
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
+  };
+
+  // Dedicated Validation & Confirmation Handler
+  const handleValidateAndPay = () => {
+    setPaymentError('');
+
+    if (paymentMethod === 'bkash') {
+      const cleanPhone = paymentPhone.replace(/[\s-]/g, '');
+      if (!cleanPhone) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে বিকাশ একাউন্ট নম্বর লিখুন (যেমন: 01700-000001)'
+            : 'Please enter your bKash wallet number (e.g. 01700-000001)'
+        );
+        return;
+      }
+      if (cleanPhone.length < 11) {
+        setPaymentError(
+          language === 'bn'
+            ? 'সঠিক ১১ সংখ্যার বিকাশ মোবাইল নম্বর লিখুন'
+            : 'Please enter a valid 11-digit mobile number'
+        );
+        return;
+      }
+      if (!paymentOtp.trim() || paymentOtp.trim().length < 4) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে ৪ সংখ্যার ওটিপি (OTP) লিখুন'
+            : 'Please enter the 4-digit verification OTP'
+        );
+        return;
+      }
+      if (!paymentPin.trim() || paymentPin.trim().length < 4) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে বিকাশ পিন নম্বর লিখুন'
+            : 'Please enter your secret bKash PIN'
+        );
+        return;
+      }
+    } else if (paymentMethod === 'nagad') {
+      const cleanPhone = paymentPhone.replace(/[\s-]/g, '');
+      if (!cleanPhone) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে নগদ একাউন্ট নম্বর লিখুন (যেমন: 01700-000001)'
+            : 'Please enter your Nagad wallet number (e.g. 01700-000001)'
+        );
+        return;
+      }
+      if (cleanPhone.length < 11) {
+        setPaymentError(
+          language === 'bn'
+            ? 'সঠিক ১১ সংখ্যার নগদ মোবাইল নম্বর লিখুন'
+            : 'Please enter a valid 11-digit mobile number'
+        );
+        return;
+      }
+      if (!paymentOtp.trim() || paymentOtp.trim().length < 4) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে ৪ সংখ্যার যাচাইকরণ ওটিপি লিখুন'
+            : 'Please enter the 4-digit verification OTP'
+        );
+        return;
+      }
+      if (!paymentPin.trim() || paymentPin.trim().length < 4) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে নগদ পিন নম্বর লিখুন'
+            : 'Please enter your secret Nagad PIN'
+        );
+        return;
+      }
+    } else if (paymentMethod === 'echallan') {
+      if (!paymentChallanNo.trim()) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে সোনালী ব্যাংক ই-চালান নম্বর লিখুন (যেমন: ECH-2026-894120)'
+            : 'Please enter Sonali Bank e-Challan number (e.g. ECH-2026-894120)'
+        );
+        return;
+      }
+    } else if (paymentMethod === 'card') {
+      const cleanCard = paymentCardNumber.replace(/\D/g, '');
+      if (!cleanCard || cleanCard.length < 12) {
+        setPaymentError(
+          language === 'bn'
+            ? 'অনুগ্রহ করে সঠিক ১৬ সংখ্যার কার্ড নম্বর লিখুন'
+            : 'Please enter a valid 16-digit card number'
+        );
+        return;
+      }
+      if (!paymentCardExpiry.trim() || !paymentCardExpiry.includes('/')) {
+        setPaymentError(
+          language === 'bn'
+            ? 'কার্ডের মেয়াদ (MM/YY) সঠিকভাবে লিখুন'
+            : 'Please enter valid card expiry (MM/YY)'
+        );
+        return;
+      }
+      if (!paymentCardCvv.trim() || paymentCardCvv.trim().length < 3) {
+        setPaymentError(
+          language === 'bn'
+            ? 'কার্ডের ৩ সংখ্যার CVV কোড লিখুন'
+            : 'Please enter 3-digit card CVV'
+        );
+        return;
+      }
+    }
+
+    // All mandatory fields verified! Proceed to payment
+    handleCompletePayment(paymentMethod);
+  };
+
+  // Instant Test Pay helper (prefills realistic demo data before payment)
+  const handleInstantTestPay = () => {
+    setPaymentError('');
+    if (paymentMethod === 'bkash') {
+      setPaymentPhone('01700-000001');
+      setPaymentOtp('1234');
+      setPaymentPin('9988');
+    } else if (paymentMethod === 'nagad') {
+      setPaymentPhone('01700-000001');
+      setPaymentOtp('4321');
+      setPaymentPin('8899');
+    } else if (paymentMethod === 'echallan') {
+      setPaymentChallanNo('ECH-2026-894120');
+    } else if (paymentMethod === 'card') {
+      setPaymentCardNumber('9876 5432 1098 4210');
+      setPaymentCardExpiry('12/28');
+      setPaymentCardCvv('789');
+    }
+    handleCompletePayment(paymentMethod, `TXN-INSTANT-${Math.floor(100000 + Math.random() * 900000)}`);
   };
 
   // Open correction modal prefilled with current application data
@@ -474,6 +810,7 @@ export const MutationPage: React.FC = () => {
         noteText,
         updatedFields
       );
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
     } catch (err) {
       console.error('Error persisting correction to backend:', err);
     }
@@ -522,7 +859,7 @@ export const MutationPage: React.FC = () => {
     await new Promise((r) => setTimeout(r, 700));
 
     // Optimistic local state update
-    setApplications([newApp, ...applications]);
+    setApplications((prev) => [newApp, ...prev.filter((a) => a.application_id !== newId)]);
     setSelectedAppId(newId);
     setIsSubmittingApp(false);
     setShowNewModal(false);
@@ -535,14 +872,26 @@ export const MutationPage: React.FC = () => {
     setTimeout(() => setActionSuccessMsg(''), 5000);
 
     // Sync to backend API
-    await apiService.submitMutation({
-      applicant_name: applicantName,
-      deed_number: deedNumber,
-      target_khatian_number: khatianNumber,
-      dag_number: dagNumber,
-      mouza: mouza,
-      proposed_area: proposedArea
-    });
+    try {
+      const created = await apiService.submitMutation({
+        applicant_name: applicantName,
+        applicant_nid: currentPersona.nid || 'SYNTH-NID-1985010203',
+        deed_number: deedNumber,
+        target_khatian_number: khatianNumber,
+        dag_number: dagNumber,
+        mouza: mouza,
+        proposed_area: proposedArea
+      });
+      if (created) {
+        setApplications((prev) => [
+          created,
+          ...prev.filter((a) => a.application_id !== newId && a.application_id !== created.application_id)
+        ]);
+        setSelectedAppId(created.application_id);
+      }
+    } catch (err) {
+      console.error('Error submitting mutation to backend:', err);
+    }
   };
 
   // Cancel / Withdraw Application (removes from active docket and all officer queues)
@@ -553,6 +902,7 @@ export const MutationPage: React.FC = () => {
 
     setIsCancellingApp(true);
     await apiService.cancelMutation(targetId);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
 
     const remaining = applications.filter((a) => a.application_id !== targetId);
     setApplications(remaining);
@@ -741,8 +1091,54 @@ export const MutationPage: React.FC = () => {
         )}
       </div>
 
-      {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gov-surface p-3.5 rounded-xl border border-gov-border shadow-xs">
+      {/* AC Land Executive Workflow Tabs */}
+      {isApprovingOfficer && (
+        <div className="flex items-center gap-2 border-b border-gov-border/80 pb-2">
+          <button
+            type="button"
+            onClick={() => setAcLandActiveTab('hearing')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              acLandActiveTab === 'hearing'
+                ? 'bg-gov-primary text-white shadow-xs'
+                : 'bg-gov-surface hover:bg-gray-100 text-gov-muted border border-gov-border'
+            }`}
+          >
+            <Scale className="w-4 h-4" />
+            <span>{language === 'bn' ? 'বিচারিক কার্যক্রম ও শুনানি' : 'Bench Adjudication & Hearing'}</span>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
+              acLandActiveTab === 'hearing' ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'
+            }`}>
+              {filteredApps.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAcLandActiveTab('register');
+              setBenchPage(1);
+            }}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+              acLandActiveTab === 'register'
+                ? 'bg-gov-primary text-white shadow-xs'
+                : 'bg-gov-surface hover:bg-gray-100 text-gov-muted border border-gov-border'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>{language === 'bn' ? 'এজলাস নিষ্পত্তি রেজিস্টার ও আর্কাইভ' : 'Bench Orders & Disposition Register'}</span>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
+              acLandActiveTab === 'register' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
+            }`}>
+              {benchStats.total}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {(!isApprovingOfficer || acLandActiveTab === 'hearing') && (
+        <>
+          {/* Search & Filter Bar */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gov-surface p-3.5 rounded-xl border border-gov-border shadow-xs">
         <div className="relative w-full sm:w-96">
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-gov-muted" />
           <input
@@ -915,57 +1311,52 @@ export const MutationPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="overflow-x-auto border border-gov-border rounded-xl bg-white shadow-2xs">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-gov-bg border-b border-gov-border text-[11px] font-bold text-gov-muted uppercase">
-                        <tr>
-                          <th className="p-2.5">{language === 'bn' ? 'আবেদনকারী (ব্যক্তি)' : 'Applicant'}</th>
-                          <th className="p-2.5">{language === 'bn' ? 'কেস ও দলিল' : 'Case & Deed'}</th>
-                          <th className="p-2.5">{language === 'bn' ? 'প্রদত্ত বিচারিক আদেশ' : 'Judicial Order'}</th>
-                          <th className="p-2.5">{language === 'bn' ? 'আদেশের মন্তব্য' : 'Order Remarks'}</th>
-                          <th className="p-2.5 text-right">{language === 'bn' ? 'অ্যাকশন' : 'Action'}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gov-border">
-                        {applications.map((item) => (
-                          <tr key={item.application_id} className="hover:bg-gov-bg/60 transition-colors">
-                            <td className="p-2.5">
-                              <span className="font-bold text-gov-text block">
-                                {getLocalizedApplicantName(item.applicant_name, language)}
-                              </span>
-                              <span className="text-[10px] text-gov-muted font-mono">{item.applicant_nid}</span>
-                            </td>
-                            <td className="p-2.5 font-mono text-[11px]">
-                              <span className="text-gov-primary font-bold block">{item.tracking_number}</span>
-                              <span className="text-gray-500 text-[10px]">{item.deed_number}</span>
-                            </td>
-                            <td className="p-2.5">
-                              <Badge variant={getStageVariant(item.status)} size="sm">
-                                {item.status === 'APPROVED'
-                                  ? (language === 'bn' ? 'অনুমোদিত (মঞ্জুর)' : 'APPROVED')
-                                  : item.status === 'NEEDS_CORRECTION'
-                                  ? (language === 'bn' ? 'সংশোধন তলব' : 'CORRECTION ORDERED')
-                                  : item.status === 'REJECTED'
-                                  ? (language === 'bn' ? 'নামঞ্জুর (বাতিল)' : 'REJECTED')
-                                  : (language === 'bn' ? 'শুনানি অপেক্ষমাণ' : 'IN HEARING')}
-                              </Badge>
-                            </td>
-                            <td className="p-2.5 text-gov-muted text-[11px] max-w-xs truncate" title={item.reviewer_comments || ''}>
-                              {item.reviewer_comments || (language === 'bn' ? 'কোনো মন্তব্য নেই' : 'No comments')}
-                            </td>
-                            <td className="p-2.5 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedAppId(item.application_id)}
-                                className="px-2.5 py-1 text-[11px] font-bold rounded-md bg-gov-bg hover:bg-gov-primary hover:text-white border border-gov-border transition-colors cursor-pointer"
-                              >
-                                {language === 'bn' ? 'ফাইল দেখুন' : 'View File'}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="space-y-2.5">
+                    {applications.slice(0, 5).map((item) => (
+                      <div
+                        key={item.application_id}
+                        className="p-3 bg-white rounded-xl border border-gov-border shadow-2xs hover:bg-emerald-50/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-1 flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-gov-text">
+                              {getLocalizedApplicantName(item.applicant_name, language)}
+                            </span>
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">
+                              NID: {item.applicant_nid?.replace('SYNTH-NID-', '') || item.applicant_nid}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-gov-muted flex-wrap">
+                            <span className="font-mono font-bold text-gov-primary bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              {item.tracking_number}
+                            </span>
+                            <span>•</span>
+                            <span>দলিল: {item.deed_number}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                          <Badge variant={getStageVariant(item.status)} size="sm">
+                            {item.status === 'APPROVED'
+                              ? (language === 'bn' ? 'অনুমোদিত' : 'APPROVED')
+                              : item.status === 'AWAITING_PAYMENT'
+                              ? (language === 'bn' ? 'ফি বকেয়া' : 'AWAITING PAYMENT')
+                              : item.status === 'NEEDS_CORRECTION'
+                              ? (language === 'bn' ? 'সংশোধন তলব' : 'CORRECTION')
+                              : item.status === 'REJECTED'
+                              ? (language === 'bn' ? 'নামঞ্জুর' : 'REJECTED')
+                              : (language === 'bn' ? 'শুনানি অপেক্ষমাণ' : 'IN HEARING')}
+                          </Badge>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAppId(item.application_id)}
+                            className="px-3 py-1 text-xs font-bold rounded-lg bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 shadow-2xs transition-colors cursor-pointer"
+                          >
+                            {language === 'bn' ? 'ফাইল দেখুন' : 'View File'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -975,23 +1366,51 @@ export const MutationPage: React.FC = () => {
             title={`${language === 'bn' ? 'নামজারি কেস ট্র্যাকিং:' : 'Mutation Case:'} ${activeApp?.tracking_number || ''}`}
             subtitle={language === 'bn' ? '৬-ধাপের স্বয়ংক্রিয় স্টেট মেশিন ও টাইমলাইন' : 'State machine progression & auditable timeline'}
             action={
-              activeApp?.status === 'APPROVED' && (
-                <button
-                  type="button"
-                  onClick={() => setShowCertificateModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gov-primary text-white text-xs font-bold rounded-lg hover:bg-gov-primary-hover shadow-xs transition-colors"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>{t.btnPrintDCR}</span>
-                </button>
-              )
+              activeApp?.status === 'APPROVED' ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowCertificateModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gov-primary text-white text-xs font-bold rounded-lg hover:bg-gov-primary-hover shadow-xs transition-colors cursor-pointer"
+                    title={language === 'bn' ? 'DCR ও খতিয়ান সনদ ডাউনলোড/প্রিন্ট' : 'Download / Print DCR (PDF)'}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'DCR সনদ' : 'DCR PDF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowOrderSheetModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-emerald-950 border border-emerald-300 text-xs font-bold rounded-lg hover:bg-emerald-50 shadow-2xs transition-colors cursor-pointer"
+                    title={language === 'bn' ? 'সহকারী কমিশনার (ভূমি)-এর বিচারিক আদেশনামা' : 'Judicial Order Sheet by AC Land'}
+                  >
+                    <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>{language === 'bn' ? 'আদেশনামা' : 'Order Sheet'}</span>
+                  </button>
+                </div>
+              ) : activeApp?.status === 'AWAITING_PAYMENT' ? (
+                isCitizen ? (
+                  <button
+                    type="button"
+                    onClick={() => openPaymentModal()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-emerald-700 to-gov-primary hover:from-emerald-800 hover:to-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs transition-all border border-[#D4AF37]/60 animate-pulse cursor-pointer"
+                  >
+                    <CreditCard className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>{language === 'bn' ? '💳 ১,১৫০ ৳ ফি পরিশোধ' : '💳 Pay BDT 1,150 Fee'}</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold rounded-lg">
+                    <Clock className="w-3.5 h-3.5 text-amber-700" />
+                    <span>{language === 'bn' ? 'ফি তলবকৃত (১,১৫০ ৳)' : 'Awaiting Citizen Fee (BDT 1,150)'}</span>
+                  </span>
+                )
+              ) : null
             }
           >
             {/* Visual Stepper */}
             <div className="py-4 border-b border-gov-border">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 text-center">
                 {workflowStages.map((st) => {
-                  const { isPassed, isCurrent, isCorrection } = getStepState(st.step);
+                  const { isPassed, isCurrent, isCorrection, isPaymentPending } = getStepState(st.step);
 
                   return (
                     <div key={st.id} className="flex flex-col items-center">
@@ -999,6 +1418,8 @@ export const MutationPage: React.FC = () => {
                         className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border transition-all ${
                           isCorrection
                             ? 'bg-amber-500 text-white border-amber-600 ring-2 ring-amber-300 animate-pulse'
+                            : isPaymentPending
+                            ? 'bg-[#0B4D2C] text-[#D4AF37] border-[#D4AF37] ring-2 ring-[#D4AF37]/60 shadow-xs animate-pulse'
                             : isCurrent
                             ? 'bg-gov-primary text-white border-gov-primary ring-2 ring-gov-primary-light shadow-xs'
                             : isPassed
@@ -1010,6 +1431,8 @@ export const MutationPage: React.FC = () => {
                           <CheckCircle2 className="w-4 h-4 text-emerald-700" />
                         ) : isCorrection ? (
                           <AlertCircle className="w-4 h-4 text-white" />
+                        ) : isPaymentPending ? (
+                          <CreditCard className="w-4 h-4 text-[#D4AF37]" />
                         ) : (
                           st.step
                         )}
@@ -1020,6 +1443,8 @@ export const MutationPage: React.FC = () => {
                       <span className="text-[10px] text-gov-muted">
                         {isCorrection
                           ? (language === 'bn' ? '⚠️ সংশোধন তলব' : '⚠️ Action Needed')
+                          : isPaymentPending
+                          ? (language === 'bn' ? '💳 ফি তলব (১,১৫০ ৳)' : '💳 Fee Due: BDT 1,150')
                           : (language === 'bn' ? st.roleBn : st.roleEn)}
                       </span>
                     </div>
@@ -1050,226 +1475,302 @@ export const MutationPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Chronological Audit Timeline */}
-            <div className="mt-6">
-              <h2 className="text-xs font-semibold text-gov-text uppercase tracking-wider mb-3 flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-gov-primary" />
-                <span>{language === 'bn' ? 'অফিসিয়াল কার্যক্রমের অডিট ইতিহাস' : 'Chronological Audit History'}</span>
-              </h2>
-              <div className="space-y-2.5">
-                {activeApp?.timeline?.map((evt, idx) => (
-                  <div key={idx} className="flex items-start gap-3 text-xs p-3 bg-gov-bg rounded-lg border border-gov-border">
-                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
-                      ✓
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-gov-text">{evt.stage}</span>
-                        <span className="text-[11px] font-mono text-gov-muted">
-                          {new Date(evt.timestamp).toLocaleString()}
+            {/* Chronological Audit Timeline (Collapsible Accordion) */}
+            <div className="mt-5 border border-gov-border rounded-xl overflow-hidden bg-gov-bg/60">
+              <button
+                type="button"
+                onClick={() => setIsAuditHistoryOpen(!isAuditHistoryOpen)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-gray-100/80 transition-colors cursor-pointer text-left"
+              >
+                <div className="flex items-center gap-2">
+                  <Clock className="w-3.5 h-3.5 text-gov-primary" />
+                  <span className="text-xs font-bold text-gov-text uppercase tracking-wider">
+                    {language === 'bn' ? 'অফিসিয়াল কার্যক্রমের অডিট ইতিহাস' : 'Chronological Audit History'}
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
+                    {activeApp?.timeline?.length || 0} {language === 'bn' ? 'টি ধাপ' : 'events'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-gov-muted font-medium">
+                  <span>{isAuditHistoryOpen ? (language === 'bn' ? 'সংকোচন করুন' : 'Collapse') : (language === 'bn' ? 'বিস্তারিত দেখুন' : 'Expand')}</span>
+                  {isAuditHistoryOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </div>
+              </button>
+
+              {isAuditHistoryOpen && (
+                <div className="p-3 pt-1 border-t border-gov-border space-y-2 bg-white">
+                  {activeApp?.timeline?.map((evt, idx) => (
+                    <div key={idx} className="flex items-start gap-2.5 text-xs p-2.5 bg-gov-bg rounded-lg border border-gov-border/70">
+                      <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">
+                        ✓
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-gov-text">{evt.stage}</span>
+                          <span className="text-[10px] font-mono text-gov-muted whitespace-nowrap">
+                            {new Date(evt.timestamp).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}
+                          </span>
+                        </div>
+                        <p className="text-gov-muted mt-0.5 text-[11px] leading-snug">
+                          {getLocalizedTimelineNote(evt.note, evt.stage, language)}
+                        </p>
+                        <span className="text-[10px] text-gov-primary font-bold mt-1 inline-block">
+                          {language === 'bn' ? `সম্পাদনাকারী ভূমিকা: ${evt.actor_role}` : `Actor Role: ${evt.actor_role}`}
                         </span>
                       </div>
-                      <p className="text-gov-muted mt-0.5">
-                        {getLocalizedTimelineNote(evt.note, evt.stage, language)}
-                      </p>
-                      <span className="text-[10px] text-gov-primary font-bold mt-1 inline-block">
-                        {language === 'bn' ? `সম্পাদনাকারী ভূমিকা: ${evt.actor_role}` : `Actor Role: ${evt.actor_role}`}
-                      </span>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* ========================================================================= */}
             {/* TAILORED ROLE ACTION PANEL (Strictly Matching Civic Theme) */}
             {/* ========================================================================= */}
             <div className="mt-6 pt-5 border-t border-gov-border">
-              {/* Land Officer Interface */}
-              {(isLandOfficer || (isAdmin && !isApprovingOfficer)) && (
-                activeApp.status === 'SUBMITTED' ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
-                        <Briefcase className="w-4 h-4 text-gov-primary" />
-                        <span>{language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ও প্রতিবেদন ডেক্স' : 'Land Officer Review Desk'}</span>
-                      </span>
-                      <Badge variant="info" size="sm">
-                        {currentPersona.role}
-                      </Badge>
-                    </div>
-
-                    <p className="text-xs text-gov-muted">
-                      {language === 'bn'
-                        ? 'জমির দাগ, রেকর্ড ও দখল সরেজমিন যাচাই করে আপনার মতামত লিপিবদ্ধ করুন:'
-                        : 'Record field inquiry findings regarding boundary possession and record matching:'}
-                    </p>
-
-                    <textarea
-                      rows={2}
-                      placeholder={language === 'bn' ? 'তদন্তের সারসংক্ষেপ ও দাগ/খতিয়ান যাচাই সংক্রান্ত মন্তব্য...' : 'Enter field inspection report notes...'}
-                      value={officerNote}
-                      onChange={(e) => setOfficerNote(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
-                    />
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleAdvanceStatus('IN_REVIEW')}
-                        className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>{language === 'bn' ? 'সরেজমিন তদন্ত সম্পন্ন ও এসি ল্যান্ডে প্রেরণ' : 'Submit Land Officer Report & Forward'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
-                        className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-                      >
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        <span>{language === 'bn' ? 'সংশোধন প্রয়োজন হিসেবে চিহ্নিত করুন' : 'Flag Needs Correction'}</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : activeApp.status === 'NEEDS_CORRECTION' ? (
-                  <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                        <span>{language === 'bn' ? 'সংশোধনের নির্দেশ নাগরিকের নিকট প্রেরিত' : 'Correction Notice Sent to Applicant'}</span>
-                      </span>
-                      <Badge variant="warning" size="sm">
-                        {language === 'bn' ? 'নাগরিকের জবাব অপেক্ষমান' : 'Awaiting Citizen Resubmission'}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-amber-900/80 leading-relaxed">
-                      {language === 'bn'
-                        ? 'এই আবেদনে তথ্যের গড়মিল বা নথির অসম্পূর্ণতা থাকায় আবেদনকারী নাগরিককে সংশোধনের নির্দেশ দেওয়া হয়েছে। নাগরিক কর্তৃক সংশোধিত তথ্য ও দলিল পুনঃদাখিল করা হলে ফাইলটি পুনরায় আপনার তদন্ত ডেস্কে সক্রিয় হবে।'
-                        : 'Correction notice regarding record or possession discrepancy has been sent to the applicant. Once corrected and resubmitted, the case will return to your inquiry desk.'}
-                    </p>
-                  </div>
-                ) : activeApp.status === 'IN_REVIEW' ? (
-                  <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{language === 'bn' ? 'সরেজমিন তদন্ত প্রতিবেদন দাখিল সম্পন্ন' : 'Field Inquiry Report Submitted & Forwarded'}</span>
-                      </span>
-                      <Badge variant="info" size="sm">
-                        {language === 'bn' ? 'এসি ল্যান্ড বেঞ্চে প্রেরিত' : 'Forwarded to AC Land'}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-emerald-900/80 leading-relaxed">
-                      {language === 'bn'
-                        ? 'এই আবেদনের সরেজমিন তদন্ত সম্পন্ন করে প্রতিবেদন সহকারী কমিশনার (ভূমি)-এর নিকট সফলভাবে প্রেরণ করা হয়েছে। ফাইলটি বর্তমানে এসি ল্যান্ড এজলাসে শুনানি ও চূড়ান্ত আদেশের অপেক্ষায় রয়েছে।'
-                        : 'The field inquiry has been completed and forwarded to the Assistant Commissioner (Land). The case is currently awaiting judicial hearing and approval by AC Land.'}
-                    </p>
-                  </div>
-                ) : activeApp.status === 'APPROVED' ? (
-                  <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{language === 'bn' ? 'নামজারি অনুমোদিত ও নিষ্পত্তি সম্পন্ন' : 'Mutation Approved & Settled'}</span>
-                      </span>
-                      <Badge variant="success" size="sm">
-                        {language === 'bn' ? 'অনুমোদিত' : 'Approved'}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-emerald-900/80 leading-relaxed">
-                      {language === 'bn'
-                        ? 'সহকারী কমিশনার (ভূমি) কর্তৃক এই আবেদনটি চূড়ান্ত অনুমোদন লাভ করেছে এবং জমাভাগ খতিয়ান সৃষ্টি সম্পন্ন হয়েছে।'
-                        : 'This mutation application has been granted final approval by AC Land, and a new Jamabhag Khatian has been created.'}
-                    </p>
-                  </div>
-                ) : null
-              )}
-
-              {/* Approving Officer (AC Land) Interface */}
-              {(isApprovingOfficer || (isAdmin && !isLandOfficer)) && (
-                activeApp.status === 'IN_REVIEW' ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
-                        <FileCheck className="w-4 h-4 text-gov-primary" />
-                        <span>{language === 'bn' ? 'সহকারী কমিশনার (ভূমি) বিচারিক আদালত ও চূড়ান্ত অনুমোদন' : 'AC Land Judicial Bench & Final Approval'}</span>
-                      </span>
-                      <Badge variant="success" size="sm">
-                        {currentPersona.role}
-                      </Badge>
-                    </div>
-
-                    <p className="text-xs text-gov-muted">
-                      {language === 'bn'
-                        ? 'ভূমি কর্মকর্তার প্রতিবেদন ও সাব-রেজিস্ট্রি দলিল বিশ্লেষণপূর্বক চূড়ান্ত আদেশ লিপিবদ্ধ করুন:'
-                        : 'Review registry deeds, Land Officer reports, and record final judicial approval:'}
-                    </p>
-
-                    <textarea
-                      rows={2}
-                      placeholder={language === 'bn' ? 'বিচারিক আদেশ বা খতিয়ান অনুমোদনের মন্তব্য লিখুন...' : 'Enter judicial order or DCR approval note...'}
-                      value={officerNote}
-                      onChange={(e) => setOfficerNote(e.target.value)}
-                      className="w-full px-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
-                    />
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleAdvanceStatus('APPROVED')}
-                        className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-black rounded-lg transition-colors flex items-center gap-1.5 shadow-xs ring-1 ring-[#D4AF37]/50 cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#D4AF37]" />
-                        <span>{language === 'bn' ? 'নামজারি মঞ্জুর ও নতুন জমাভাগ খতিয়ান সৃষ্টি' : 'Approve e-Mutation & Issue DCR (AC Land)'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
-                        className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-                      >
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        <span>{language === 'bn' ? 'সংশোধনের নির্দেশ দিন' : 'Request Correction'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAdvanceStatus('REJECTED')}
-                        className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>{language === 'bn' ? 'আবেদন নামঞ্জুর করুন' : 'Reject Application'}</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : activeApp.status === 'APPROVED' ? (
+              {/* Officials & System Admin Panel */}
+              {(isLandOfficer || isApprovingOfficer || isAdmin) && (
+                activeApp.status === 'APPROVED' ? (
+                  /* Single, Non-Duplicated Settlement & Official Documents Panel */
                   <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>{language === 'bn' ? 'বিচারিক আদেশ: নামজারি চূড়ান্ত অনুমোদিত' : 'Judicial Order: e-Mutation Approved'}</span>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>
+                          {language === 'bn'
+                            ? 'নামজারি অনুমোদিত ও নিষ্পত্তি সম্পন্ন'
+                            : 'Mutation Approved & Settled'}
+                        </span>
                       </span>
-                      <Badge variant="success" size="sm">APPROVED</Badge>
+                      <Badge variant="success" size="sm">
+                        {language === 'bn' ? 'অনুমোদিত' : 'APPROVED'}
+                      </Badge>
                     </div>
-                    <p className="text-xs text-emerald-900/80">
+                    <p className="text-xs text-emerald-900/80 leading-relaxed">
                       {language === 'bn'
-                        ? 'নামজারি আবেদনটি বিচারিক আদালত কর্তৃক অনুমোদিত হয়েছে। ডিজিটাল DCR ও জমাভাগ খতিয়ান প্রত্যয়নপত্র প্রস্তুত।'
-                        : 'The mutation case has been approved by the judicial bench. The digital DCR certificate is ready for download/print.'}
+                        ? 'সহকারী কমিশনার (ভূমি) এজলাস কর্তৃক এই আবেদনটি চূড়ান্ত অনুমোদন লাভ করেছে, ১,১৫০/- টাকা সরকারি ফি পরিশোধিত হয়েছে এবং নতুন জমাভাগ খতিয়ান সৃষ্টি সম্পন্ন হয়েছে।'
+                        : 'This mutation application has been granted final approval by AC Land, statutory fee is settled, and a new Jamabhag Khatian has been created.'}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setShowCertificateModal(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>{t.btnPrintDCR}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowCertificateModal(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer transition-colors"
+                        title={language === 'bn' ? 'ডিজিটাল ডি.সি.আর ও জমাভাগ খতিয়ান সনদপত্র' : 'Digital DCR and Jamabhag Khatian Certificate'}
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>{language === 'bn' ? 'DCR ও খতিয়ান সনদ (PDF)' : 'Download / Print DCR (PDF)'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowOrderSheetModal(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold rounded-lg shadow-2xs cursor-pointer transition-colors"
+                        title={language === 'bn' ? 'সহকারী কমিশনার (ভূমি) এর স্বাক্ষরিত চূড়ান্ত এজলাস আদেশনামা' : 'Signed judicial order sheet by Assistant Commissioner (Land)'}
+                      >
+                        <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>{language === 'bn' ? 'বিচারিক আদেশনামা (Order Sheet PDF)' : 'Judicial Order Sheet (PDF)'}</span>
+                      </button>
+                    </div>
                   </div>
+                ) : activeApp.status === 'SUBMITTED' ? (
+                  (isLandOfficer || isAdmin) ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                          <Briefcase className="w-4 h-4 text-gov-primary" />
+                          <span>{language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ও প্রতিবেদন ডেক্স' : 'Land Officer Review Desk'}</span>
+                        </span>
+                        <Badge variant="info" size="sm">
+                          {currentPersona.role}
+                        </Badge>
+                      </div>
+
+                      <p className="text-xs text-gov-muted">
+                        {language === 'bn'
+                          ? 'জমির দাগ, রেকর্ড ও দখল সরেজমিন যাচাই করে আপনার মতামত লিপিবদ্ধ করুন:'
+                          : 'Record field inquiry findings regarding boundary possession and record matching:'}
+                      </p>
+
+                      <textarea
+                        rows={2}
+                        placeholder={language === 'bn' ? 'তদন্তের সারসংক্ষেপ ও দাগ/খতিয়ান যাচাই সংক্রান্ত মন্তব্য...' : 'Enter field inspection report notes...'}
+                        value={officerNote}
+                        onChange={(e) => setOfficerNote(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
+                      />
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleAdvanceStatus('IN_REVIEW')}
+                          className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'সরেজমিন তদন্ত সম্পন্ন ও এসি ল্যান্ডে প্রেরণ' : 'Submit Land Officer Report & Forward'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
+                          className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'সংশোধন প্রয়োজন হিসেবে চিহ্নিত করুন' : 'Flag Needs Correction'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-gov-bg rounded-xl border border-gov-border space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                          <Clock className="w-4 h-4 text-gov-muted" />
+                          <span>{language === 'bn' ? 'ভূমি কর্মকর্তা তদন্তাধীন' : 'Awaiting Land Officer Inquiry'}</span>
+                        </span>
+                        <Badge variant="default" size="sm">SUBMITTED</Badge>
+                      </div>
+                      <p className="text-xs text-gov-muted">
+                        {language === 'bn'
+                          ? 'এই আবেদনটি বর্তমানে ইউনিয়ন ভূমি কর্মকর্তার সরেজমিন তদন্তাধীন রয়েছে। ভূমি কর্মকর্তা তদন্ত প্রতিবেদন দাখিল করার পর ফাইলটি বিচারিক শুনানির জন্য আপনার এজলাসে উন্মুক্ত হবে।'
+                          : 'This case is currently pending on-ground investigation by the Union Land Officer. It will be available for judicial hearing once the inquiry report is submitted.'}
+                      </p>
+                    </div>
+                  )
+                ) : activeApp.status === 'IN_REVIEW' ? (
+                  (isApprovingOfficer || isAdmin) ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
+                          <FileCheck className="w-4 h-4 text-gov-primary" />
+                          <span>{language === 'bn' ? 'সহকারী কমিশনার (ভূমি) বিচারিক আদালত ও চূড়ান্ত অনুমোদন' : 'AC Land Judicial Bench & Final Approval'}</span>
+                        </span>
+                        <Badge variant="success" size="sm">
+                          {currentPersona.role}
+                        </Badge>
+                      </div>
+
+                      <p className="text-xs text-gov-muted">
+                        {language === 'bn'
+                          ? 'ভূমি কর্মকর্তার প্রতিবেদন ও সাব-রেজিস্ট্রি দলিল বিশ্লেষণপূর্বক চূড়ান্ত আদেশ লিপিবদ্ধ করুন:'
+                          : 'Review registry deeds, Land Officer reports, and record final judicial approval:'}
+                      </p>
+
+                      <textarea
+                        rows={2}
+                        placeholder={language === 'bn' ? 'বিচারিক আদেশ বা খতিয়ান অনুমোদনের মন্তব্য লিখুন...' : 'Enter judicial order or DCR approval note...'}
+                        value={officerNote}
+                        onChange={(e) => setOfficerNote(e.target.value)}
+                        className="w-full px-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
+                      />
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleAdvanceStatus('AWAITING_PAYMENT');
+                          }}
+                          className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-black rounded-lg transition-colors flex items-center gap-1.5 shadow-xs ring-1 ring-[#D4AF37]/50 cursor-pointer"
+                          title={language === 'bn' ? 'নাগরিককে অনলাইনে ফি পরিশোধ ও ডাউনলোড করার অনুমতি নোটিশ পাঠান' : 'Send online fee payment & download notice to citizen'}
+                        >
+                          <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <span>{language === 'bn' ? 'অনলাইন পেমেন্ট ও ডাউনলোড অনুমতি পাঠান (১,১৫০ ৳)' : 'Send Payment & Download Notice to Citizen (BDT 1,150)'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCompletePayment('echallan', `ECH-ACLAND-${Math.floor(100000 + Math.random() * 900000)}`)}
+                          className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border border-emerald-400 text-xs font-bold rounded-lg shadow-2xs cursor-pointer transition-colors flex items-center gap-1.5"
+                          title={language === 'bn' ? 'অফলাইন সরকারি চালান দাখিল নিশ্চিত করে অবিলম্বে চূড়ান্ত অনুমোদন ও সবার জন্য ডাউনলোড অপশন চালু করুন' : 'Confirm offline treasury challan deposit and instantly enable DCR download for all'}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>{language === 'bn' ? 'অফলাইন চালানে সরাসরি অনুমোদন (Confirm Offline Challan)' : 'Confirm Offline Treasury Challan Deposit'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleAdvanceStatus('NEEDS_CORRECTION')}
+                          className="px-3.5 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <AlertCircle className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'সংশোধনের নির্দেশ দিন' : 'Request Correction'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleAdvanceStatus('REJECTED')}
+                          className="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'আবেদন নামঞ্জুর করুন' : 'Reject Application'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>{language === 'bn' ? 'সরেজমিন তদন্ত প্রতিবেদন দাখিল সম্পন্ন' : 'Field Inquiry Report Submitted & Forwarded'}</span>
+                        </span>
+                        <Badge variant="info" size="sm">
+                          {language === 'bn' ? 'এসি ল্যান্ড বেঞ্চে প্রেরিত' : 'Forwarded to AC Land'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-emerald-900/80 leading-relaxed">
+                        {language === 'bn'
+                          ? 'এই আবেদনের সরেজমিন তদন্ত সম্পন্ন করে প্রতিবেদন সহকারী কমিশনার (ভূমি)-এর নিকট সফলভাবে প্রেরণ করা হয়েছে। ফাইলটি বর্তমানে এসি ল্যান্ড এজলাসে শুনানি ও চূড়ান্ত আদেশের অপেক্ষায় রয়েছে।'
+                          : 'The field inquiry has been completed and forwarded to the Assistant Commissioner (Land). The case is currently awaiting judicial hearing and approval by AC Land.'}
+                      </p>
+                    </div>
+                  )
+                ) : activeApp.status === 'AWAITING_PAYMENT' ? (
+                  (isApprovingOfficer || isAdmin) ? (
+                    <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-300 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <span>{language === 'bn' ? 'বিচারিক আদেশ: নামজারি মঞ্জুর • নাগরিকের ফি পরিশোধ ও ডাউনলোডের অপেক্ষায়' : 'Judicial Order: Approved • Awaiting Citizen Fee & Download'}</span>
+                        </span>
+                        <Badge variant="warning" size="sm">
+                          {language === 'bn' ? 'ফি বকেয়া (১,১৫০ ৳)' : 'FEE PENDING (BDT 1,150)'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-emerald-950/80 leading-relaxed">
+                        {language === 'bn'
+                          ? 'আপনার এজলাস থেকে আবেদনকারী নাগরিককে অনলাইনে ফি পরিশোধ ও ডাউনলোড অনুমতি পাঠানো হয়েছে। নাগরিক ফি পরিশোধ সম্পন্ন করলেই উভয়ের নিকট খতিয়ান ও DCR ডাউনলোড অপশন উন্মুক্ত হবে। অথবা নাগরিক যদি সোনালী ব্যাংকে চালানের মাধ্যমে ফি জমা দিয়ে থাকে, তবে নিচের বাটনে ক্লিক করে সরাসরি অনুমোদন নিশ্চিত করতে পারেন।'
+                          : 'Notice sent to citizen to deposit statutory fee. Once payment is completed, DCR certificate download option will unlock. Alternatively, confirm offline challan deposit below to immediately enable download.'}
+                      </p>
+                      <div className="pt-1 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => switchRole('CITIZEN')}
+                          className="px-4 py-2 bg-gradient-to-r from-emerald-700 to-gov-primary hover:from-emerald-800 hover:to-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer transition-colors flex items-center gap-1.5 border border-[#D4AF37]/50"
+                        >
+                          <User className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <span>{language === 'bn' ? 'নাগরিক রোলে স্যুইচ করে ফি পরিশোধ পরীক্ষা করুন' : 'Switch to Citizen Role to Pay Fee'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCompletePayment('echallan', `ECH-ACLAND-${Math.floor(100000 + Math.random() * 900000)}`)}
+                          className="px-3.5 py-2 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 text-xs font-bold rounded-lg shadow-2xs cursor-pointer transition-colors flex items-center gap-1.5"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <span>{language === 'bn' ? 'অফলাইন ট্রেজারি চালানে ফি প্রাপ্তি নিশ্চিত করুন' : 'Confirm Offline Treasury Challan Deposit'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-300 space-y-2">
+                      <span className="text-xs font-bold text-emerald-900">
+                        {language === 'bn' ? 'ফি বকেয়া • নাগরিকের পরিশোধের অপেক্ষায়' : 'Fee Pending • Awaiting Citizen Deposit'}
+                      </span>
+                    </div>
+                  )
                 ) : activeApp.status === 'NEEDS_CORRECTION' ? (
                   <div className="p-4 bg-amber-50 rounded-xl border border-amber-300 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                         <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                        <span>{language === 'bn' ? 'বিচারিক আদেশ: সংশোধনের নির্দেশ নাগরিকের নিকট প্রেরিত' : 'Judicial Order: Dispatched for Citizen Correction'}</span>
+                        <span>{language === 'bn' ? 'সংশোধনের নির্দেশ নাগরিকের নিকট প্রেরিত' : 'Correction Notice Sent to Applicant'}</span>
                       </span>
                       <Badge variant="warning" size="sm">
                         {language === 'bn' ? 'সংশোধন তলব' : 'NEEDS CORRECTION'}
@@ -1277,12 +1778,12 @@ export const MutationPage: React.FC = () => {
                     </div>
                     <p className="text-xs text-amber-900/80 leading-relaxed">
                       {language === 'bn'
-                        ? 'আপনার এজলাস থেকে আবেদনকারী নাগরিকের নিকট ত্রুটি সংশোধনের নির্দেশ পাঠানো হয়েছে। নাগরিক কর্তৃক ভুল সংশোধন ও তথ্য পুনঃদাখিল সম্পন্ন হলে ফাইলটি পুনরায় বিচারিক শুনানির জন্য আপনার এজলাসে উন্মুক্ত হবে।'
-                        : 'Correction order has been dispatched from your bench to the applicant. The case will return for judicial hearing once the citizen resubmits the corrected documents.'}
+                        ? 'আবেদনে তথ্যের গড়মিল বা নথির অসম্পূর্ণতা থাকায় আবেদনকারী নাগরিককে সংশোধনের নির্দেশ দেওয়া হয়েছে। নাগরিক কর্তৃক সংশোধিত তথ্য ও দলিল পুনঃদাখিল করা হলে ফাইলটি পুনরায় সক্রিয় হবে।'
+                        : 'Correction notice regarding record discrepancy has been sent to the applicant. Once resubmitted, the case will return to the active queue.'}
                     </p>
                     {activeApp.reviewer_comments && (
                       <div className="p-2.5 bg-white rounded-lg border border-amber-200 text-xs">
-                        <span className="font-bold text-amber-900 block mb-0.5">{language === 'bn' ? '📌 আপনার প্রদত্ত বিচারিক মন্তব্য / আপত্তি:' : '📌 Your Recorded Judicial Order:'}</span>
+                        <span className="font-bold text-amber-900 block mb-0.5">{language === 'bn' ? '📌 প্রদত্ত মন্তব্য / আপত্তি:' : '📌 Recorded Officer Note:'}</span>
                         <p className="text-gov-text italic">"{activeApp.reviewer_comments}"</p>
                       </div>
                     )}
@@ -1310,21 +1811,6 @@ export const MutationPage: React.FC = () => {
                       </div>
                     )}
                   </div>
-                ) : activeApp.status === 'SUBMITTED' ? (
-                  <div className="p-4 bg-gov-bg rounded-xl border border-gov-border space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-gov-muted" />
-                        <span>{language === 'bn' ? 'ভূমি কর্মকর্তা তদন্তাধীন' : 'Awaiting Land Officer Inquiry'}</span>
-                      </span>
-                      <Badge variant="default" size="sm">SUBMITTED</Badge>
-                    </div>
-                    <p className="text-xs text-gov-muted">
-                      {language === 'bn'
-                        ? 'এই আবেদনটি বর্তমানে ইউনিয়ন ভূমি কর্মকর্তার সরেজমিন তদন্তাধীন রয়েছে। ভূমি কর্মকর্তা তদন্ত প্রতিবেদন দাখিল করার পর ফাইলটি বিচারিক শুনানির জন্য আপনার এজলাসে উন্মুক্ত হবে।'
-                        : 'This case is currently pending on-ground investigation by the Union Land Officer. It will be available for judicial hearing once the inquiry report is submitted.'}
-                    </p>
-                  </div>
                 ) : null
               )}
 
@@ -1337,18 +1823,30 @@ export const MutationPage: React.FC = () => {
                       <span>{language === 'bn' ? 'নাগরিক পর্যবেক্ষণ সারসংক্ষেপ' : 'Citizen Application Overview'}</span>
                     </span>
                     <Badge variant={getStageVariant(activeApp?.status || 'SUBMITTED')} size="sm">
-                      {activeApp?.status}
+                      {activeApp?.status === 'AWAITING_PAYMENT' ? (language === 'bn' ? 'ফি বকেয়া' : 'FEE PENDING') : activeApp?.status}
                     </Badge>
                   </div>
 
                   <p className="text-xs text-gov-muted leading-relaxed">
-                    {language === 'bn'
-                      ? 'আপনার আবেদনটি সহকারী কমিশনার (ভূমি) এবং ইউনিয়ন ভূমি কার্যালয়ে প্রক্রিয়াধীন রয়েছে। স্টেটাস পরিবর্তনের সাথে সাথে টাইমলাইনে কর্মকর্তা ও আদেশ প্রতিফলিত হয়।'
-                      : 'Your mutation application is being processed through the Union Land Office and AC Land bench. Timestamps and official notes update automatically.'}
+                    {activeApp?.status === 'APPROVED'
+                      ? (language === 'bn'
+                          ? 'আপনার আবেদনটি সহকারী কমিশনার (ভূমি) কর্তৃক চূড়ান্ত মঞ্জুর হয়েছে, ট্রেজারি ফি পরিশোধিত এবং নতুন জমাভাগ খতিয়ান প্রস্তুত সম্পন্ন হয়েছে।'
+                          : 'Your mutation has been granted final approval by AC Land, treasury fee is settled, and a new Jamabhag Khatian has been created.')
+                      : activeApp?.status === 'AWAITING_PAYMENT'
+                      ? (language === 'bn'
+                          ? 'সহকারী কমিশনার (ভূমি) আবেদনটি অনুমোদন করেছেন। খতিয়ান ও DCR ছাড়ের জন্য নির্ধারিত সরকারি ফি জমা দিন।'
+                          : 'Your application is approved subject to statutory fee settlement. Please pay the government fee.')
+                      : activeApp?.status === 'NEEDS_CORRECTION'
+                      ? (language === 'bn'
+                          ? 'আবেদনের তথ্যে অসঙ্গতি থাকায় সংশ্লিষ্ট কর্মকর্তা সংশোধনের নির্দেশনা পাঠিয়েছেন।'
+                          : 'Official inquiry requested corrections for your application.')
+                      : (language === 'bn'
+                          ? 'আপনার আবেদনটি সহকারী কমিশনার (ভূমি) এবং ইউনিয়ন ভূমি কার্যালয়ে প্রক্রিয়াধীন রয়েছে। স্টেটাস পরিবর্তনের সাথে সাথে টাইমলাইনে কর্মকর্তা ও আদেশ প্রতিফলিত হয়।'
+                          : 'Your mutation application is being processed through the Union Land Office and AC Land bench. Timestamps and official notes update automatically.')}
                   </p>
 
                   {activeApp?.status === 'NEEDS_CORRECTION' ? (
-                    <div className="pt-2 p-4 bg-amber-50 rounded-xl border border-amber-300 space-y-3">
+                    <div className="p-4 bg-amber-50 rounded-xl border border-amber-300 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
@@ -1395,27 +1893,140 @@ export const MutationPage: React.FC = () => {
                         </div>
                       </div>
                     </div>
+                  ) : activeApp?.status === 'AWAITING_PAYMENT' ? (
+                    <div className="p-4 bg-gradient-to-r from-emerald-50/90 via-white to-amber-50/50 rounded-xl border border-emerald-300 shadow-2xs space-y-3.5">
+                      <div className="flex items-start sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-2xs">
+                            ✓
+                          </div>
+                          <div>
+                            <span className="text-sm font-bold text-emerald-950 block">
+                              🎉 {language === 'bn' ? 'নামজারি মঞ্জুর হয়েছে! সরকারি ফি পরিশোধ করুন' : 'Mutation Approved! Please Pay Government Fee'}
+                            </span>
+                            <span className="text-[11px] text-gov-muted block">
+                              {language === 'bn' ? 'অনলাইন খতিয়ান ও অফিসিয়াল DCR ছাড়ের জন্য নির্ধারিত ফি ১,১৫০/- টাকা' : 'Official statutory DCR fee required: BDT 1,150'}
+                            </span>
+                          </div>
+                        </div>
+                        <Badge variant="warning" size="sm">
+                          {language === 'bn' ? 'ফি বকেয়া' : 'Awaiting Payment'}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-white rounded-lg border border-gov-border text-xs">
+                        <div>
+                          <span className="text-gov-muted block text-[10px]">{language === 'bn' ? 'খতিয়ান ডেলিভারি ফি' : 'Khatian Fee'}</span>
+                          <span className="font-bold font-mono text-gray-800">{language === 'bn' ? '১০০.০০ ৳' : 'BDT 100.00'}</span>
+                        </div>
+                        <div>
+                          <span className="text-gov-muted block text-[10px]">{language === 'bn' ? 'রেকর্ড সংশোধন ফি' : 'Mutation Fee'}</span>
+                          <span className="font-bold font-mono text-gray-800">{language === 'bn' ? '১,০০০.০০ ৳' : 'BDT 1,000.00'}</span>
+                        </div>
+                        <div>
+                          <span className="text-gov-muted block text-[10px]">{language === 'bn' ? 'নোটিশ ও সেবা চার্জ' : 'Service Charge'}</span>
+                          <span className="font-bold font-mono text-gray-800">{language === 'bn' ? '৫০.০০ ৳' : 'BDT 50.00'}</span>
+                        </div>
+                        <div className="border-l pl-2 border-gov-border">
+                          <span className="text-gov-muted block text-[10px] font-bold text-emerald-800">{language === 'bn' ? 'মোট প্রদেয়' : 'Total Payable'}</span>
+                          <span className="font-extrabold font-mono text-emerald-700 text-sm">{language === 'bn' ? '১,১৫০.০০ ৳' : 'BDT 1,150.00'}</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <p className="text-[11px] text-gov-muted leading-tight">
+                          {language === 'bn'
+                            ? 'বিকাশ, নগদ, সোনালী ব্যাংক ই-চালান অথবা যেকোনো কার্ডের মাধ্যমে সরকারি কোষাগারে সরাসরি ফি জমা দিন।'
+                            : 'Pay statutory fee directly to the national land revenue treasury via bKash, Nagad, or e-Challan.'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => openPaymentModal()}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-700 to-gov-primary hover:from-emerald-800 hover:to-gov-primary-hover text-white font-bold text-xs rounded-lg shadow-xs transition-all cursor-pointer shrink-0 border border-[#D4AF37]/40"
+                        >
+                          <CreditCard className="w-4 h-4 text-[#D4AF37]" />
+                          <span>{language === 'bn' ? 'সরকারি ফি পরিশোধ করুন (১,১৫০ ৳)' : 'Pay Statutory DCR Fee (BDT 1,150)'}</span>
+                        </button>
+                      </div>
+                    </div>
                   ) : activeApp?.status === 'APPROVED' ? (
-                    <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3 rounded-lg border border-emerald-300">
-                      <div>
-                        <span className="text-xs font-bold text-emerald-800 block">
-                          🎉 {language === 'bn' ? 'ই-নামজারি অনুমোদিত ও DCR ছাড় হয়েছে!' : 'Mutation Approved & DCR Issued!'}
-                        </span>
-                        <span className="text-[11px] text-gov-muted">
-                          {language === 'bn' ? 'নতুন খতিয়ান নম্বর: 104/বিরুলিয়া-2026' : 'New Khatian No: 104/Birulia-2026'}
+                    <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/40 border border-emerald-300 shadow-2xs space-y-3.5">
+                      {/* Approved Header Row */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-emerald-100 pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
+                            <CheckCircle2 className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <span className="text-xs sm:text-sm font-bold text-emerald-950 block">
+                              {language === 'bn' ? '🎉 ই-নামজারি অনুমোদিত ও DCR ছাড় সম্পন্ন' : '🎉 Mutation Approved & DCR Issued'}
+                            </span>
+                            <span className="text-[11px] text-emerald-800/80 block">
+                              {language === 'bn' ? 'সহকারী কমিশনার (ভূমি) আদালত কর্তৃক চূড়ান্ত মঞ্জুরিপ্রাপ্ত' : 'Final decree granted by Assistant Commissioner (Land)'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <span className="self-start sm:self-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] border border-emerald-300 shadow-2xs">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                          <span>{language === 'bn' ? '১,১৫০ ৳ পরিশোধিত' : 'BDT 1,150 PAID'}</span>
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowCertificateModal(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>{t.btnPrintDCR}</span>
-                      </button>
+
+                      {/* 3-Column Clean Particulars Matrix */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100/90 shadow-2xs">
+                          <span className="text-[10px] uppercase tracking-wider text-gov-muted block font-semibold">
+                            {language === 'bn' ? 'নতুন সৃজিত খতিয়ান' : 'New Mutation Khatian'}
+                          </span>
+                          <span className="font-mono font-bold text-gov-primary text-xs mt-0.5 block truncate">
+                            104/বিরুলিয়া-2026
+                          </span>
+                        </div>
+
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100/90 shadow-2xs">
+                          <span className="text-[10px] uppercase tracking-wider text-gov-muted block font-semibold">
+                            {language === 'bn' ? 'ট্রেজারি ই-চালান আইডি' : 'Treasury Challan ID'}
+                          </span>
+                          <span className="font-mono font-bold text-gray-800 text-xs mt-0.5 block truncate" title={activeApp?.payment_txn_id || 'TXN-EKPAY-2026-894120'}>
+                            {activeApp?.payment_txn_id || 'TXN-EKPAY-2026-894120'}
+                          </span>
+                        </div>
+
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100/90 shadow-2xs">
+                          <span className="text-[10px] uppercase tracking-wider text-gov-muted block font-semibold">
+                            {language === 'bn' ? 'অনুমোদিত জমির পরিমাণ' : 'Approved Land Area'}
+                          </span>
+                          <span className="font-bold text-gray-800 text-xs mt-0.5 block truncate">
+                            {activeApp?.proposed_area} {language === 'bn' ? 'শতক' : 'Decimal'} {activeApp?.dag_number ? `(${language === 'bn' ? 'দাগ' : 'Plot'}: ${activeApp.dag_number})` : ''}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons Row */}
+                      <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowCertificateModal(true)}
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                          title={language === 'bn' ? 'ডিজিটাল ডি.সি.আর ও জমাভাগ খতিয়ান সনদ' : 'Digital DCR and Jamabhag Khatian Certificate'}
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'DCR ও খতিয়ান সনদ (PDF)' : 'Download DCR (PDF)'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowOrderSheetModal(true)}
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
+                          title={language === 'bn' ? 'সহকারী কমিশনার (ভূমি)-এর বিচারিক আদেশনামা' : 'Judicial Order Sheet by AC Land'}
+                        >
+                          <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>{language === 'bn' ? 'বিচারিক আদেশনামা (PDF)' : 'Order Sheet (PDF)'}</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3 rounded-lg border border-gov-border">
+                    <div className="p-3.5 bg-white rounded-lg border border-gov-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div className="text-[11px] text-gov-muted max-w-sm">
                         <span className="font-bold text-gov-text">
                           {language === 'bn' ? '📌 নির্দেশিকা:' : '📌 Guidance:'}
@@ -1474,86 +2085,351 @@ export const MutationPage: React.FC = () => {
           </Card>
           )}
 
-          {/* AC Land Bench Orders Register (Dispositions & Decision History) */}
+          {/* Quick link banner to Bench Register if AC Land */}
           {isApprovingOfficer && (
-            <Card
-              title={language === 'bn' ? '🏛️ এসি ল্যান্ড বিচারিক এজলাস নিষ্পত্তির রেজিস্টার' : '🏛️ AC Land Bench Orders & Disposition Register'}
-              subtitle={
-                language === 'bn'
-                  ? 'কোন ব্যক্তিকে কী আদেশ দেওয়া হয়েছে তার সমন্বিত লগ (অনুমোদন, সংশোধন তলব ও নামঞ্জুর)'
-                  : 'Log of judicial verdicts issued to applicants (Approved, Correction Ordered, Rejected)'
-              }
-            >
-              <div className="overflow-x-auto border border-gov-border rounded-xl bg-white shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-gov-bg border-b border-gov-border text-[11px] font-bold text-gov-muted uppercase">
-                    <tr>
-                      <th className="p-3">{language === 'bn' ? 'আবেদনকারী (ব্যক্তি)' : 'Applicant'}</th>
-                      <th className="p-3">{language === 'bn' ? 'কেস ট্র্যাকিং ও দলিল' : 'Case & Deed'}</th>
-                      <th className="p-3">{language === 'bn' ? 'প্রদত্ত বিচারিক আদেশ' : 'Judicial Verdict'}</th>
-                      <th className="p-3">{language === 'bn' ? 'আদেশের মন্তব্য / কারণ' : 'Judicial Note / Reason'}</th>
-                      <th className="p-3 text-right">{language === 'bn' ? 'অ্যাকশন' : 'Action'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gov-border">
-                    {roleScopedApps.map((item) => {
-                      const isCurrentActive = activeApp?.application_id === item.application_id;
-                      return (
-                        <tr
-                          key={item.application_id}
-                          className={`hover:bg-gov-bg/60 transition-colors ${
-                            isCurrentActive ? 'bg-gov-primary-light/40 font-semibold' : ''
-                          }`}
-                        >
-                          <td className="p-3">
-                            <span className="font-bold text-gov-text block">
-                              {getLocalizedApplicantName(item.applicant_name, language)}
-                            </span>
-                            <span className="text-[10px] text-gov-muted font-mono">{item.applicant_nid}</span>
-                          </td>
-                          <td className="p-3 font-mono text-[11px]">
-                            <span className="text-gov-primary font-bold block">{item.tracking_number}</span>
-                            <span className="text-gray-500 text-[10px]">{item.deed_number}</span>
-                          </td>
-                          <td className="p-3">
-                            <Badge variant={getStageVariant(item.status)} size="sm">
-                              {item.status === 'APPROVED'
-                                ? (language === 'bn' ? 'অনুমোদিত (মঞ্জুর)' : 'APPROVED')
-                                : item.status === 'NEEDS_CORRECTION'
-                                ? (language === 'bn' ? 'সংশোধন তলব' : 'CORRECTION ORDERED')
-                                : item.status === 'REJECTED'
-                                ? (language === 'bn' ? 'নামঞ্জুর (বাতিল)' : 'REJECTED')
-                                : (language === 'bn' ? 'শুনানি অপেক্ষমাণ' : 'IN HEARING')}
-                            </Badge>
-                          </td>
-                          <td className="p-3 text-gov-muted text-[11px] max-w-xs truncate" title={item.reviewer_comments || ''}>
-                            {item.reviewer_comments || (language === 'bn' ? 'কোনো মন্তব্য নেই' : 'No comments')}
-                          </td>
-                          <td className="p-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedAppId(item.application_id)}
-                              className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer border ${
-                                isCurrentActive
-                                  ? 'bg-gov-primary text-white border-gov-primary shadow-2xs'
-                                  : 'bg-gov-bg hover:bg-gov-primary hover:text-white border-gov-border'
-                              }`}
-                            >
-                              {isCurrentActive
-                                ? (language === 'bn' ? 'সক্রিয় ফাইল' : 'Active File')
-                                : (language === 'bn' ? 'ফাইল দেখুন' : 'View File')}
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-50/80 via-white to-gray-50 border border-emerald-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="p-2.5 rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
+                  <BookOpen className="w-5 h-5" />
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-gov-text">
+                    {language === 'bn' ? 'এসি ল্যান্ড বিচারিক এজলাস নিষ্পত্তির রেজিস্টার' : 'AC Land Bench Orders & Disposition Register'}
+                  </div>
+                  <div className="text-[11px] text-gov-muted mt-0.5">
+                    {language === 'bn'
+                      ? `মোট ${benchStats.total}টি নিষ্পত্তিকৃত মামলার আদেশ ও সারসংক্ষেপ আর্কাইভে সংরক্ষিত আছে।`
+                      : `${benchStats.total} total disposed cases & verdicts preserved in the judicial register.`}
+                  </div>
+                </div>
               </div>
-            </Card>
+              <button
+                type="button"
+                onClick={() => {
+                  setAcLandActiveTab('register');
+                  setBenchPage(1);
+                }}
+                className="px-4 py-2 rounded-lg bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+              >
+                <span>{language === 'bn' ? 'রেজিস্টার খুলুন' : 'Open Register'}</span>
+                <span>→</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
+    </>
+  )}
+
+      {/* AC Land Bench Orders Register (Dedicated Full-Width Archival View) */}
+      {isApprovingOfficer && acLandActiveTab === 'register' && (
+        <Card
+          title={
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-gov-primary" />
+              <span>{language === 'bn' ? 'এসি ল্যান্ড বিচারিক এজলাস নিষ্পত্তির পূর্ণাঙ্গ রেজিস্টার ও সংরক্ষণাগার' : 'AC Land Bench Orders & Disposition Register'}</span>
+            </div>
+          }
+          subtitle={
+            language === 'bn'
+              ? 'বিচারিক এজলাসে নিষ্পত্তি ও চূড়ান্ত সিদ্ধান্ত প্রাপ্ত সকল নামজারি মামলার তথ্যভাণ্ডার ও আদেশনামা'
+              : 'Comprehensive archival register of all judicial verdicts and final disposition orders'
+          }
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-gov-muted px-3 py-1 rounded-full bg-gray-100 border border-gray-200">
+                {language === 'bn' ? `মোট মামলা: ${benchStats.total}` : `Total Cases: ${benchStats.total}`}
+              </span>
+              <span className="text-xs font-bold text-emerald-800 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300">
+                {language === 'bn' ? `মঞ্জুরকৃত: ${benchStats.approved}` : `Approved: ${benchStats.approved}`}
+              </span>
+              {benchStats.awaitingPayment > 0 && (
+                <span className="text-xs font-bold text-amber-900 px-3 py-1 rounded-full bg-amber-100 border border-amber-300">
+                  {language === 'bn' ? `ফি বকেয়া: ${benchStats.awaitingPayment}` : `Pending Fee: ${benchStats.awaitingPayment}`}
+                </span>
+              )}
+            </div>
+          }
+        >
+          {/* Top Controls: Search Input + Filter Tabs */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-5 pb-4 border-b border-gov-border">
+            {/* Search Input */}
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-gov-muted" />
+              <input
+                type="text"
+                placeholder={language === 'bn' ? 'আবেদনকারী, ট্র্যাকিং নং, দলিল বা মৌজা দিয়ে খুঁজুন...' : 'Search by applicant, tracking ID, deed or mouza...'}
+                value={benchSearch}
+                onChange={(e) => {
+                  setBenchSearch(e.target.value);
+                  setBenchPage(1);
+                }}
+                className="w-full pl-9 pr-3 py-2 text-xs bg-gov-bg border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gov-text"
+              />
+              {benchSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBenchSearch('');
+                    setBenchPage(1);
+                  }}
+                  className="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Filter Tabs */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+              <button
+                type="button"
+                onClick={() => { setBenchFilter('ALL'); setBenchPage(1); }}
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer text-xs shrink-0 ${
+                  benchFilter === 'ALL'
+                    ? 'bg-gov-primary text-white shadow-2xs ring-1 ring-gov-primary'
+                    : 'bg-gov-bg hover:bg-gray-200 text-gov-muted'
+                }`}
+              >
+                {language === 'bn' ? `সকল (${benchStats.total})` : `All (${benchStats.total})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setBenchFilter('APPROVED'); setBenchPage(1); }}
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer text-xs shrink-0 flex items-center gap-1.5 ${
+                  benchFilter === 'APPROVED'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100 border border-emerald-200'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>{language === 'bn' ? `মঞ্জুর (${benchStats.approved})` : `Approved (${benchStats.approved})`}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setBenchFilter('AWAITING_PAYMENT'); setBenchPage(1); }}
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer text-xs shrink-0 flex items-center gap-1.5 ${
+                  benchFilter === 'AWAITING_PAYMENT'
+                    ? 'bg-amber-700 text-white shadow-2xs'
+                    : 'bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-200'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span>{language === 'bn' ? `ফি বকেয়া (${benchStats.awaitingPayment})` : `Awaiting Fee (${benchStats.awaitingPayment})`}</span>
+              </button>
+              {benchStats.correction > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setBenchFilter('NEEDS_CORRECTION'); setBenchPage(1); }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer text-xs shrink-0 flex items-center gap-1.5 ${
+                    benchFilter === 'NEEDS_CORRECTION'
+                      ? 'bg-orange-700 text-white shadow-2xs'
+                      : 'bg-orange-50 text-orange-950 hover:bg-orange-100 border border-orange-200'
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+                  <span>{language === 'bn' ? `সংশোধন (${benchStats.correction})` : `Correction (${benchStats.correction})`}</span>
+                </button>
+              )}
+              {benchStats.rejected > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setBenchFilter('REJECTED'); setBenchPage(1); }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer text-xs shrink-0 flex items-center gap-1.5 ${
+                    benchFilter === 'REJECTED'
+                      ? 'bg-rose-700 text-white shadow-2xs'
+                      : 'bg-rose-50 text-rose-950 hover:bg-rose-100 border border-rose-200'
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <span>{language === 'bn' ? `নামঞ্জুর (${benchStats.rejected})` : `Rejected (${benchStats.rejected})`}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Records List */}
+          <div className="space-y-3.5">
+            {paginatedBenchApps.length === 0 ? (
+              <div className="p-12 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300 text-xs text-gov-muted">
+                {language === 'bn' ? 'কোনো মামলার রেকর্ড খুঁজে পাওয়া যায়নি।' : 'No case records found.'}
+              </div>
+            ) : (
+              paginatedBenchApps.map((item) => {
+                const isCurrentActive = activeApp?.application_id === item.application_id;
+                const latestTimestamp = item.timeline?.slice(-1)[0]?.timestamp || item.submitted_at;
+                const formattedDate = latestTimestamp
+                  ? new Date(latestTimestamp).toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric'
+                    })
+                  : '';
+
+                return (
+                  <div
+                    key={item.application_id}
+                    className={`p-4 sm:p-5 rounded-xl border transition-all ${
+                      isCurrentActive
+                        ? 'bg-gradient-to-r from-emerald-50/70 via-white to-emerald-50/30 border-emerald-500 shadow-xs ring-1 ring-emerald-400/40'
+                        : 'bg-white hover:bg-gray-50/50 border-gov-border shadow-2xs'
+                    }`}
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                      {/* Left: Applicant & Land Details */}
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <span className="font-bold text-gov-text text-base sm:text-lg">
+                            {getLocalizedApplicantName(item.applicant_name, language)}
+                          </span>
+                          <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-gray-100 text-gray-700 border border-gray-200">
+                            NID: {item.applicant_nid?.replace('SYNTH-NID-', '') || item.applicant_nid}
+                          </span>
+                          {formattedDate && (
+                            <span className="text-xs text-gov-muted flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-gov-muted" />
+                              <span>{formattedDate}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5 text-xs text-gov-muted flex-wrap">
+                          <span className="font-mono font-bold text-gov-primary bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                            {item.tracking_number}
+                          </span>
+                          <span>•</span>
+                          <span>
+                            {language === 'bn' ? 'সংযুক্ত দলিল:' : 'Deed:'}{' '}
+                            <strong className="font-mono text-gov-text">{item.deed_number}</strong>
+                          </span>
+                          <span>•</span>
+                          <span>
+                            {language === 'bn' ? 'মৌজা:' : 'Mouza:'} {getLocalizedMouza(item.mouza, language)} (দাগ: {item.dag_number}, {item.proposed_area} শতক)
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right: Status Badge & Judicial Operations */}
+                      <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center">
+                        <Badge variant={getStageVariant(item.status)} size="sm">
+                          {item.status === 'APPROVED'
+                            ? (language === 'bn' ? '✓ মঞ্জুর (অনুমোদিত)' : 'APPROVED')
+                            : item.status === 'AWAITING_PAYMENT'
+                            ? (language === 'bn' ? '⏳ ফি বকেয়া (১,১৫০ ৳)' : '⏳ FEE PENDING (BDT 1,150)')
+                            : item.status === 'NEEDS_CORRECTION'
+                            ? (language === 'bn' ? '⚠️ সংশোধন তলব' : 'NEEDS CORRECTION')
+                            : item.status === 'REJECTED'
+                            ? (language === 'bn' ? '✕ নামঞ্জুর (বাতিল)' : 'REJECTED')
+                            : (language === 'bn' ? 'শুনানি অপেক্ষমাণ' : 'IN HEARING')}
+                        </Badge>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedAppId(item.application_id);
+                            setAcLandActiveTab('hearing');
+                          }}
+                          className="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 bg-gov-primary text-white hover:bg-gov-primary-hover shadow-2xs"
+                        >
+                          <Scale className="w-3.5 h-3.5 text-emerald-200" />
+                          <span>{language === 'bn' ? 'বিচারিক এজলাসে খুলুন' : 'Open in Bench'}</span>
+                        </button>
+
+                        {item.status === 'APPROVED' && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAppId(item.application_id);
+                                setShowCertificateModal(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                              title={language === 'bn' ? 'DCR ও খতিয়ান সরাসরি প্রিন্ট করুন' : 'Print DCR Certificate'}
+                            >
+                              <Printer className="w-3.5 h-3.5 text-emerald-700" />
+                              <span>{language === 'bn' ? 'DCR প্রিন্ট' : 'Print DCR'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAppId(item.application_id);
+                                setShowOrderSheetModal(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                              title={language === 'bn' ? 'সহকারী কমিশনার (ভূমি)-এর বিচারিক আদেশনামা' : 'Print Judicial Order Sheet'}
+                            >
+                              <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                              <span>{language === 'bn' ? 'আদেশনামা' : 'Order Sheet'}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Judicial Order Remarks */}
+                    <div className="mt-3.5 pt-3 border-t border-gray-100 flex items-start gap-2 text-xs">
+                      <span className="font-bold text-gov-text text-xs shrink-0 pt-1">
+                        {language === 'bn' ? '📌 বিচারিক আদেশের সারসংক্ষেপ:' : '📌 Judicial Order Summary:'}
+                      </span>
+                      <p className="text-gov-text italic bg-gov-bg rounded-lg px-3 py-2 border border-gov-border/70 w-full text-xs leading-relaxed">
+                        "{item.reviewer_comments || item.timeline?.slice(-1)[0]?.note || (language === 'bn' ? 'নথিতে কোনো বিচারিক মন্তব্য লিপিবদ্ধ নেই।' : 'No official remarks recorded.')}"
+                      </p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Pagination Controls */}
+          {totalBenchPages > 1 && (
+            <div className="mt-5 pt-4 border-t border-gov-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+              <div className="text-gov-muted">
+                {language === 'bn'
+                  ? `মোট ${benchFilteredApps.length}টির মধ্যে ${(benchPage - 1) * BENCH_PAGE_SIZE + 1} - ${Math.min(benchPage * BENCH_PAGE_SIZE, benchFilteredApps.length)} নং মামলা প্রদর্শিত`
+                  : `Showing ${(benchPage - 1) * BENCH_PAGE_SIZE + 1} to ${Math.min(benchPage * BENCH_PAGE_SIZE, benchFilteredApps.length)} of ${benchFilteredApps.length} cases`}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setBenchPage(Math.max(1, benchPage - 1))}
+                  disabled={benchPage === 1}
+                  className="px-2.5 py-1.5 rounded-lg border border-gov-border bg-gov-surface hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 font-medium"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>{language === 'bn' ? 'পূর্ববর্তী' : 'Prev'}</span>
+                </button>
+
+                {Array.from({ length: totalBenchPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setBenchPage(p)}
+                    className={`w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      benchPage === p
+                        ? 'bg-gov-primary text-white shadow-2xs'
+                        : 'bg-gov-surface hover:bg-gray-100 text-gov-muted border border-gov-border'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => setBenchPage(Math.min(totalBenchPages, benchPage + 1))}
+                  disabled={benchPage === totalBenchPages}
+                  className="px-2.5 py-1.5 rounded-lg border border-gov-border bg-gov-surface hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 font-medium"
+                >
+                  <span>{language === 'bn' ? 'পরবর্তী' : 'Next'}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Printable Certificate Modal (Matching Official Government Format) */}
       {showCertificateModal && createPortal(
@@ -1561,8 +2437,12 @@ export const MutationPage: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl relative border-4 border-gov-primary/20 max-h-[90vh] overflow-y-auto overflow-x-hidden certificate-print-card">
             {/* Watermark Overlay - strictly clipped to prevent horizontal scrollbars */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05] select-none overflow-hidden">
-              <span className="text-5xl font-extrabold text-gov-primary text-center leading-none rotate-[-30deg]">
-                DEMO PROTOTYPE ONLY<br />NOT A LEGAL DOCUMENT
+              <span className="text-4xl sm:text-5xl font-extrabold text-gov-primary text-center leading-tight rotate-[-30deg]">
+                {language === 'bn' ? (
+                  <>খসড়া ও যাচাইকরণ কপি<br />ভূমি মন্ত্রণালয়, বাংলাদেশ</>
+                ) : (
+                  <>DEMO PROTOTYPE ONLY<br />NOT A LEGAL DOCUMENT</>
+                )}
               </span>
             </div>
 
@@ -1576,6 +2456,13 @@ export const MutationPage: React.FC = () => {
 
             {/* Official Looking Document Header */}
             <div className="text-center space-y-1 pb-4 border-b-2 border-gov-primary">
+              <div className="flex justify-center mb-1.5">
+                <img
+                  src="/images/bdgov-bangla-logo.png"
+                  alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
+                  className="w-12 h-12 object-contain drop-shadow-xs"
+                />
+              </div>
               <div className="text-xs font-bold text-gov-primary uppercase tracking-widest">
                 {language === 'bn'
                   ? 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • সহকারী কমিশনার (ভূমি) এর কার্যালয়'
@@ -1586,7 +2473,7 @@ export const MutationPage: React.FC = () => {
               </h2>
               <p className="text-xs text-gov-muted">
                 {language === 'bn' ? 'আবেদন ট্র্যাকিং নম্বর:' : 'Application Tracking No:'}{' '}
-                <span className="font-mono font-bold text-gov-primary">{activeApp?.tracking_number}</span>
+                <span className="font-mono font-bold text-gov-primary">{language === 'bn' ? toBengaliNumber(activeApp?.tracking_number) : activeApp?.tracking_number}</span>
               </p>
             </div>
 
@@ -1596,15 +2483,15 @@ export const MutationPage: React.FC = () => {
                 <div>
                   <span className="text-gray-500 block">{language === 'bn' ? 'মালিক/আবেদনকারী:' : 'Owner / Applicant:'}</span>
                   <span className="font-bold text-sm">{getLocalizedApplicantName(activeApp?.applicant_name, language)}</span>
-                  <span className="font-mono text-gray-500 block text-[11px]">{activeApp?.applicant_nid}</span>
+                  <span className="font-mono text-gray-500 block text-[11px]">{language === 'bn' ? 'জাতীয় পরিচয়পত্র: ' : 'NID: '}{language === 'bn' ? toBengaliNumber(activeApp?.applicant_nid) : activeApp?.applicant_nid}</span>
                 </div>
                 <div>
                   <span className="text-gray-500 block">{language === 'bn' ? 'স্থান ও মৌজা:' : 'Location & Mouza:'}</span>
                   <span className="font-bold text-sm">
-                    {language === 'bn' ? 'বিরুলিয়া (জে.এল. 42), সাভার, ঢাকা' : 'Birulia (J.L. 42), Savar, Dhaka'}
+                    {language === 'bn' ? 'বিরুলিয়া (জে.এল. ৪২), সাভার, ঢাকা' : 'Birulia (J.L. 42), Savar, Dhaka'}
                   </span>
                   <span className="text-gray-500 block text-[11px]">
-                    {language === 'bn' ? `দাগ নম্বর: ${activeApp?.dag_number}` : `Dag / Plot No: ${activeApp?.dag_number}`}
+                    {language === 'bn' ? `দাগ নম্বর: ${toBengaliNumber(activeApp?.dag_number)}` : `Dag / Plot No: ${activeApp?.dag_number}`}
                   </span>
                 </div>
               </div>
@@ -1612,20 +2499,43 @@ export const MutationPage: React.FC = () => {
               <div className="border border-gray-200 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between border-b pb-2">
                   <span>{language === 'bn' ? 'নামজারি পূর্ববর্তী মূল খতিয়ান:' : 'Previous Parent Khatian:'}</span>
-                  <span className="font-bold font-mono">RS-512</span>
+                  <span className="font-bold font-mono">{language === 'bn' ? 'আর.এস-৫১২' : 'RS-512'}</span>
                 </div>
                 <div className="flex justify-between border-b pb-2">
                   <span>{language === 'bn' ? 'নতুন সৃষ্ট জমাভাগ খতিয়ান নম্বর:' : 'Newly Created Mutation Khatian No:'}</span>
-                  <span className="font-bold font-mono text-gov-primary text-sm">104/Birulia-2026</span>
+                  <span className="font-bold font-mono text-gov-primary text-sm">{language === 'bn' ? '১০৪/বিরুলিয়া-২০২৬' : '104/Birulia-2026'}</span>
                 </div>
                 <div className="flex justify-between border-b pb-2">
                   <span>{language === 'bn' ? 'নামজারি কৃত জমির পরিমাণ:' : 'Mutated Land Area:'}</span>
-                  <span className="font-bold">{activeApp?.proposed_area} {language === 'bn' ? 'শতক (12.00 ডেসিমেল)' : 'Decimal'}</span>
+                  <span className="font-bold">{language === 'bn' ? `${toBengaliNumber(activeApp?.proposed_area)} শতক (১২.০০ ডেসিমেল)` : `${activeApp?.proposed_area} Decimal`}</span>
                 </div>
-                <div className="flex justify-between pt-1">
-                  <span>{language === 'bn' ? 'ডিসিআর (DCR) ফি রশিদ:' : 'DCR Fee Receipt:'}</span>
-                  <span className="font-bold font-mono text-emerald-700">PAID • BDT 1,150</span>
+                <div className="flex justify-between items-center pt-2">
+                  <span className="font-semibold">{language === 'bn' ? 'ডিসিআর (DCR) ফি রশিদ:' : 'DCR Fee Treasury Receipt:'}</span>
+                  <div className="text-right">
+                    <span className="font-bold font-mono text-emerald-700 block text-xs">
+                      {language === 'bn' ? 'পরিশোধিত • ১,১৫০ ৳' : 'PAID • BDT 1,150'}
+                    </span>
+                    <span className="text-[10px] text-gray-500 font-mono block">
+                      {language === 'bn' ? 'লেনদেন: ' : 'Txn: '}{activeApp?.payment_txn_id || 'TXN-EKPAY-2026-894120'} ({language === 'bn' ? (activeApp?.payment_method === 'bkash' ? 'বিকাশ অনলাইন ই-চালান' : activeApp?.payment_method === 'nagad' ? 'নগদ অনলাইন ই-চালান' : activeApp?.payment_method === 'echallan' ? 'ট্রেজারি ই-চালান' : activeApp?.payment_method === 'card' ? 'কার্ড অনলাইন পেমেন্ট' : 'বিকাশ অনলাইন ই-চালান') : (activeApp?.payment_method ? `${activeApp.payment_method.toUpperCase()} e-Challan` : 'bKash e-Challan')})
+                    </span>
+                  </div>
                 </div>
+              </div>
+
+              {/* Official Verified Treasury Challan Badge */}
+              <div className="p-2.5 bg-emerald-50/80 rounded-lg border border-emerald-300 flex items-center justify-between text-[11px] text-emerald-950">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                  <span className="font-bold">
+                    {language === 'bn' ? 'ট্রেজারি ই-চালান যাচাইকৃত:' : 'Treasury e-Challan Verified:'}
+                  </span>
+                  <span className="font-mono font-bold text-[10px] text-emerald-800">
+                    {activeApp?.payment_txn_id || 'TXN-EKPAY-2026-894120'}
+                  </span>
+                </div>
+                <span className="text-[10px] text-emerald-700 font-semibold font-mono">
+                  {language === 'bn' ? 'ভূমি রাজস্ব কোড: ১-৪৬০১-০০০১-২৬৮১' : 'Revenue Code: 1-4601-0001-2681'}
+                </span>
               </div>
             </div>
 
@@ -1650,9 +2560,757 @@ export const MutationPage: React.FC = () => {
                   className="px-5 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-bold rounded-lg shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>{language === 'bn' ? 'সনদ প্রিন্ট করুন' : 'Print Certificate'}</span>
+                  <span>{language === 'bn' ? 'সনদ প্রিন্ট / PDF সংরক্ষণ করুন' : 'Print / Save as PDF'}</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Printable Judicial Order Sheet Modal (সহকারী কমিশনার (ভূমি)-এর বিচারিক আদালত ও চূড়ান্ত আদেশনামা) */}
+      {showOrderSheetModal && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 certificate-print-portal">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-9 shadow-2xl relative border-4 border-gov-primary/20 max-h-[92vh] overflow-y-auto overflow-x-hidden certificate-print-card">
+            {/* Watermark Overlay */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.04] select-none overflow-hidden">
+              <span className="text-4xl sm:text-5xl font-extrabold text-gov-primary text-center leading-tight rotate-[-30deg]">
+                {language === 'bn' ? (
+                  <>অফিসিয়াল বিচারিক নথি<br />সহকারী কমিশনার (ভূমি) এজলাস</>
+                ) : (
+                  <>OFFICIAL JUDICIAL RECORD<br />AC LAND COURT BENCH</>
+                )}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowOrderSheetModal(false)}
+              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg no-print cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Official Order Sheet Header */}
+            <div className="text-center space-y-1 pb-4 border-b-2 border-gov-primary">
+              <div className="flex justify-center mb-1.5">
+                <img
+                  src="/images/bdgov-bangla-logo.png"
+                  alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
+                  className="w-12 h-12 object-contain drop-shadow-xs"
+                />
+              </div>
+              <div className="text-[11px] font-bold text-gov-primary uppercase tracking-widest">
+                {language === 'bn'
+                  ? 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • সহকারী কমিশনার (ভূমি) এর কার্যালয় ও রাজস্ব আদালত'
+                  : "Government of the People's Republic of Bangladesh • Office of Assistant Commissioner (Land) & Revenue Court"}
+              </div>
+              <div className="text-xs text-gov-muted">
+                {language === 'bn' ? 'উপজেলা ভূমি অফিস, সাভার, ঢাকা' : 'Upazila Land Office, Savar, Dhaka'}
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 pt-1">
+                {language === 'bn' ? 'ই-নামজারি ও জমাভাগ মোকদ্দমা বিচারিক আদেশনামা' : 'e-Mutation & Partition Case Judicial Order Sheet'}
+              </h2>
+              <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-gov-muted pt-0.5">
+                <span>
+                  {language === 'bn' ? 'নথি / মিস কেস নং:' : 'Case / Record No:'}{' '}
+                  <span className="font-mono font-bold text-gov-primary">{language === 'bn' ? toBengaliNumber(activeApp?.tracking_number) : activeApp?.tracking_number}</span>
+                </span>
+                <span>•</span>
+                <span>
+                  {language === 'bn' ? 'চূড়ান্ত আদেশের তারিখ:' : 'Date of Final Order:'}{' '}
+                  <span className="font-mono font-bold text-gray-800">
+                    {activeApp?.timeline?.slice(-1)[0]?.timestamp
+                      ? new Date(activeApp.timeline.slice(-1)[0].timestamp).toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })
+                      : '১৭ অক্টোবর ২০২৬'}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {/* Case Particulars Table */}
+            <div className="my-5 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <span className="text-gray-500 block text-[11px]">{language === 'bn' ? '১. আবেদনকারী / বর্তমান খতিয়ান গ্রহীতা:' : '1. Applicant / New Record Holder:'}</span>
+                  <span className="font-bold text-sm text-gray-900">{getLocalizedApplicantName(activeApp?.applicant_name, language)}</span>
+                  <span className="font-mono text-gray-500 block text-[11px]">{language === 'bn' ? 'জাতীয় পরিচয়পত্র: ' : 'NID: '}{language === 'bn' ? toBengaliNumber(activeApp?.applicant_nid) : activeApp?.applicant_nid}</span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block text-[11px]">{language === 'bn' ? '২. তপশিলভুক্ত ভূমির তফসিল:' : '2. Schedule of Mutated Land:'}</span>
+                  <span className="font-bold text-gray-900">
+                    {language === 'bn' ? 'মৌজা: বিরুলিয়া (জে.এল. ৪২), সাভার, ঢাকা' : 'Mouza: Birulia (J.L. 42), Savar, Dhaka'}
+                  </span>
+                  <span className="text-gray-600 block text-[11px]">
+                    {language === 'bn' ? `দাগ নম্বর: ${toBengaliNumber(activeApp?.dag_number)} • পরিমাণ: ${toBengaliNumber(activeApp?.proposed_area)} শতক` : `Plot No: ${activeApp?.dag_number} • Area: ${activeApp?.proposed_area} Decimal`}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-200">
+                <div>
+                  <span className="text-gray-500 block text-[11px]">{language === 'bn' ? '৩. স্বত্বের দলিল ও পিট রেকর্ড:' : '3. Title Deed & Preceding Record:'}</span>
+                  <span className="font-bold text-gray-800">
+                    {language === 'bn' ? `সাভার সাব-রেজিস্ট্রি দলিল নং ${toBengaliNumber(activeApp?.deed_number || '3419/2026')}` : `Savar Sub-Registry Deed #${activeApp?.deed_number || '3419/2026'}`}
+                  </span>
+                  <span className="font-mono text-gray-500 block text-[11px]">
+                    {language === 'bn' ? 'মূল খতিয়ান: আর.এস-৫১২' : 'Parent Khatian: RS-512'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block text-[11px]">{language === 'bn' ? '৪. ধার্যকৃত ও পরিশোধিত ডি.সি.আর ফি:' : '4. DCR Revenue Fees Settled:'}</span>
+                  <span className="font-bold text-emerald-800">
+                    {language === 'bn' ? '১,১৫০/- টাকা (ট্রেজারি চালানে পরিশোধিত)' : 'BDT 1,150 (Paid via e-Treasury Challan)'}
+                  </span>
+                  <span className="font-mono text-gray-500 block text-[11px]">
+                    {language === 'bn' ? 'লেনদেন আইডি: ' : 'Txn: '}{activeApp?.payment_txn_id || 'TXN-EKPAY-2026-894120'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Formal Judicial Orders Timeline Table */}
+            <div className="space-y-3 my-5">
+              <div className="text-xs font-bold text-gov-primary uppercase tracking-wider flex items-center gap-1.5">
+                <Scale className="w-4 h-4" />
+                <span>{language === 'bn' ? 'সহকারী কমিশনার (ভূমি)-এর বিচারিক এজলাস কার্যবিবরণী ও আদেশনামা:' : 'AC Land Bench Proceedings & Judicial Decree:'}</span>
+              </div>
+
+              <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-200 text-xs">
+                {/* Order 1 */}
+                <div className="p-3 bg-white">
+                  <div className="flex items-center justify-between text-gov-muted text-[11px] mb-1">
+                    <span className="font-bold text-gray-900">{language === 'bn' ? 'আদেশ নং ০১ • আবেদন দাখিল ও নথি প্রস্তুত' : 'Order #01 • Lodgment of Mutation Petition'}</span>
+                    <span className="font-mono">{language === 'bn' ? 'নথিভুক্ত' : 'FILED'}</span>
+                  </div>
+                  <p className="text-gray-700 leading-relaxed">
+                    {language === 'bn'
+                      ? 'অনলাইনে আবেদনকারী কর্তৃক ই-নামজারি ও জমাভাগের আবেদন দাখিল করা হলো। দাখিলকৃত জাতীয় পরিচয়পত্র, দলিল ও সংশ্লিষ্ট রেকর্ড প্রাথমিক দৃষ্টিতে গ্রহণযোগ্য হওয়ায় ইউনিয়ন ভূমি সহকারী কর্মকর্তা (নায়েব)-কে সরেজমিন তদন্ত ও প্রতিবেদন প্রেরণের নির্দেশ দেওয়া হলো।'
+                      : 'e-Mutation petition received via online portal. The applicant NID, registered deed, and chain of records are preliminarily verified. Union Land Assistant Officer instructed to inspect field boundaries and submit proposal report.'}
+                  </p>
+                </div>
+
+                {/* Order 2 */}
+                <div className="p-3 bg-white">
+                  <div className="flex items-center justify-between text-gov-muted text-[11px] mb-1">
+                    <span className="font-bold text-gray-900">{language === 'bn' ? 'আদেশ নং ০২ • সরেজমিন তদন্ত প্রতিবেদন পর্যালোচনা' : 'Order #02 • Field Inquiry Report Acceptance'}</span>
+                    <span className="font-mono text-emerald-700 font-bold">{language === 'bn' ? 'প্রতিবেদন গৃহীত' : 'REPORT ACCEPTED'}</span>
+                  </div>
+                  <p className="text-gray-700 leading-relaxed">
+                    {language === 'bn'
+                      ? 'ইউনিয়ন ভূমি সহকারী কর্মকর্তার সরেজমিন তদন্ত প্রতিবেদন নথিভুক্ত হলো। প্রতিবেদনে উল্লেখ রয়েছে যে, আবেদনকারী প্রার্থিত ভূমিতে শান্তিপূর্ণ দখলে আছেন, জমির সীমানা চিহ্নিত এবং উক্ত জমিতে সরকারি স্বার্থ, খাস বা অর্পিত সম্পত্তির কোনো দাবি বা মামলা নেই।'
+                      : 'Field inspection report of Union Land Officer reviewed and accepted. Report confirms peaceable possession of applicant, demarcated boundaries, and absence of vested, government khas, or ongoing litigation.'}
+                  </p>
+                </div>
+
+                {/* Order 3 */}
+                <div className="p-3 bg-white">
+                  <div className="flex items-center justify-between text-gov-muted text-[11px] mb-1">
+                    <span className="font-bold text-gray-900">{language === 'bn' ? 'আদেশ নং ০৩ • ধারা ১৪৩ অনুযায়ী স্বত্ব ও প্রজাস্বত্ব পরীক্ষা' : 'Order #03 • Statutory Title Adjudication (Sec 143)'}</span>
+                    <span className="font-mono text-gov-primary font-bold">{language === 'bn' ? 'আইনানুগ শুদ্ধ' : 'TITLE VALID'}</span>
+                  </div>
+                  <p className="text-gray-700 leading-relaxed">
+                    {language === 'bn'
+                      ? 'রাষ্ট্রীয় অধিগ্রহণ ও প্রজাস্বত্ব আইন, ১৯৫০ এর ১৪৩ ধারা এবং নামজারি নির্দেশিকা অনুযায়ী নথিপত্র পরীক্ষা করা হলো। মূল আর.এস-৫১২ নম্বর খতিয়ানের ধারাবাহিকতায় আবেদনকারীর বৈধ স্বত্ব বহাল রয়েছে এবং কোনো আপত্তি উত্থাপিত হয়নি।'
+                      : 'Records adjudicated under Section 143 of The State Acquisition and Tenancy Act, 1950. Continuous chain of ownership from parent RS Khatian 512 verified without any defect or adverse claim.'}
+                  </p>
+                </div>
+
+                {/* Order 4 - Final Magisterial Decree */}
+                <div className="p-3.5 bg-emerald-50/60 border-l-4 border-emerald-600">
+                  <div className="flex items-center justify-between text-gov-muted text-[11px] mb-1.5">
+                    <span className="font-bold text-emerald-950 text-xs">
+                      {language === 'bn' ? 'আদেশ নং ০৪ (চূড়ান্ত রায়) • নামজারি মঞ্জুর ও খতিয়ান সৃজন আদেশ' : 'Order #04 (Final Decree) • Mutation Granted & Khatian Issued'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold text-[10px]">
+                      {language === 'bn' ? 'মঞ্জুর ও নিষ্পত্তি' : 'APPROVED & SETTLED'}
+                    </span>
+                  </div>
+                  <p className="text-emerald-950 leading-relaxed font-serif text-xs">
+                    {language === 'bn'
+                      ? `নথি, তদন্ত প্রতিবেদন এবং স্বত্বের ধারাবাহিকতা সন্তোষজনক হওয়ায় আবেদনকারীর অনুকূলে মৌজা বিরুলিয়া, দাগ নং ${toBengaliNumber(activeApp?.dag_number || '1842')}, পরিমাণ ${toBengaliNumber(activeApp?.proposed_area || '12.00')} শতক জমি মূল খতিয়ান নং আর.এস-৫১২ হতে কর্তনপূর্বক নতুন জমাভাগ খতিয়ান নং "১০৪/বিরুলিয়া-২০২৬" প্রস্তুতের চূড়ান্ত আদেশ দেওয়া হলো। ধার্যকৃত সরকারি ফি ১,১৫০/- টাকা সরকারি কোষাগারে জমা নিশ্চিত সাপেক্ষে ডি.সি.আর ও সংশোধিত খতিয়ান অবিলম্বে আবেদনকারীকে সরবরাহ করা হোক। মোকদ্দমাটি নিষ্পত্তি করা হলো।`
+                      : `Upon review of inquiry report, title deeds, and undisputed possession, the mutation petition is hereby GRANTED. Ordered that Dag #${activeApp?.dag_number || '1842'} measuring ${activeApp?.proposed_area || '12.00'} Decimals be partitioned from parent RS Khatian 512 and newly recorded as Khatian No. "104/Birulia-2026" in applicant's name. Statutory treasury fee BDT 1,150 being verified, DCR receipt and mutated Khatian are released. Case is hereby closed.`}
+                  </p>
+                  {activeApp?.reviewer_comments && (
+                    <div className="mt-2 pt-2 border-t border-emerald-300/60 text-[11px] text-emerald-900">
+                      <span className="font-bold">{language === 'bn' ? 'এজলাস বিচারকের বিশেষ পর্যবেক্ষণ:' : 'Bench Judge Special Observation:'}</span>{' '}
+                      <span className="italic">"{getLocalizedReviewerComments(activeApp.reviewer_comments, language)}"</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Official Bench Seals & Digital Signature */}
+            <div className="pt-5 border-t-2 border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+              <div className="flex items-center gap-3">
+                <div className="w-16 h-16 rounded-full border-2 border-emerald-700/40 p-1 bg-white shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+                  <img
+                    src="/images/bdgov-bangla-logo.png"
+                    alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার সিলমোহর"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="text-left">
+                  <div className="text-[10px] text-gray-500 font-mono">
+                    {language === 'bn' ? 'ডিজিটাল ই-সাক্ষী হ্যাশ:' : 'Digital Signature Hash:'}
+                  </div>
+                  <div className="font-mono text-[9px] text-gray-600 bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
+                    {language === 'bn' ? 'SHA256: 7f4a...9b18 (যাচাইকৃত বিডি-ল্যান্ড-পিকেআই)' : 'SHA256: 7f4a...9b18 (VERIFIED BD-LAND-PKI)'}
+                  </div>
+                  <div className="text-[10px] text-emerald-800 font-semibold mt-0.5">
+                    ✓ {language === 'bn' ? 'আইনগতভাবে কার্যকারী ডিজিটাল প্রত্যয়ন' : 'Legally Binding Digitally Signed Decree'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <div className="font-serif italic text-gray-900 font-bold text-sm">
+                  {language === 'bn' ? 'সালমা বেগম' : 'Salma Begum'}
+                </div>
+                <div className="text-xs font-semibold text-gray-700">
+                  {language === 'bn' ? 'সহকারী কমিশনার (ভূমি)' : 'Assistant Commissioner (Land)'}
+                </div>
+                <div className="text-[10px] text-gray-500">
+                  {language === 'bn' ? 'উপজেলা ভূমি অফিস ও রাজস্ব আদালত, সাভার' : 'Upazila Land Office & Revenue Court, Savar'}
+                </div>
+                <div className="no-print pt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-bold rounded-lg shadow-sm transition-colors flex items-center gap-2 cursor-pointer text-xs"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>{language === 'bn' ? 'আদেশনামা প্রিন্ট / PDF সংরক্ষণ' : 'Print / Save Order Sheet'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Interactive Civic DCR Payment Gateway Modal (bKash / Nagad / Sonali Bank e-Challan) */}
+      {showPaymentModal && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl relative max-h-[92vh] flex flex-col border border-gov-border">
+            {/* Modal Header: National Civic Identity */}
+            <div className="bg-gradient-to-r from-[#0B4D2C] via-[#0F5433] to-[#12663E] text-white p-5 border-b-4 border-[#D4AF37] relative">
+              <button
+                type="button"
+                onClick={() => !isProcessingPayment && setShowPaymentModal(false)}
+                disabled={isProcessingPayment}
+                className="absolute top-4 right-4 p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[#D4AF37] text-[#0B4D2C] flex items-center justify-center font-black text-xs shadow-xs">
+                  ৳
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold tracking-tight">
+                    {language === 'bn' ? 'ই-নামজারি ও ডি.সি.আর রাজস্ব গেটওয়ে' : 'e-Mutation & DCR Treasury Checkout'}
+                  </h3>
+                  <p className="text-[11px] text-[#E5F3EB]">
+                    {language === 'bn' ? 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • ভূমি মন্ত্রণালয়' : "Government of Bangladesh • Ministry of Land"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              {/* Bill Details Matrix */}
+              <div className="p-3.5 bg-gov-bg rounded-xl border border-gov-border space-y-2.5">
+                <div className="flex items-center justify-between border-b border-gov-border/60 pb-2">
+                  <span className="text-gov-muted">{language === 'bn' ? 'আবেদন ট্র্যাকিং নম্বর:' : 'Application Tracking:'}</span>
+                  <span className="font-mono font-bold text-gov-primary">{language === 'bn' ? toBengaliNumber(activeApp?.tracking_number) : activeApp?.tracking_number}</span>
+                </div>
+                <div className="flex items-center justify-between border-b border-gov-border/60 pb-2">
+                  <span className="text-gov-muted">{language === 'bn' ? 'আবেদনকারীর নাম:' : 'Applicant Name:'}</span>
+                  <span className="font-bold text-gov-text">{getLocalizedApplicantName(activeApp?.applicant_name, language)}</span>
+                </div>
+                <div className="space-y-1.5 pt-1 text-[11px]">
+                  <div className="flex justify-between text-gov-muted">
+                    <span>{language === 'bn' ? '১. খতিয়ান ডেলিভারি ও কোর্ট ফি' : '1. Khatian Delivery & Court Fee'}</span>
+                    <span className="font-mono font-bold text-gray-700">{language === 'bn' ? '১০০.০০ ৳' : 'BDT 100.00'}</span>
+                  </div>
+                  <div className="flex justify-between text-gov-muted">
+                    <span>{language === 'bn' ? '২. নামজারি রেকর্ড সংশোধন / জমাভাগ ফি' : '2. Mutation & Record Partition Fee'}</span>
+                    <span className="font-mono font-bold text-gray-700">{language === 'bn' ? '১,০০০.০০ ৳' : 'BDT 1,000.00'}</span>
+                  </div>
+                  <div className="flex justify-between text-gov-muted">
+                    <span>{language === 'bn' ? '৩. নোটিশ জারি ও অটোমেশন চার্জ' : '3. Notice & Gateway Service Fee'}</span>
+                    <span className="font-mono font-bold text-gray-700">{language === 'bn' ? '৫০.০০ ৳' : 'BDT 50.00'}</span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-gov-border text-xs font-bold">
+                    <span className="text-gov-text">{language === 'bn' ? 'সর্বমোট প্রদেয় সরকারি রাজস্ব:' : 'Total Payable Treasury Fee:'}</span>
+                    <span className="font-extrabold font-mono text-emerald-700 text-sm">{language === 'bn' ? '১,১৫০.০০ ৳' : 'BDT 1,150.00'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Method Selector */}
+              <div>
+                <label className="font-bold text-gov-text block mb-2">
+                  {language === 'bn' ? 'পেমেন্ট মাধ্যম নির্বাচন করুন:' : 'Select Payment Gateway / Method:'}
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {/* bKash */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentMethod('bkash');
+                      setPaymentPhone('');
+                      setPaymentOtp('');
+                      setPaymentPin('');
+                      setPaymentCardNumber('');
+                      setPaymentCardExpiry('');
+                      setPaymentCardCvv('');
+                      setPaymentChallanNo('');
+                      setPaymentError('');
+                    }}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      paymentMethod === 'bkash'
+                        ? 'border-[#E2136E] bg-pink-50 ring-2 ring-[#E2136E]/40 font-bold'
+                        : 'border-gov-border hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-[#E2136E]">bKash</span>
+                    <span className="text-[10px] text-gray-600">{language === 'bn' ? 'বিকাশ' : 'Wallet'}</span>
+                  </button>
+
+                  {/* Nagad */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentMethod('nagad');
+                      setPaymentPhone('');
+                      setPaymentOtp('');
+                      setPaymentPin('');
+                      setPaymentCardNumber('');
+                      setPaymentCardExpiry('');
+                      setPaymentCardCvv('');
+                      setPaymentChallanNo('');
+                      setPaymentError('');
+                    }}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      paymentMethod === 'nagad'
+                        ? 'border-[#F7941D] bg-orange-50 ring-2 ring-[#F7941D]/40 font-bold'
+                        : 'border-gov-border hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-[#F7941D]">Nagad</span>
+                    <span className="text-[10px] text-gray-600">{language === 'bn' ? 'নগদ' : 'Wallet'}</span>
+                  </button>
+
+                  {/* Sonali Bank e-Challan */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentMethod('echallan');
+                      setPaymentPhone('');
+                      setPaymentOtp('');
+                      setPaymentPin('');
+                      setPaymentCardNumber('');
+                      setPaymentCardExpiry('');
+                      setPaymentCardCvv('');
+                      setPaymentChallanNo('');
+                      setPaymentError('');
+                    }}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      paymentMethod === 'echallan'
+                        ? 'border-[#0B4D2C] bg-emerald-50 ring-2 ring-[#0B4D2C]/40 font-bold'
+                        : 'border-gov-border hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-[#0B4D2C]">e-Challan</span>
+                    <span className="text-[10px] text-gray-600">{language === 'bn' ? 'সোনালী ব্যাংক' : 'Treasury'}</span>
+                  </button>
+
+                  {/* Ekpay Card */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaymentMethod('card');
+                      setPaymentPhone('');
+                      setPaymentOtp('');
+                      setPaymentPin('');
+                      setPaymentCardNumber('');
+                      setPaymentCardExpiry('');
+                      setPaymentCardCvv('');
+                      setPaymentChallanNo('');
+                      setPaymentError('');
+                    }}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      paymentMethod === 'card'
+                        ? 'border-gov-primary bg-gov-bg ring-2 ring-gov-primary/40 font-bold'
+                        : 'border-gov-border hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-gov-primary">Ekpay</span>
+                    <span className="text-[10px] text-gray-600">{language === 'bn' ? 'কার্ড / ব্যাংক' : 'Debit/Credit'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Dynamic Interactive Channel Form */}
+              <form
+                autoComplete="off"
+                onSubmit={(e) => e.preventDefault()}
+                className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 space-y-3"
+              >
+                {/* Anti-credential autofill honeypot traps for browser password managers */}
+                <input type="text" name="prevent_autofill_name" style={{ display: 'none' }} tabIndex={-1} autoComplete="off" />
+                <input type="password" name="prevent_autofill_pwd" style={{ display: 'none' }} tabIndex={-1} autoComplete="off" />
+
+                {paymentMethod === 'bkash' && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[#E2136E]">
+                        {language === 'bn' ? 'বিকাশ অনলাইন পেমেন্ট (bKash Checkout)' : 'bKash Online Payment Checkout'}
+                      </span>
+                      <span className="text-[10px] text-gray-500">Ekpay PG</span>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-gray-600 block mb-1">
+                        {language === 'bn' ? 'বিকাশ একাউন্ট নম্বর:' : 'bKash Wallet Number:'}
+                        <span className="text-rose-500 ml-1 font-bold">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="bkash_wallet_mobile_no"
+                        autoComplete="off"
+                        inputMode="tel"
+                        data-lpignore="true"
+                        data-form-type="other"
+                        value={paymentPhone}
+                        onChange={(e) => {
+                          setPaymentPhone(e.target.value);
+                          if (paymentError) setPaymentError('');
+                        }}
+                        placeholder="01700-000001"
+                        className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono font-bold bg-white transition-colors ${
+                          paymentError && !paymentPhone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-gray-600 block mb-1">
+                          {language === 'bn' ? 'ওটিপি (যেকোনো ৪ সংখ্যা):' : 'OTP (Any 4 digits):'}
+                          <span className="text-rose-500 ml-1 font-bold">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          name="bkash_verification_otp_code"
+                          autoComplete="one-time-code"
+                          inputMode="numeric"
+                          maxLength={4}
+                          data-lpignore="true"
+                          data-form-type="other"
+                          value={paymentOtp}
+                          onChange={(e) => {
+                            setPaymentOtp(e.target.value);
+                            if (paymentError) setPaymentError('');
+                          }}
+                          placeholder="1234"
+                          className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono text-center bg-white transition-colors ${
+                            paymentError && !paymentOtp ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-gray-600 block mb-1">
+                          {language === 'bn' ? 'পিন নম্বর:' : 'PIN Number:'}
+                          <span className="text-rose-500 ml-1 font-bold">*</span>
+                        </label>
+                        <input
+                          type="password"
+                          name="bkash_security_pin_code"
+                          autoComplete="new-password"
+                          inputMode="numeric"
+                          maxLength={5}
+                          data-lpignore="true"
+                          data-form-type="other"
+                          value={paymentPin}
+                          onChange={(e) => {
+                            setPaymentPin(e.target.value);
+                            if (paymentError) setPaymentError('');
+                          }}
+                          placeholder="••••"
+                          className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono text-center bg-white transition-colors ${
+                            paymentError && !paymentPin ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {paymentMethod === 'nagad' && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[#F7941D]">
+                        {language === 'bn' ? 'নগদ ডিজিটাল পেমেন্ট (Nagad Gateway)' : 'Nagad Digital Payment Gateway'}
+                      </span>
+                      <span className="text-[10px] text-gray-500">Postal Dept.</span>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-gray-600 block mb-1">
+                        {language === 'bn' ? 'নগদ একাউন্ট নম্বর:' : 'Nagad Wallet Number:'}
+                        <span className="text-rose-500 ml-1 font-bold">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="nagad_wallet_mobile_no"
+                        autoComplete="off"
+                        inputMode="tel"
+                        data-lpignore="true"
+                        data-form-type="other"
+                        value={paymentPhone}
+                        onChange={(e) => {
+                          setPaymentPhone(e.target.value);
+                          if (paymentError) setPaymentError('');
+                        }}
+                        placeholder="01700-000001"
+                        className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono font-bold bg-white transition-colors ${
+                          paymentError && !paymentPhone ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-gray-600 block mb-1">
+                          {language === 'bn' ? 'যাচাইকরণ ওটিপি:' : 'Verification OTP:'}
+                          <span className="text-rose-500 ml-1 font-bold">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          name="nagad_verification_otp_code"
+                          autoComplete="one-time-code"
+                          inputMode="numeric"
+                          maxLength={4}
+                          data-lpignore="true"
+                          data-form-type="other"
+                          value={paymentOtp}
+                          onChange={(e) => {
+                            setPaymentOtp(e.target.value);
+                            if (paymentError) setPaymentError('');
+                          }}
+                          placeholder="4321"
+                          className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono text-center bg-white transition-colors ${
+                            paymentError && !paymentOtp ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-gray-600 block mb-1">
+                          {language === 'bn' ? 'নগদ পিন:' : 'Nagad PIN:'}
+                          <span className="text-rose-500 ml-1 font-bold">*</span>
+                        </label>
+                        <input
+                          type="password"
+                          name="nagad_security_pin_code"
+                          autoComplete="new-password"
+                          inputMode="numeric"
+                          maxLength={5}
+                          data-lpignore="true"
+                          data-form-type="other"
+                          value={paymentPin}
+                          onChange={(e) => {
+                            setPaymentPin(e.target.value);
+                            if (paymentError) setPaymentError('');
+                          }}
+                          placeholder="••••"
+                          className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono text-center bg-white transition-colors ${
+                            paymentError && !paymentPin ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {paymentMethod === 'echallan' && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[#0B4D2C]">
+                        {language === 'bn' ? 'সোনালী ব্যাংক অটোমেটেড ই-চালান (A-Challan)' : 'Sonali Bank Automated e-Challan (A-Challan)'}
+                      </span>
+                      <span className="text-[10px] text-gray-500 font-mono">Treasury 1-4601-0001-2681</span>
+                    </div>
+                    <div className="p-2.5 bg-white rounded-lg border border-emerald-200 text-[11px] space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{language === 'bn' ? 'অর্থ মন্ত্রণালয় কোড:' : 'Ministry of Finance Code:'}</span>
+                        <span className="font-mono font-bold text-gray-800">1-4601-0001-2681</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{language === 'bn' ? 'জমার খাত:' : 'Deposit Head:'}</span>
+                        <span className="font-semibold text-gray-800">
+                          {language === 'bn' ? 'ভূমি রাজস্ব ও ই-নামজারি ডি.সি.আর ফি' : 'Land Revenue & e-Mutation DCR Fee'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">{language === 'bn' ? 'ব্যাংক শাখা:' : 'Bank Branch:'}</span>
+                        <span className="font-medium text-gray-800">
+                          {language === 'bn' ? 'সোনালী ব্যাংক, সাভার করপোরেট শাখা' : 'Sonali Bank, Savar Corporate Branch'}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-gray-600 block mb-1">
+                        {language === 'bn' ? 'ট্রেজারি ই-চালান / স্ক্রোল নম্বর:' : 'Treasury e-Challan / Scroll No:'}
+                        <span className="text-rose-500 ml-1 font-bold">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="echallan_deposit_scroll_no"
+                        autoComplete="off"
+                        data-lpignore="true"
+                        data-form-type="other"
+                        value={paymentChallanNo}
+                        onChange={(e) => {
+                          setPaymentChallanNo(e.target.value);
+                          if (paymentError) setPaymentError('');
+                        }}
+                        placeholder="ECH-2026-894120"
+                        className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono font-bold bg-white transition-colors ${
+                          paymentError && !paymentChallanNo ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {paymentMethod === 'card' && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-gov-primary">
+                        {language === 'bn' ? 'একপে ভিসা / মাস্টারকার্ড (Ekpay PG)' : 'Ekpay Visa / MasterCard (Ekpay PG)'}
+                      </span>
+                      <span className="text-[10px] text-gray-500">256-Bit SSL</span>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-gray-600 block mb-1">
+                        {language === 'bn' ? 'কার্ড নম্বর:' : 'Card Number:'}
+                        <span className="text-rose-500 ml-1 font-bold">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="ekpay_card_pan_no"
+                        autoComplete="off"
+                        data-lpignore="true"
+                        data-form-type="other"
+                        value={paymentCardNumber}
+                        onChange={(e) => {
+                          setPaymentCardNumber(e.target.value);
+                          if (paymentError) setPaymentError('');
+                        }}
+                        placeholder="9876 •••• •••• 4210"
+                        className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono bg-white font-bold transition-colors ${
+                          paymentError && !paymentCardNumber ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <label className="text-gray-600 block mb-1">
+                          {language === 'bn' ? 'মেয়াদ:' : 'Expiry:'}
+                          <span className="text-rose-500 ml-1 font-bold">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          name="ekpay_card_exp_date"
+                          autoComplete="off"
+                          maxLength={5}
+                          value={paymentCardExpiry}
+                          onChange={(e) => {
+                            setPaymentCardExpiry(e.target.value);
+                            if (paymentError) setPaymentError('');
+                          }}
+                          placeholder="12/28"
+                          className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono text-center bg-white font-bold transition-colors ${
+                            paymentError && !paymentCardExpiry ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-gray-600 block mb-1">
+                          CVV:
+                          <span className="text-rose-500 ml-1 font-bold">*</span>
+                        </label>
+                        <input
+                          type="password"
+                          name="ekpay_card_cvv_no"
+                          autoComplete="new-password"
+                          maxLength={4}
+                          value={paymentCardCvv}
+                          onChange={(e) => {
+                            setPaymentCardCvv(e.target.value);
+                            if (paymentError) setPaymentError('');
+                          }}
+                          placeholder="•••"
+                          className={`w-full px-3 py-1.5 border rounded-lg text-xs font-mono text-center bg-white font-bold transition-colors ${
+                            paymentError && !paymentCardCvv ? 'border-rose-400 bg-rose-50/20 ring-1 ring-rose-400' : 'border-gray-300'
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </form>
+
+              {/* Validation Error Banner */}
+              {paymentError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-300 rounded-lg text-xs font-bold text-rose-800 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{paymentError}</span>
+                </div>
+              )}
+
+              {/* Sandbox Security Notice */}
+              <div className="flex items-start gap-2 p-2.5 bg-emerald-50 rounded-lg border border-emerald-200 text-[11px] text-emerald-900">
+                <Shield className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <p className="leading-tight">
+                  {language === 'bn'
+                    ? 'এটি টেরাট্রাস্ট ইকোসিস্টেমের লাইভ ইন্টারেক্টিভ পেমেন্ট স্যান্ডবক্স। আপনার কোনো আসল অর্থ কাটা হবে না। সরকারি ১,১৫০/- টাকা রাজস্ব জমার সিমুলেশন সম্পন্ন হবে।'
+                    : 'This is an authentic simulated sandbox connected to the Land Revenue settlement engine. No real funds are deducted.'}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="p-4 bg-gray-50 border-t border-gov-border flex flex-col sm:flex-row items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={handleValidateAndPay}
+                disabled={isProcessingPayment}
+                className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-emerald-700 to-gov-primary hover:from-emerald-800 hover:to-gov-primary-hover text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {isProcessingPayment ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>{language === 'bn' ? 'ট্রেজারি চালান তৈরি হচ্ছে...' : 'Processing Treasury Challan...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4 text-[#D4AF37]" />
+                    <span>{language === 'bn' ? '১,১৫০ ৳ পরিশোধ নিশ্চিত করুন' : 'Confirm Payment • BDT 1,150'}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleInstantTestPay}
+                disabled={isProcessingPayment}
+                className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <span>⚡ {language === 'bn' ? '১-ক্লিক টেস্ট পেমেন্ট' : '1-Click Instant Test Pay'}</span>
+              </button>
             </div>
           </div>
         </div>,

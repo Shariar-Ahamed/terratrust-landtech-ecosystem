@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
-import { initialAuditLogs } from '../../data/mockData';
+import { apiService, subscribeMutationUpdates } from '../../services/api';
+import type { MutationApplication, LandRecord, RegisteredDeed, AuditLogEntry } from '../../types';
+import { initialMutations, initialLandRecords, initialDeeds, initialAuditLogs } from '../../data/mockData';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import {
@@ -19,8 +21,87 @@ import {
   Shield,
   CheckCircle2,
   AlertTriangle,
-  Database
+  Database,
+  ChevronDown,
+  Search,
+  Calendar,
+  MapPin,
+  X
 } from 'lucide-react';
+
+const toBengaliNumber = (num: number | string): string => {
+  const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return String(num).replace(/[0-9]/g, (d) => bnDigits[Number(d)]);
+};
+
+const formatEventTime = (timestamp?: string, lang?: string) => {
+  if (!timestamp) return '--:--';
+  const d = new Date(timestamp);
+  if (isNaN(d.getTime())) return '--:--';
+  const dateStr = d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', { day: 'numeric', month: 'short' });
+  const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${dateStr}, ${timeStr}`;
+};
+
+const formatFullDateTime = (timestamp?: string, lang?: string) => {
+  if (!timestamp) return '--:--';
+  const d = new Date(timestamp);
+  if (isNaN(d.getTime())) return '--:--';
+  const dateStr = d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${dateStr}, ${timeStr}`;
+};
+
+const getLocalizedTimelineNote = (note?: string, lang?: string) => {
+  if (!note) return '';
+  if (lang === 'bn') return note;
+  const trimmed = note.trim();
+  if (trimmed.includes('অনলাইনে নতুন নামজারি আবেদন')) return 'Fresh e-Mutation application submitted online via Citizen Portal.';
+  if (trimmed.includes('সরেজমিন তদন্ত সম্পন্ন') || trimmed.includes('তদন্ত সম্পন্ন')) return 'Union Land Officer conducted on-ground inquiry and submitted field report.';
+  if (trimmed.includes('যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা')) return 'AC Land approved mutation and issued order for BDT 1,150 DCR fee payment.';
+  if (trimmed.includes('ফি পরিশোধ সম্পন্ন') || trimmed.includes('অনলাইন ই-চালানে সফলভাবে পরিশোধিত')) return 'Applicant successfully paid BDT 1,150 government DCR fee via online payment.';
+  if (trimmed.includes('অফলাইন ট্রেজারি চালানে ১,১৫০/- টাকা জমা')) return 'AC Land confirmed offline treasury challan deposit of BDT 1,150 and granted final approval.';
+  if (trimmed.includes('নথিতে তথ্যের গড়মিল') || trimmed.includes('সংশোধনের নির্দেশ')) return 'Correction notice issued regarding document discrepancy.';
+  if (trimmed.includes('নামঞ্জুর')) return 'Application rejected with formal legal grounds.';
+  if (trimmed.includes('আবেদন দাখিল সম্পন্ন')) return 'Application submitted successfully. Forwarded to Land Officer.';
+  return note;
+};
+
+const getLocalizedStageName = (stage: string, lang: string) => {
+  if (lang === 'en') return stage;
+  const stageMap: Record<string, string> = {
+    SUBMITTED: 'আবেদন দাখিল',
+    IN_REVIEW: 'তদন্তাধীন',
+    NEEDS_CORRECTION: 'সংশোধন তলব',
+    AWAITING_PAYMENT: 'ফি বকেয়া',
+    APPROVED: 'অনুমোদিত',
+    REJECTED: 'নামঞ্জুর'
+  };
+  return stageMap[stage] || stage;
+};
+
+const getLocalizedActorRole = (role?: string, lang?: string) => {
+  if (!role) return lang === 'bn' ? 'অফিসিয়াল' : 'Official';
+  if (lang === 'en') {
+    if (role === 'CITIZEN') return 'Citizen';
+    if (role === 'LAND_OFFICER' || role === 'TAHSILDAR') return 'Land Officer';
+    if (role === 'APPROVING_OFFICER' || role === 'AC_LAND') return 'AC Land';
+    if (role === 'AUDITOR') return 'Auditor';
+    if (role === 'ADMIN' || role === 'SYSTEM_ADMIN') return 'Admin';
+    return role;
+  }
+  const roleMap: Record<string, string> = {
+    CITIZEN: 'নাগরিক',
+    LAND_OFFICER: 'ভূমি কর্মকর্তা',
+    TAHSILDAR: 'ভূমি কর্মকর্তা',
+    APPROVING_OFFICER: 'এসি ল্যান্ড',
+    AC_LAND: 'সহকারী কমিশনার (ভূমি)',
+    AUDITOR: 'অডিটর',
+    ADMIN: 'অ্যাডমিন',
+    SYSTEM_ADMIN: 'অ্যাডমিন'
+  };
+  return roleMap[role] || role;
+};
 
 export const DashboardPage: React.FC = () => {
   const { language } = useLanguage();
@@ -31,6 +112,64 @@ export const DashboardPage: React.FC = () => {
   const isApprovingOfficer = currentRole === 'APPROVING_OFFICER' || currentRole === 'AC_LAND';
   const isAuditor = currentRole === 'AUDITOR';
   const isAdmin = currentRole === 'SYSTEM_ADMIN' || currentRole === 'ADMIN';
+
+  // Live state with seed fallbacks
+  const [mutations, setMutations] = useState<MutationApplication[]>(initialMutations);
+  const [records, setRecords] = useState<LandRecord[]>(initialLandRecords);
+  const [deeds, setDeeds] = useState<RegisteredDeed[]>(initialDeeds);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
+
+  // Person/Case Docket Interactive State
+  const [expandedCaseId, setExpandedCaseId] = useState<string | null>(null);
+  const [caseSearchQuery, setCaseSearchQuery] = useState<string>('');
+  const [caseStatusFilter, setCaseStatusFilter] = useState<string>('ALL');
+  const [adminViewMode, setAdminViewMode] = useState<'DOCKET' | 'AUDIT'>('DOCKET');
+
+  const fmtNum = (num: number | string) => language === 'bn' ? toBengaliNumber(num) : String(num);
+
+  // Live Data Synchronizer
+  const loadDashboardData = useCallback(async () => {
+    try {
+      const [mutRes, recRes, deedRes, auditRes] = await Promise.allSettled([
+        apiService.getMutations(),
+        apiService.getRecords(),
+        apiService.getDeeds(),
+        apiService.getAuditLedger()
+      ]);
+
+      if (mutRes.status === 'fulfilled' && mutRes.value && mutRes.value.length > 0) {
+        setMutations(mutRes.value);
+      }
+      if (recRes.status === 'fulfilled' && recRes.value && recRes.value.length > 0) {
+        setRecords(recRes.value);
+      }
+      if (deedRes.status === 'fulfilled' && deedRes.value && deedRes.value.length > 0) {
+        setDeeds(deedRes.value);
+      }
+      if (auditRes.status === 'fulfilled' && auditRes.value && auditRes.value.length > 0) {
+        setAuditLogs(auditRes.value);
+      }
+    } catch (e) {
+      console.warn('Dashboard live refresh error:', e);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboardData();
+
+    // Cross-tab and live event subscriber
+    const unsubscribe = subscribeMutationUpdates(loadDashboardData);
+
+    // 3-second heartbeat polling for seamless multi-tab & cross-role real-time sync
+    const interval = setInterval(() => {
+      loadDashboardData();
+    }, 3000);
+
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+    };
+  }, [loadDashboardData]);
 
   // Role-specific Hero Content & Quick Actions
   const renderHeroContent = () => {
@@ -199,35 +338,82 @@ export const DashboardPage: React.FC = () => {
   const hero = renderHeroContent();
   const HeroBadgeIcon = hero.badgeIcon;
 
-  // 2. Role-specific 4 Metrics Cards (Bilingual Numbers per Selected Language)
+  // 2. Role-specific 4 Metrics Cards (Dynamic & Real-Time Sync)
   const getMetrics = () => {
     if (isCitizen) {
+      const citizenMutations = mutations.filter(
+        (app) =>
+          app.applicant_nid === currentPersona.nid ||
+          app.applicant_name === currentPersona.name ||
+          app.applicant_name?.toLowerCase().includes('ফারহানা') ||
+          app.applicant_name?.toLowerCase().includes('farhana') ||
+          app.applicant_nid === 'SYNTH-NID-1985010203' ||
+          app.applicant_role === 'CITIZEN'
+      );
+      const activeApps = citizenMutations.filter((a) => a.status !== 'APPROVED' && a.status !== 'REJECTED');
+      const approvedApps = citizenMutations.filter((a) => a.status === 'APPROVED');
+
+      // Authentic Land Portfolio Calculation (Base Khatian + Approved Jamabhag Khatians)
+      const baseRecordCount = 1; // Base Khatian 812
+      const baseArea = 12.00; // Base 12.00 Dec
+      const mutationArea = approvedApps.reduce((sum, a) => sum + (Number(a.proposed_area) || 0), 0);
+      const totalLandArea = baseArea + mutationArea;
+      const totalRecordsCount = baseRecordCount + approvedApps.length;
+
+      // Scoped citizen deeds (Base Deed + Attached Mutation Deeds + Direct Registry Deeds)
+      const citizenDeedList = Array.from(
+        new Set([
+          'DEED-2026-4401',
+          ...citizenMutations.map((m) => m.deed_number).filter(Boolean),
+          ...deeds
+            .filter(
+              (d) =>
+                d.buyer?.nid === currentPersona.nid ||
+                d.buyer?.name?.toLowerCase().includes('farhana') ||
+                d.buyer?.name?.toLowerCase().includes('ফারহানা')
+            )
+            .map((d) => d.deed_number)
+        ])
+      );
+
       return [
         {
           title: language === 'bn' ? 'আমার খতিয়ান ও রেকর্ড' : 'My Land Records',
-          val: language === 'bn' ? '১' : '1',
-          sub: language === 'bn' ? '১২.০০ শতক জমি (মৌজা: বিরুলিয়া)' : '12.00 Dec (Mouza: Birulia)',
+          val: fmtNum(totalRecordsCount),
+          sub:
+            language === 'bn'
+              ? `${fmtNum(totalLandArea % 1 === 0 ? totalLandArea : totalLandArea.toFixed(2))} শতক জমি (মৌজা: বিরুলিয়া)`
+              : `${totalLandArea % 1 === 0 ? totalLandArea : totalLandArea.toFixed(2)} Dec (Mouza: Birulia)`,
           icon: Layers,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'আমার নামজারি আবেদন' : 'My Active Mutations',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'কোনো চলমান আবেদন নেই' : 'No active application',
+          val: fmtNum(activeApps.length),
+          sub:
+            activeApps.length > 0
+              ? (language === 'bn' ? `${fmtNum(activeApps.length)}টি আবেদন প্রক্রিয়াধীন` : `${activeApps.length} active application(s) in progress`)
+              : (language === 'bn' ? 'কোনো চলমান আবেদন নেই' : 'No active application'),
           icon: GitBranch,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'অনুমোদিত DCR সনদ' : 'Approved DCR Certificate',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'আবেদন অপেক্ষমাণ' : 'Pending application',
+          val: fmtNum(approvedApps.length),
+          sub:
+            approvedApps.length > 0
+              ? (language === 'bn' ? `${fmtNum(approvedApps.length)}টি সনদ ডাউনলোড প্রস্তুত` : `${approvedApps.length} certificate(s) ready to download`)
+              : (language === 'bn' ? 'আবেদন অপেক্ষমাণ' : 'Pending application'),
           icon: CheckCircle2,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'রেজিস্ট্রিকৃত দলিল' : 'Registered Deeds',
-          val: language === 'bn' ? '১' : '1',
-          sub: language === 'bn' ? 'DEED-2026-4401 • ডিজিটাল অক্ষত' : 'DEED-2026-4401 • Verified Intact',
+          val: fmtNum(citizenDeedList.length),
+          sub:
+            citizenDeedList.length > 1
+              ? (language === 'bn' ? `DEED-2026-4401 সহ ${fmtNum(citizenDeedList.length)}টি দলিল • ডিজিটাল অক্ষত` : `${citizenDeedList.length} Verified Deeds • Intact`)
+              : (language === 'bn' ? 'DEED-2026-4401 • ডিজিটাল অক্ষত' : 'DEED-2026-4401 • Verified Intact'),
           icon: ShieldCheck,
           variant: 'amber'
         }
@@ -235,32 +421,49 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (isLandOfficer) {
+      const submitted = mutations.filter((a) => a.status === 'SUBMITTED');
+      const inReview = mutations.filter((a) => a.status === 'IN_REVIEW');
+      const correction = mutations.filter((a) => a.status === 'NEEDS_CORRECTION');
+      const forwarded = mutations.filter((a) => a.status === 'AWAITING_PAYMENT' || a.status === 'APPROVED');
+
       return [
         {
           title: language === 'bn' ? 'নতুন দাখিলকৃত আবেদন' : 'New Submitted Cases',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'প্রাথমিক স্ক্রিনিং অপেক্ষমাণ' : 'Pending initial screening',
+          val: fmtNum(submitted.length),
+          sub:
+            submitted.length > 0
+              ? (language === 'bn' ? `${fmtNum(submitted.length)}টি প্রাথমিক স্ক্রিনিং অপেক্ষমাণ` : `${submitted.length} pending initial screening`)
+              : (language === 'bn' ? 'নতুন কোনো আবেদন জমা পড়েনি' : 'No pending submissions'),
           icon: GitBranch,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'সরেজমিন তদন্তাধীন' : 'Field Inquiries',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'দাগ ও দখল সরেজমিন যাচাই' : 'On-ground plot inspection',
+          val: fmtNum(inReview.length),
+          sub:
+            inReview.length > 0
+              ? (language === 'bn' ? `${fmtNum(inReview.length)}টি দাগ ও দখল সরেজমিন যাচাই` : `${inReview.length} on-ground plot inspection(s)`)
+              : (language === 'bn' ? 'তদন্তাধীন কোনো কেস নেই' : 'No active inquiries'),
           icon: Clock,
           variant: 'amber'
         },
         {
           title: language === 'bn' ? 'সংশোধন প্রয়োজন' : 'Needs Correction',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'কোনো অসঙ্গতি পরিলক্ষিত হয়নি' : 'No correction pending',
+          val: fmtNum(correction.length),
+          sub:
+            correction.length > 0
+              ? (language === 'bn' ? `${fmtNum(correction.length)}টি তথ্যের অসঙ্গতি তলব` : `${correction.length} correction notices pending`)
+              : (language === 'bn' ? 'কোনো অসঙ্গতি পরিলক্ষিত হয়নি' : 'No correction pending'),
           icon: AlertTriangle,
           variant: 'rose'
         },
         {
           title: language === 'bn' ? 'এসি ল্যান্ডে ফরোয়ার্ডকৃত' : 'Forwarded Reports',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'তদন্ত প্রতিবেদন দাখিল সম্পন্ন' : 'Field reports submitted',
+          val: fmtNum(forwarded.length),
+          sub:
+            forwarded.length > 0
+              ? (language === 'bn' ? `${fmtNum(forwarded.length)}টি তদন্ত প্রতিবেদন দাখিল সম্পন্ন` : `${forwarded.length} field reports submitted`)
+              : (language === 'bn' ? 'কোনো প্রতিবেদন দাখিল করা হয়নি' : 'Zero reports forwarded'),
           icon: FileCheck,
           variant: 'emerald'
         }
@@ -268,32 +471,49 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (isApprovingOfficer) {
+      const inHearing = mutations.filter((a) => a.status === 'IN_REVIEW');
+      const awaitingFee = mutations.filter((a) => a.status === 'AWAITING_PAYMENT');
+      const approved = mutations.filter((a) => a.status === 'APPROVED');
+      const rejected = mutations.filter((a) => a.status === 'REJECTED');
+
       return [
         {
           title: language === 'bn' ? 'শুনানির অপেক্ষমাণ কেস' : 'Pending Hearings',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'ভূমি কর্মকর্তা রিপোর্ট পর্যালোচনায়' : 'Land Officer report reviewed',
+          val: fmtNum(inHearing.length),
+          sub:
+            inHearing.length > 0
+              ? (language === 'bn' ? `${fmtNum(inHearing.length)}টি ভূমি কর্মকর্তা রিপোর্ট পর্যালোচনায়` : `${inHearing.length} report(s) reviewed`)
+              : (language === 'bn' ? 'শুনানি অপেক্ষমাণ নেই' : 'No hearings pending'),
           icon: Clock,
           variant: 'amber'
         },
         {
-          title: language === 'bn' ? 'অনুমোদন অপেক্ষমাণ' : 'Awaiting Final Order',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'বিচারিক আদেশ ও DCR ছাড়' : 'Ready for DCR clearance',
+          title: language === 'bn' ? 'ফি বকেয়া ও চূড়ান্ত ছাড়পত্র' : 'Awaiting Final Fee',
+          val: fmtNum(awaitingFee.length),
+          sub:
+            awaitingFee.length > 0
+              ? (language === 'bn' ? `${fmtNum(awaitingFee.length)}টি ফি পরিশোধ সাপেক্ষে প্রস্তুত` : `${awaitingFee.length} case(s) awaiting fee`)
+              : (language === 'bn' ? 'কোনো ফি বকেয়া নেই' : 'No pending fee'),
           icon: FileCheck,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'মঞ্জুরকৃত খতিয়ান' : 'Approved Mutations',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'নতুন জমাভাগ খতিয়ান সৃষ্টি' : 'New Jamabhag Khatian created',
+          val: fmtNum(approved.length),
+          sub:
+            approved.length > 0
+              ? (language === 'bn' ? `${fmtNum(approved.length)}টি নতুন জমাভাগ খতিয়ান সৃষ্টি` : `${approved.length} Jamabhag Khatian(s) created`)
+              : (language === 'bn' ? 'কোনো খতিয়ান মঞ্জুর হয়নি' : 'No approved mutations yet'),
           icon: CheckCircle2,
           variant: 'emerald'
         },
         {
           title: language === 'bn' ? 'নামঞ্জুরকৃত আবেদন' : 'Rejected Cases',
-          val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'কোনো নামঞ্জুরকৃত কেস নেই' : 'Zero rejected cases',
+          val: fmtNum(rejected.length),
+          sub:
+            rejected.length > 0
+              ? (language === 'bn' ? `${fmtNum(rejected.length)}টি আইনগত কারণে নামঞ্জুর` : `${rejected.length} application(s) rejected`)
+              : (language === 'bn' ? 'কোনো নামঞ্জুরকৃত কেস নেই' : 'Zero rejected cases'),
           icon: ShieldCheck,
           variant: 'rose'
         }
@@ -304,7 +524,7 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           title: language === 'bn' ? 'মোট অডিট ব্লক' : 'Total Audit Blocks',
-          val: language === 'bn' ? '২' : '2',
+          val: fmtNum(auditLogs.length > 0 ? auditLogs.length : 2),
           sub: language === 'bn' ? 'SHA-256 ক্রিপ্টোগ্রাফিক চেইন' : 'SHA-256 Chained blocks',
           icon: Database,
           variant: 'emerald'
@@ -318,14 +538,14 @@ export const DashboardPage: React.FC = () => {
         },
         {
           title: language === 'bn' ? 'টেম্পার অ্যালার্ট' : 'Active Tamper Alerts',
-          val: language === 'bn' ? '০' : '0',
+          val: fmtNum(auditLogs.filter((a) => a.action_type === 'TAMPER_ALERT').length),
           sub: language === 'bn' ? 'কোনো জালিয়াতি শনাক্ত হয়নি' : 'Zero tampering detected',
           icon: Shield,
           variant: 'sky'
         },
         {
           title: language === 'bn' ? 'নিরীক্ষিত ট্রানজিশন' : 'Audited Transitions',
-          val: language === 'bn' ? '২' : '2',
+          val: fmtNum(auditLogs.length > 0 ? auditLogs.length : 2),
           sub: language === 'bn' ? 'কর্মকর্তা ও নাগরিক কার্যক্রম' : 'Actor & state transitions',
           icon: Layers,
           variant: 'amber'
@@ -337,7 +557,7 @@ export const DashboardPage: React.FC = () => {
     return [
       {
         title: language === 'bn' ? 'মোট প্ল্যাটফর্ম রেকর্ড' : 'Survey Records',
-        val: language === 'bn' ? '৫' : '5',
+        val: fmtNum(records.length > 0 ? records.length : 5),
         sub: language === 'bn' ? 'CS, SA, RS, BS ডেটাসেট' : 'Historical Survey Khatians',
         icon: Layers,
         variant: 'emerald'
@@ -350,9 +570,9 @@ export const DashboardPage: React.FC = () => {
         variant: 'emerald'
       },
       {
-        title: language === 'bn' ? 'সিস্টেম পার্সোনা ও রোল' : 'Active Personas',
-        val: language === 'bn' ? '৫' : '5',
-        sub: language === 'bn' ? 'Citizen, Land Officer, AC Land, Auditor, Admin' : '5 Standard Role Personas',
+        title: language === 'bn' ? 'মোট নামজারি কেস' : 'Total Mutations',
+        val: fmtNum(mutations.length),
+        sub: language === 'bn' ? `${fmtNum(mutations.filter(m => m.status === 'APPROVED').length)}টি মঞ্জুরকৃত খতিয়ান` : `${mutations.filter(m => m.status === 'APPROVED').length} approved khatians`,
         icon: User,
         variant: 'sky'
       },
@@ -401,10 +621,10 @@ export const DashboardPage: React.FC = () => {
           title: language === 'bn' ? 'নাগরিক পরিচিতি ও খতিয়ান প্রোফাইল' : 'Citizen Identity & Khatian Profile',
           desc:
             language === 'bn'
-              ? 'জাতীয় পরিচয়পত্র (NID) ভেরিফাইড ব্যক্তিগত তথ্য, হোল্ডিং অবস্থান এবং স্থায়ী ও বর্তমান ঠিকানা ব্যবস্থাপনা।'
+              ? 'এনআইডি-যাচাইকৃত ব্যক্তিগত প্রোফাইল, জমির মোট হিস্যা, হোল্ডিংয়ের ভৌগোলিক অবস্থান এবং যোগাযোগ তথ্য হালনাগাদ রাখুন।'
               : 'Inspect NID-verified personal profile, holding location, and update communication details.',
           link: '/profile',
-          btnText: language === 'bn' ? 'আমার প্রোফাইল দেখুন' : 'View Citizen Profile',
+          btnText: language === 'bn' ? 'প্রোফাইল বিবরণী দেখুন' : 'View Citizen Profile',
           icon: User,
           border: 'border-t-[#D4AF37]'
         }
@@ -414,40 +634,40 @@ export const DashboardPage: React.FC = () => {
     if (isLandOfficer) {
       return [
         {
-          tag: 'MODULE P4',
-          title: language === 'bn' ? 'সরেজমিন তদন্ত ডেক্স (Inquiry Desk)' : 'Field Inquiry Desk (Land Officer)',
+          tag: 'FIELD DESK P4',
+          title: language === 'bn' ? 'সরেজমিন তদন্ত ও প্রতিবেদন দাখিল' : 'Inquiry Dossier Review (P4)',
           desc:
             language === 'bn'
-              ? 'দাখিলকৃত নামজারি আবেদনের দাগ, রেকর্ড ও সীমানা সরেজমিন যাচাই করে আপনার মতামত ও প্রতিবেদন এসি ল্যান্ডে প্রেরণ করুন।'
-              : 'Review submitted cases, inspect boundary possession, flag corrections, and forward field inquiry reports.',
+              ? 'নাগরিকদের দাখিলকৃত নতুন নামজারি আবেদন পরীক্ষা, দাগের দখল যাচাই এবং সহকারী কমিশনার (ভূমি) বরাবরে প্রতিবেদন দাখিল।'
+              : 'Inspect submitted applications, verify physical land possession, and forward reports to AC Land.',
           link: '/mutation',
-          btnText: language === 'bn' ? 'তদন্ত ডেক্সে প্রবেশ করুন' : 'Open Land Officer Desk',
+          btnText: language === 'bn' ? 'তদন্ত ডেস্কে প্রবেশ' : 'Inquiry Workbench',
           icon: GitBranch,
           border: 'border-t-[#1A5A85]'
         },
         {
-          tag: 'MODULE P1',
-          title: language === 'bn' ? 'খতিয়ান ডিজিটাইজেশন (OCR Review)' : 'Record Digitization (P1)',
+          tag: 'OCR ENGINE P1',
+          title: language === 'bn' ? 'ঐতিহাসিক খতিয়ান স্ক্যান ও OCR' : 'Porcha Digitization Engine (P1)',
           desc:
             language === 'bn'
-              ? 'স্ক্যান করা ঐতিহাসিক সিএস, এসএ, আরএস ও বিএস মৌজা পরচা থেকে OpenCV ও বাংলা OCR দিয়ে তথ্য নিষ্কাশন ও সংশোধন করুন।'
-              : 'Extract and review structured metadata from scanned Bangla Khatians with human-in-the-loop review.',
+              ? 'CS/SA/RS ঐতিহাসিক খতিয়ান আপলোড করে স্বয়ংক্রিয়ভাবে দাগ, খতিয়ান, মৌজা ও মালিকের অংশ বাংলা টেক্সটে রূপান্তর করুন।'
+              : 'Digitize legacy CS/SA/RS Khatians using Bengali OCR and boundary validation.',
           link: '/digitize',
-          btnText: language === 'bn' ? 'OCR ডিজিটাইজেশন ডেক্স' : 'Open Digitization Desk',
+          btnText: language === 'bn' ? 'খতিয়ান আপলোড' : 'Khatian Scanner',
           icon: FileScan,
           border: 'border-t-[#0F5433]'
         },
         {
-          tag: 'MODULE P2',
-          title: language === 'bn' ? 'মৌজা রেকর্ড ও দাগ ভেরিফিকেশন' : 'Plot Record & Deed Verification',
+          tag: 'REGISTRY P2',
+          title: language === 'bn' ? 'দলিল ডিজিটাল সিগনেচার যাচাই' : 'Deed Registry Integrity (P2)',
           desc:
             language === 'bn'
-              ? 'সাব-রেজিস্ট্রি দলিলের সাবেক ও হাল দাগ নম্বর, হস্তান্তরকৃত জমির পরিমাণ এবং ডিজিটাল ফিঙ্গারপ্রিন্ট যাচাই করুন।'
-              : 'Verify transferred plot records, seller/buyer NID references, and inspect official registry stamps.',
+              ? 'সাব-রেজিস্ট্রি অফিসের দলিলের ক্রিপ্টোগ্রাফিক হ্যাশ মিলিয়ে দেখুন যাতে কোনো জাল বা অতিরিক্ত জমি বিক্রি শনাক্ত করা যায়।'
+              : 'Cross-check registry deed authenticity using SHA-256 digests against historical sub-registry records.',
           link: '/verify',
-          btnText: language === 'bn' ? 'দাগ ও রেকর্ড যাচাই' : 'Verify Plot Records',
+          btnText: language === 'bn' ? 'দলিল হ্যাশ ভেরিফাই' : 'Verify Deed Hash',
           icon: ShieldCheck,
-          border: 'border-t-[#115E39]'
+          border: 'border-t-[#D4AF37]'
         }
       ];
     }
@@ -455,40 +675,40 @@ export const DashboardPage: React.FC = () => {
     if (isApprovingOfficer) {
       return [
         {
-          tag: 'JUDICIAL BENCH',
-          title: language === 'bn' ? 'বিচারিক আদালত ও চূড়ান্ত অনুমোদন' : 'AC Land Judicial Bench & Orders',
+          tag: 'BENCH P4',
+          title: language === 'bn' ? 'বিচারিক এজলাস ও আদেশনামা' : 'Judicial Bench & Order Desk (P4)',
           desc:
             language === 'bn'
-              ? 'ভূমি কর্মকর্তার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ এবং নামজারি চূড়ান্ত অনুমোদন বা নামঞ্জুর করার আদেশ জারি করুন।'
-              : 'Conduct judicial hearings on mutation cases, review inquiry reports, and grant final e-Mutation orders.',
+              ? 'ভূমি কর্মকর্তার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ, সরকারি ডি.সি.আর ফি ছাড়পত্র এবং চূড়ান্ত নামজারি অনুমোদন।'
+              : 'Preside over mutation hearings, review field reports, and issue final official Jamabhag Khatians.',
           link: '/mutation',
-          btnText: language === 'bn' ? 'বিচারিক এজলাসে যান' : 'Open Judicial Bench',
+          btnText: language === 'bn' ? 'বিচারিক এজলাসে প্রবেশ' : 'AC Land Docket',
           icon: FileCheck,
-          border: 'border-t-[#1A5A85]'
-        },
-        {
-          tag: 'DCR CLEARANCE',
-          title: language === 'bn' ? 'ডিজিটাল DCR ও খতিয়ান সৃষ্টি' : 'DCR Issuance & Khatian Creation',
-          desc:
-            language === 'bn'
-              ? 'অনুমোদনের সাথে সাথে ডিজিটাল সিলসহ নতুন জমাভাগ খতিয়ান সৃষ্টি করুন এবং ডিসিআর ফি আদায়ের পর সনদ প্রিন্ট অনুমোদন দিন।'
-              : 'Issue newly created Jamabhag Khatians with official digital seal and release printed DCR certificates.',
-          link: '/mutation',
-          btnText: language === 'bn' ? 'সনদ ও কেস ডেক্স' : 'DCR & Certificate Desk',
-          icon: CheckCircle2,
           border: 'border-t-[#0F5433]'
         },
         {
-          tag: 'MODULE P2',
-          title: language === 'bn' ? 'দলিল স্বত্ব ও ডিজিটাল সিল যাচাই' : 'Deed Title & Seal Verification',
+          tag: 'DIGITIZATION REVIEW',
+          title: language === 'bn' ? 'ডিজিটাইজড রেকর্ড ও পর্চা অনুমোদন' : 'Khatian Record Ledger Approval',
           desc:
             language === 'bn'
-              ? 'সাব-রেজিস্ট্রি দলিলের ক্রিপ্টোগ্রাফিক হ্যাশ যাচাই এবং দলিলের ডিজিটাল অখণ্ডতা নিশ্চিত করে রায় প্রদান করুন।'
-              : 'Inspect cryptographic deed integrity and ensure no deed tampering before signing approval orders.',
-          link: '/verify',
-          btnText: language === 'bn' ? 'দলিল অখণ্ডতা যাচাই' : 'Verify Deed Hashing',
-          icon: ShieldCheck,
+              ? 'উপজেলা পর্যায়ে OCR ও এআই এর মাধ্যমে ডিজিটাইজকৃত খতিয়ান সমূহের সত্যতা যাচাইপূর্বক চূড়ান্ত ডিজিটাল ডাটাবেজে অনুমোদন।'
+              : 'Review and certify digitized legacy khatians processed through the civic OCR pipeline.',
+          link: '/digitize',
+          btnText: language === 'bn' ? 'রেকর্ড অনুমোদন' : 'Approve Records',
+          icon: FileScan,
           border: 'border-t-[#115E39]'
+        },
+        {
+          tag: 'SECURITY P2',
+          title: language === 'bn' ? 'ডিজিটাল মোহর ও নিরাপত্তা যাচাই' : 'Deed Registry Integrity (P2)',
+          desc:
+            language === 'bn'
+              ? 'সাব-রেজিস্ট্রি দলিলের ডিজিটাল সিল, কিউআর কোড এবং জালিয়াতি পরীক্ষা করে আদালতের চূড়ান্ত আদেশ জারি করুন।'
+              : 'Verify digital seals and cryptographic hashes of registered deeds before granting mutation.',
+          link: '/verify',
+          btnText: language === 'bn' ? 'নিরাপত্তা সিল পরীক্ষা' : 'Check Registry Seal',
+          icon: ShieldCheck,
+          border: 'border-t-[#D4AF37]'
         }
       ];
     }
@@ -496,7 +716,7 @@ export const DashboardPage: React.FC = () => {
     if (isAuditor) {
       return [
         {
-          tag: 'AUDIT LEDGER',
+          tag: 'LEDGER P3',
           title: language === 'bn' ? 'ক্রিপ্টোগ্রাফিক লেজার এক্সপ্লোরার' : 'Cryptographic Audit Ledger',
           desc:
             language === 'bn'
@@ -577,68 +797,230 @@ export const DashboardPage: React.FC = () => {
 
   const modules = getModules();
 
-  // 4. Role-specific Activity Stream
+  // 4. Role-specific Activity Stream (Dynamic & Real-Time)
   const getActivityLogs = () => {
     if (isCitizen) {
-      return [
-        {
-          time: '--:--',
-          type: 'INFO',
-          badgeVariant: 'default' as const,
-          refId: language === 'bn' ? 'নাগরিক সেবা' : 'CITIZEN',
-          role: language === 'bn' ? 'নাগরিক' : 'Citizen',
-          details:
-            language === 'bn'
-              ? 'কোনো পূর্ববর্তী নামজারি ইতিহাস নেই। নতুন নামজারি আবেদন দাখিল করতে উপরের "নামজারি আবেদন ও ট্র্যাকিং" বাটনে ক্লিক করুন।'
-              : 'No mutation history found. Click "My Mutations & Apply" above to submit a fresh application.'
-        }
-      ];
+      const citizenMutations = mutations.filter(
+        (app) =>
+          app.applicant_nid === currentPersona.nid ||
+          app.applicant_name === currentPersona.name ||
+          app.applicant_name?.toLowerCase().includes('ফারহানা') ||
+          app.applicant_name?.toLowerCase().includes('farhana') ||
+          app.applicant_nid === 'SYNTH-NID-1985010203' ||
+          app.applicant_role === 'CITIZEN'
+      );
+
+      const allEvents = citizenMutations.flatMap((app) =>
+        (app.timeline || []).map((evt) => ({
+          time: evt.timestamp || app.submitted_at,
+          stage: evt.stage,
+          refId: app.tracking_number,
+          actor_role: evt.actor_role,
+          note: evt.note
+        }))
+      );
+
+      allEvents.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+      if (allEvents.length === 0) {
+        return [
+          {
+            time: '--:--',
+            type: 'INFO',
+            badgeVariant: 'default' as const,
+            refId: language === 'bn' ? 'নাগরিক সেবা' : 'CITIZEN',
+            role: language === 'bn' ? 'নাগরিক' : 'Citizen',
+            details:
+              language === 'bn'
+                ? 'কোনো পূর্ববর্তী নামজারি ইতিহাস নেই। নতুন নামজারি আবেদন দাখিল করতে উপরের "আমার নামজারি আবেদন" বাটনে ক্লিক করুন।'
+                : 'No mutation history found. Click "My Mutations" above to submit a fresh application.'
+          }
+        ];
+      }
+
+      const stageBadgeMap: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'default'> = {
+        APPROVED: 'success',
+        AWAITING_PAYMENT: 'warning',
+        NEEDS_CORRECTION: 'danger',
+        IN_REVIEW: 'info',
+        SUBMITTED: 'info'
+      };
+
+      return allEvents.slice(0, 8).map((evt) => ({
+        time: formatEventTime(evt.time, language),
+        type: getLocalizedStageName(evt.stage, language),
+        badgeVariant: stageBadgeMap[evt.stage] || 'default',
+        refId: evt.refId,
+        role: getLocalizedActorRole(evt.actor_role, language),
+        details: getLocalizedTimelineNote(evt.note, language)
+      }));
     }
 
     if (isLandOfficer) {
-      return [
-        {
-          time: '--:--',
-          type: 'INFO',
-          badgeVariant: 'default' as const,
-          refId: language === 'bn' ? 'ভূমি অফিস' : 'LAND_OFFICE_DESK',
-          role: language === 'bn' ? 'ভূমি কর্মকর্তা' : 'Land Officer',
-          details:
-            language === 'bn'
-              ? 'বর্তমানে কোনো মুলতবি নামজারি তদন্ত নেই। নাগরিক নতুন আবেদন দাখিল করলে এখানে কার্যতালিকা প্রদর্শিত হবে।'
-              : 'No pending field inquiries. Newly submitted citizen applications will appear here.'
-        }
-      ];
+      const allEvents = mutations
+        .filter((app) => ['SUBMITTED', 'IN_REVIEW', 'NEEDS_CORRECTION', 'AWAITING_PAYMENT', 'APPROVED'].includes(app.status))
+        .flatMap((app) =>
+          (app.timeline || []).map((evt) => ({
+            time: evt.timestamp || app.submitted_at,
+            stage: evt.stage,
+            refId: app.tracking_number,
+            actor_role: evt.actor_role,
+            note: evt.note
+          }))
+        )
+        .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+      if (allEvents.length === 0) {
+        return [
+          {
+            time: '--:--',
+            type: 'INFO',
+            badgeVariant: 'default' as const,
+            refId: language === 'bn' ? 'ভূমি অফিস' : 'LAND_OFFICE_DESK',
+            role: language === 'bn' ? 'ভূমি কর্মকর্তা' : 'Land Officer',
+            details:
+              language === 'bn'
+                ? 'বর্তমানে কোনো মুলতবি নামজারি তদন্ত নেই। নাগরিক নতুন আবেদন দাখিল করলে এখানে কার্যতালিকা প্রদর্শিত হবে।'
+                : 'No pending field inquiries. Newly submitted citizen applications will appear here.'
+          }
+        ];
+      }
+
+      const stageBadgeMap: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'default'> = {
+        APPROVED: 'success',
+        AWAITING_PAYMENT: 'warning',
+        NEEDS_CORRECTION: 'danger',
+        IN_REVIEW: 'info',
+        SUBMITTED: 'info'
+      };
+
+      return allEvents.slice(0, 8).map((evt) => ({
+        time: formatEventTime(evt.time, language),
+        type: getLocalizedStageName(evt.stage, language),
+        badgeVariant: stageBadgeMap[evt.stage] || 'default',
+        refId: evt.refId,
+        role: getLocalizedActorRole(evt.actor_role, language),
+        details: getLocalizedTimelineNote(evt.note, language)
+      }));
     }
 
     if (isApprovingOfficer) {
-      return [
-        {
-          time: '--:--',
-          type: 'INFO',
-          badgeVariant: 'default' as const,
-          refId: language === 'bn' ? 'এসি ল্যান্ড এজলাস' : 'AC_LAND_DESK',
-          role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
-          details:
-            language === 'bn'
-              ? 'বর্তমানে শুনানির জন্য কোনো কেস পেন্ডিং নেই। ভূমি কর্মকর্তার তদন্ত প্রতিবেদন আসলে এজলাসে তালিকাভুক্ত হবে।'
-              : 'No pending mutation hearings. Forwarded Land Officer reports will appear here for judicial review.'
-        }
-      ];
+      const allEvents = mutations
+        .flatMap((app) =>
+          (app.timeline || []).map((evt) => ({
+            time: evt.timestamp || app.submitted_at,
+            stage: evt.stage,
+            refId: app.tracking_number,
+            actor_role: evt.actor_role,
+            note: evt.note
+          }))
+        )
+        .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+      if (allEvents.length === 0) {
+        return [
+          {
+            time: '--:--',
+            type: 'INFO',
+            badgeVariant: 'default' as const,
+            refId: language === 'bn' ? 'এসি ল্যান্ড এজলাস' : 'AC_LAND_DESK',
+            role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
+            details:
+              language === 'bn'
+                ? 'বর্তমানে শুনানির জন্য কোনো কেস পেন্ডিং নেই। ভূমি কর্মকর্তার তদন্ত প্রতিবেদন আসলে এজলাসে তালিকাভুক্ত হবে।'
+                : 'No pending mutation hearings. Forwarded Land Officer reports will appear here for judicial review.'
+          }
+        ];
+      }
+
+      const stageBadgeMap: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'default'> = {
+        APPROVED: 'success',
+        AWAITING_PAYMENT: 'warning',
+        NEEDS_CORRECTION: 'danger',
+        IN_REVIEW: 'info',
+        SUBMITTED: 'info'
+      };
+
+      return allEvents.slice(0, 8).map((evt) => ({
+        time: formatEventTime(evt.time, language),
+        type: getLocalizedStageName(evt.stage, language),
+        badgeVariant: stageBadgeMap[evt.stage] || 'default',
+        refId: evt.refId,
+        role: getLocalizedActorRole(evt.actor_role, language),
+        details: getLocalizedTimelineNote(evt.note, language)
+      }));
     }
 
     // Default for Auditor and System Admin: Full cryptographic ledger log
-    return initialAuditLogs.map((log) => ({
+    const logs = auditLogs.length > 0 ? auditLogs : initialAuditLogs;
+    return logs.slice(0, 8).map((log) => ({
       time: new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      type: log.action_type,
+      type: log.action_type || 'LEDGER_TX',
       badgeVariant: (log.action_type === 'TAMPER_ALERT' ? 'danger' : 'success') as 'danger' | 'success',
       refId: log.reference_id,
-      role: log.actor_role,
+      role: getLocalizedActorRole(log.actor_role, language),
       details: log.details
     }));
   };
 
   const activityLogs = getActivityLogs();
+
+  // Scoped & Filtered Mutation Cases for Person-Centric Dockets
+  const getScopedCases = () => {
+    let baseList = [...mutations];
+
+    if (isCitizen) {
+      baseList = baseList.filter(
+        (app) =>
+          app.applicant_nid === currentPersona.nid ||
+          app.applicant_name === currentPersona.name ||
+          app.applicant_name?.toLowerCase().includes('ফারহানা') ||
+          app.applicant_name?.toLowerCase().includes('farhana') ||
+          app.applicant_nid === 'SYNTH-NID-1985010203' ||
+          app.applicant_role === 'CITIZEN'
+      );
+    }
+
+    // Quick status filter
+    if (caseStatusFilter !== 'ALL') {
+      baseList = baseList.filter((app) => app.status === caseStatusFilter);
+    }
+
+    // Instant search query filter (searches applicant name, tracking ID, NID, deed, dag, mouza)
+    if (caseSearchQuery.trim()) {
+      const q = caseSearchQuery.toLowerCase().trim();
+      baseList = baseList.filter((app) => {
+        const name = (app.applicant_name || '').toLowerCase();
+        const tracking = (app.tracking_number || '').toLowerCase();
+        const nid = (app.applicant_nid || '').toLowerCase();
+        const deed = (app.deed_number || '').toLowerCase();
+        const mouza = (app.mouza || '').toLowerCase();
+        const dag = String(app.dag_number || '').toLowerCase();
+        return (
+          name.includes(q) ||
+          tracking.includes(q) ||
+          nid.includes(q) ||
+          deed.includes(q) ||
+          mouza.includes(q) ||
+          dag.includes(q)
+        );
+      });
+    }
+
+    // Sort by latest timeline activity or update timestamp
+    return baseList.sort((a, b) => {
+      const getLatestTime = (app: MutationApplication) => {
+        if (app.timeline && app.timeline.length > 0) {
+          const lastEvt = app.timeline[app.timeline.length - 1];
+          return new Date(lastEvt.timestamp || 0).getTime();
+        }
+        return new Date(app.updated_at || app.submitted_at || 0).getTime();
+      };
+      return getLatestTime(b) - getLatestTime(a);
+    });
+  };
+
+  const scopedCases = getScopedCases();
 
   return (
     <div className="space-y-8">
@@ -809,69 +1191,509 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Recent Activity Stream Tailored to Persona Scope */}
+      {/* 4. Person-Centric Mutation Case Docket & Detailed Progress History */}
       <Card
         title={
           isCitizen
-            ? (language === 'bn' ? 'আমার আবেদনের সাম্প্রতিক অগ্রগতি' : 'My Recent Mutation Timeline')
+            ? (language === 'bn' ? 'আমার নামজারি কেস ও অগ্রগতির বিবরণী' : 'My Mutation Case & Progress History')
             : isLandOfficer
-            ? (language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ডেক্স অ্যাক্টিভিটি' : 'Recent Land Officer Inquiry Logs')
+            ? (language === 'bn' ? 'আবেদনকারী ভিত্তিক নামজারি ডকেট ও তদন্ত ইতিহাস' : 'Applicant-Wise Mutation Docket & Inquiry History')
             : isApprovingOfficer
-            ? (language === 'bn' ? 'বিচারিক এজলাস ও আদেশের সাম্প্রতিক রেকর্ড' : 'Recent Judicial Hearing Logs')
-            : (language === 'bn' ? 'সিস্টেম ও ক্রিপ্টোগ্রাফিক অডিট ট্রেইল' : 'Cryptographic Audit Trail')
+            ? (language === 'bn' ? 'এজলাস কেস ডকেট ও বিচারিক শুনানির ইতিহাস' : 'Judicial Bench Case Docket & Hearing History')
+            : (language === 'bn' ? 'নামজারি কেস ডকেট ও ক্রিপ্টোগ্রাফিক ট্রেইল' : 'Mutation Case Docket & Audit Trail')
         }
         subtitle={
           isCitizen
-            ? (language === 'bn' ? 'আপনার আবেদনের সর্বশেষ অফিসিয়াল স্ট্যাটাস ও কর্মকর্তাদের নোট' : 'Official milestones and officer notes on your application')
-            : (language === 'bn' ? 'সর্বশেষ ইভেন্ট ও অপরিবর্তনীয় লগ' : 'Latest immutable activity entries')
+            ? (language === 'bn' ? 'আপনার আবেদনের সকল তথ্য ও ধাপে ধাপে অগ্রগতির টাইমলাইন দেখতে কেস কার্ডে ক্লিক করুন' : 'Click on your case to view the complete milestone timeline and officer notes')
+            : isLandOfficer
+            ? (language === 'bn' ? 'আবেদনকারীর নাম অনুযায়ী তালিকাভুক্ত কেস; যেকোনো ব্যক্তির বিস্তারিত টাইমলাইন ও নোট দেখতে ক্লিক করুন' : 'Applicant-centric dockets; click any person to view their complete mutation history and notes')
+            : isApprovingOfficer
+            ? (language === 'bn' ? 'বিচারিক শুনানির জন্য প্রস্তুত কেসসমূহ; আবেদনকারীর ক্লিক করে পূর্ণাঙ্গ প্রতিবেদন ও আদেশনামা দেখুন' : 'Bench hearing dockets; click an applicant to inspect full inquiry reports and orders')
+            : (language === 'bn' ? 'আবেদনকারীভিত্তিক কেস এবং অপরিবর্তনীয় ব্লকচেইন লেজার লগ' : 'Applicant case dockets and immutable cryptographic audit ledger')
         }
         action={
-          !isCitizen && (
+          <div className="flex items-center gap-3">
+            {(isAuditor || isAdmin) && (
+              <div className="flex items-center bg-[#E5F3EB] p-0.5 rounded-lg border border-[#CFE0D5] text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setAdminViewMode('DOCKET')}
+                  className={`px-2.5 py-1 rounded-md transition-colors ${
+                    adminViewMode === 'DOCKET'
+                      ? 'bg-[#0F5433] text-white shadow-xs'
+                      : 'text-[#0F5433] hover:bg-[#D5EADB]'
+                  }`}
+                >
+                  {language === 'bn' ? 'কেস ডকেট' : 'Case Dockets'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminViewMode('AUDIT')}
+                  className={`px-2.5 py-1 rounded-md transition-colors ${
+                    adminViewMode === 'AUDIT'
+                      ? 'bg-[#0F5433] text-white shadow-xs'
+                      : 'text-[#0F5433] hover:bg-[#D5EADB]'
+                  }`}
+                >
+                  {language === 'bn' ? 'অডিট লেজার' : 'Audit Ledger'}
+                </button>
+              </div>
+            )}
             <Link
-              to={isAuditor || isAdmin ? '/ledger' : '/mutation'}
+              to={isCitizen ? '/mutation' : (isAuditor || isAdmin ? '/ledger' : '/mutation')}
               className="text-xs text-[#0F5433] hover:underline font-bold flex items-center gap-1"
             >
-              <span>{language === 'bn' ? 'সকল রেকর্ড দেখুন' : 'View All'}</span>
+              <span>{language === 'bn' ? 'সকল ফাইল দেখুন' : 'View All Files'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          )
+          </div>
         }
       >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#CFE0D5] text-[#526659] uppercase tracking-wider bg-[#F9FCFA]">
-                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'সময়' : 'Time'}</th>
-                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'স্ট্যাটাস / ধরন' : 'Stage / Type'}</th>
-                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'রেফারেন্স' : 'Ref ID'}</th>
-                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'সম্পাদনাকারী' : 'Actor'}</th>
-                <th className="py-3 px-3 font-bold">{language === 'bn' ? 'কার্যক্রম বিবরণ' : 'Activity Description'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#CFE0D5]/60">
-              {activityLogs.map((log, idx) => (
-                <tr key={idx} className="hover:bg-[#F0F7F2] transition-colors">
-                  <td className="py-3 px-3 font-mono text-[#526659] whitespace-nowrap">{log.time}</td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <Badge variant={log.badgeVariant} size="sm">
-                      {log.type}
-                    </Badge>
-                  </td>
-                  <td className="py-3 px-3 font-mono font-bold text-[#0B4D2C] whitespace-nowrap">
-                    {log.refId}
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <span className="px-2 py-0.5 rounded bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5] font-semibold text-[11px]">
-                      {log.role}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-[#1C2E24] font-medium">{log.details}</td>
+        {/* Toggle between Cryptographic Audit Log Table (for Auditor/Admin) and Applicant Docket Cards */}
+        {(isAuditor || isAdmin) && adminViewMode === 'AUDIT' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#CFE0D5] text-[#526659] uppercase tracking-wider bg-[#F9FCFA]">
+                  <th className="py-3 px-3 font-bold">{language === 'bn' ? 'সময়' : 'Time'}</th>
+                  <th className="py-3 px-3 font-bold">{language === 'bn' ? 'অ্যাকশন ধরন' : 'Action Type'}</th>
+                  <th className="py-3 px-3 font-bold">{language === 'bn' ? 'রেফারেন্স আইডি' : 'Reference ID'}</th>
+                  <th className="py-3 px-3 font-bold">{language === 'bn' ? 'সম্পাদনাকারী' : 'Actor'}</th>
+                  <th className="py-3 px-3 font-bold">{language === 'bn' ? 'বিবরণ ও বিবরণী' : 'Details'}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[#CFE0D5]/60">
+                {activityLogs.map((log, idx) => (
+                  <tr key={idx} className="hover:bg-[#F0F7F2] transition-colors">
+                    <td className="py-3 px-3 font-mono text-[#526659] whitespace-nowrap">{log.time}</td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <Badge variant={log.badgeVariant} size="sm">
+                        {log.type}
+                      </Badge>
+                    </td>
+                    <td className="py-3 px-3 font-mono font-bold text-[#0B4D2C] whitespace-nowrap">
+                      {log.refId}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5] font-semibold text-[11px]">
+                        {log.role}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-[#1C2E24] font-medium">{log.details}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div>
+            {/* Instant Search and Quick Status Filter Bar */}
+            <div className="mb-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#F9FCFA] p-3 rounded-xl border border-[#CFE0D5]">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#526659] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={caseSearchQuery}
+                  onChange={(e) => setCaseSearchQuery(e.target.value)}
+                  placeholder={
+                    language === 'bn'
+                      ? 'আবেদনকারীর নাম, ট্র্যাকিং আইডি, এনআইডি বা দলিল দিয়ে খুঁজুন...'
+                      : 'Search by applicant name, tracking ID, NID or deed...'
+                  }
+                  className="w-full pl-9 pr-8 py-2 bg-white border border-[#CFE0D5] rounded-lg text-xs font-medium text-[#1C2E24] placeholder-[#526659] focus:outline-none focus:ring-2 focus:ring-[#0F5433] focus:border-transparent transition-all"
+                />
+                {caseSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setCaseSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#526659] hover:text-[#1C2E24] p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Quick Status Filter Tabs */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 text-xs shrink-0">
+                {[
+                  { id: 'ALL', label: language === 'bn' ? 'সকল' : 'All' },
+                  { id: 'IN_REVIEW', label: language === 'bn' ? 'তদন্তাধীন' : 'In Review' },
+                  { id: 'AWAITING_PAYMENT', label: language === 'bn' ? 'ফি বকেয়া' : 'Awaiting Payment' },
+                  { id: 'APPROVED', label: language === 'bn' ? 'অনুমোদিত' : 'Approved' }
+                ].map((flt) => (
+                  <button
+                    key={flt.id}
+                    type="button"
+                    onClick={() => setCaseStatusFilter(flt.id)}
+                    className={`px-3 py-1.5 rounded-lg font-bold transition-all text-xs whitespace-nowrap ${
+                      caseStatusFilter === flt.id
+                        ? 'bg-[#0F5433] text-white shadow-xs'
+                        : 'bg-white text-[#526659] hover:bg-[#E5F3EB] hover:text-[#0F5433] border border-[#CFE0D5]'
+                    }`}
+                  >
+                    {flt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Case List or Empty State */}
+            {scopedCases.length === 0 ? (
+              <div className="text-center py-12 px-4 bg-[#F9FCFA] rounded-xl border border-dashed border-[#CFE0D5]">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#E5F3EB] text-[#0F5433] flex items-center justify-center mb-3">
+                  <Search className="w-6 h-6" />
+                </div>
+                <h4 className="font-bold text-[#1C2E24] text-sm">
+                  {language === 'bn' ? 'কোনো নামজারি কেস পাওয়া যায়নি' : 'No Mutation Cases Found'}
+                </h4>
+                <p className="text-xs text-[#526659] mt-1 max-w-md mx-auto">
+                  {caseSearchQuery || caseStatusFilter !== 'ALL'
+                    ? (language === 'bn'
+                        ? 'আপনার অনুসন্ধানের সাথে মিলে এমন কোনো আবেদনকারী বা কেস নেই। ফিল্টার মুছে আবার চেষ্টা করুন।'
+                        : 'No records matched your search query or filter. Try resetting search filters.')
+                    : (language === 'bn'
+                        ? 'বর্তমানে কোনো সক্রিয় আবেদন নেই।'
+                        : 'No active mutation applications found.')}
+                </p>
+                {(caseSearchQuery || caseStatusFilter !== 'ALL') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaseSearchQuery('');
+                      setCaseStatusFilter('ALL');
+                    }}
+                    className="mt-4 px-4 py-2 bg-[#0F5433] text-white text-xs font-bold rounded-lg hover:bg-[#0B4D2C] transition-colors"
+                  >
+                    {language === 'bn' ? 'ফিল্টার রিসেট করুন' : 'Reset Filters'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {scopedCases.map((app) => {
+                  const isExpanded = expandedCaseId === app.application_id;
+                  const stageBadgeVariant =
+                    app.status === 'APPROVED'
+                      ? 'success'
+                      : app.status === 'AWAITING_PAYMENT'
+                      ? 'warning'
+                      : app.status === 'NEEDS_CORRECTION'
+                      ? 'danger'
+                      : 'info';
+
+                  const lastEvent = app.timeline && app.timeline.length > 0 ? app.timeline[app.timeline.length - 1] : null;
+                  const lastActivityTime = lastEvent ? lastEvent.timestamp : app.updated_at || app.submitted_at;
+
+                  return (
+                    <div
+                      key={app.application_id}
+                      className={`border transition-all duration-200 rounded-xl overflow-hidden ${
+                        isExpanded
+                          ? 'border-[#0F5433] ring-1 ring-[#0F5433]/30 shadow-md bg-white'
+                          : 'border-[#CFE0D5] hover:border-[#0F5433]/60 bg-white shadow-xs hover:shadow-sm'
+                      }`}
+                    >
+                      {/* Clickable Header Bar */}
+                      <div
+                        onClick={() => setExpandedCaseId(isExpanded ? null : app.application_id)}
+                        className="p-4 cursor-pointer select-none transition-colors hover:bg-[#F9FCFA] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      >
+                        {/* Left: Applicant identity and Tracking */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#E5F3EB] to-[#D0EADB] text-[#0F5433] border border-[#CFE0D5] flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
+                            <User className="w-5 h-5 text-[#0F5433]" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="font-bold text-[#1C2E24] text-sm sm:text-base tracking-tight truncate">
+                                {app.applicant_name}
+                              </h3>
+                              <span className="px-2 py-0.5 rounded font-mono font-bold text-xs bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5]">
+                                {app.tracking_number}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 text-xs text-[#526659] mt-0.5 flex-wrap">
+                              <span className="font-mono">
+                                {language === 'bn' ? 'এনআইডি: ' : 'NID: '}{app.applicant_nid}
+                              </span>
+                              <span className="hidden sm:inline">•</span>
+                              <span>
+                                {language === 'bn' ? 'দলিল: ' : 'Deed: '}
+                                <strong className="text-[#1C2E24] font-medium">{app.deed_number}</strong>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Middle: Land / Plot Summary */}
+                        <div className="text-xs text-[#526659] lg:text-left flex flex-col justify-center border-l lg:border-[#CFE0D5] lg:pl-4 pl-0 border-transparent">
+                          <div className="flex items-center gap-1.5 text-[#1C2E24] font-semibold">
+                            <MapPin className="w-3.5 h-3.5 text-[#0F5433] shrink-0" />
+                            <span>{app.mouza}</span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-2 text-[11px] text-[#526659] flex-wrap">
+                            <span>
+                              {language === 'bn' ? 'দাগ: ' : 'Dag: '}
+                              <strong className="text-[#1C2E24]">{fmtNum(app.dag_number)}</strong>
+                            </span>
+                            <span>•</span>
+                            <span>
+                              {language === 'bn' ? 'খতিয়ান: ' : 'Khatian: '}
+                              <strong className="text-[#1C2E24]">{fmtNum(app.target_khatian_number)}</strong>
+                            </span>
+                            <span>•</span>
+                            <span className="px-1.5 py-0.5 rounded bg-[#E5F3EB] text-[#0F5433] font-bold text-[10px]">
+                              {language === 'bn'
+                                ? `${fmtNum(app.proposed_area)} শতক`
+                                : `${Number(app.proposed_area).toFixed(2)} Dec`}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Right: Current Stage, Last Updated, and Accordion Toggle */}
+                        <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#CFE0D5]/50">
+                          <div className="text-right">
+                            <Badge variant={stageBadgeVariant} size="sm">
+                              {getLocalizedStageName(app.status, language)}
+                            </Badge>
+                            <div className="text-[11px] text-[#526659] mt-1 flex items-center gap-1 justify-end font-medium">
+                              <Clock className="w-3 h-3 text-[#526659]" />
+                              <span>{formatEventTime(lastActivityTime, language)}</span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                              isExpanded
+                                ? 'bg-[#0F5433] text-white shadow-xs'
+                                : 'bg-[#E5F3EB] text-[#0F5433] hover:bg-[#D5EADB] border border-[#CFE0D5]'
+                            }`}
+                          >
+                            <span className="hidden sm:inline">
+                              {isExpanded
+                                ? (language === 'bn' ? 'সংক্ষেপ করুন' : 'Collapse')
+                                : (language === 'bn' ? 'ইতিহাস দেখুন' : 'View History')}
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform duration-300 ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Expandable Accordion Body: Clean, Sleek & Decluttered View */}
+                      {isExpanded && (
+                        <div className="bg-[#F8FAF9] border-t border-[#CFE0D5] p-4 sm:p-5 space-y-4 animate-in fade-in duration-200">
+                          {/* 1. Sleek Unified Metadata Ribbon (Eliminating Box-in-Box clutter) */}
+                          <div className="bg-white rounded-xl border border-[#CFE0D5] p-3.5 sm:p-4 shadow-xs">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[#CFE0D5]/70">
+                              {/* Column 1: Applicant & NID */}
+                              <div className="space-y-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#526659] block">
+                                  {language === 'bn' ? 'আবেদনকারী ও জাতীয় পরিচয়পত্র' : 'Applicant & NID'}
+                                </span>
+                                <div className="font-bold text-[#1C2E24] text-xs truncate">{app.applicant_name}</div>
+                                <div className="text-[11px] font-mono text-[#526659] truncate">{app.applicant_nid}</div>
+                                <div className="text-[10px] text-[#0F5433] font-medium">
+                                  {language === 'bn' ? 'দাখিল: ' : 'Filed: '}{formatEventTime(app.submitted_at, language)}
+                                </div>
+                              </div>
+
+                              {/* Column 2: Land Schedule */}
+                              <div className="space-y-1 sm:pl-4 pt-3 sm:pt-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#526659] block">
+                                  {language === 'bn' ? 'জমির তফসিল ও দাগ' : 'Plot & Land Schedule'}
+                                </span>
+                                <div className="font-bold text-[#1C2E24] text-xs truncate">{app.mouza}</div>
+                                <div className="text-[11px] text-[#526659]">
+                                  {language === 'bn' ? 'দাগ ' : 'Dag '}{fmtNum(app.dag_number)} • {language === 'bn' ? 'খতিয়ান ' : 'Khatian '}{fmtNum(app.target_khatian_number)}
+                                </div>
+                                <div className="text-[10px] text-[#0F5433] font-bold">
+                                  {language === 'bn' ? 'জমির পরিমাণ: ' : 'Area: '}
+                                  {language === 'bn'
+                                    ? `${fmtNum(app.proposed_area)} শতক`
+                                    : `${Number(app.proposed_area).toFixed(2)} Dec`}
+                                </div>
+                              </div>
+
+                              {/* Column 3: Registered Deed */}
+                              <div className="space-y-1 lg:pl-4 pt-3 lg:pt-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#526659] block">
+                                  {language === 'bn' ? 'রেজিস্ট্রিকৃত মূল দলিল' : 'Registered Deed'}
+                                </span>
+                                <div className="font-mono font-bold text-[#0F5433] text-xs truncate">{app.deed_number}</div>
+                                <div className="text-[11px] text-[#526659]">
+                                  {language === 'bn' ? 'সাভার সাব-রেজিস্ট্রি অফিস' : 'Sub-Registry: Savar'}
+                                </div>
+                                <div className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>{language === 'bn' ? 'ডিজিটাল যাচাইকৃত' : 'Digitally Verified'}</span>
+                                </div>
+                              </div>
+
+                              {/* Column 4: DCR Fee & Payment */}
+                              <div className="space-y-1 lg:pl-4 pt-3 lg:pt-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#526659] block">
+                                  {language === 'bn' ? 'ডি.সি.আর ফি ও চালান' : 'DCR Fee & Payment'}
+                                </span>
+                                {app.payment_status === 'PAID' || app.status === 'APPROVED' ? (
+                                  <>
+                                    <div className="font-bold text-emerald-700 text-xs flex items-center gap-1">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>{language === 'bn' ? '১,১৫০/- পরিশোধিত' : 'BDT 1,150 Paid'}</span>
+                                    </div>
+                                    <div className="text-[10px] font-mono text-[#526659] truncate">
+                                      {app.payment_txn_id || 'TXN-INSTANT-431302'}
+                                    </div>
+                                    <div className="text-[10px] text-[#526659]">
+                                      {app.payment_method || 'Ekpay Card / bKash'}
+                                    </div>
+                                  </>
+                                ) : app.status === 'AWAITING_PAYMENT' ? (
+                                  <>
+                                    <div className="font-bold text-amber-700 text-xs flex items-center gap-1">
+                                      <Clock className="w-3.5 h-3.5" />
+                                      <span>{language === 'bn' ? '১,১৫০/- টাকা বকেয়া' : 'BDT 1,150 Due'}</span>
+                                    </div>
+                                    <div className="text-[10px] text-[#526659]">
+                                      {language === 'bn' ? 'এসি ল্যান্ড পেমেন্ট অর্ডার জারি' : 'Order Issued by AC Land'}
+                                    </div>
+                                  </>
+                                ) : (
+                                  <>
+                                    <div className="font-bold text-[#1C2E24] text-xs">
+                                      {language === 'bn' ? 'তদন্ত ও শুনানি চলমান' : 'Inquiry & Review'}
+                                    </div>
+                                    <div className="text-[10px] text-[#526659]">
+                                      {language === 'bn' ? 'মঞ্জুর সাপেক্ষে ১,১৫০/- ফি' : 'BDT 1,150 on Approval'}
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* 2. Fluid Vertical Timeline Rail (Decluttered & Clean) */}
+                          <div className="bg-white rounded-xl border border-[#CFE0D5] p-4 sm:p-5 shadow-xs">
+                            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#CFE0D5]">
+                              <div className="flex items-center gap-2">
+                                <GitBranch className="w-4 h-4 text-[#0F5433]" />
+                                <h4 className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                                  {language === 'bn'
+                                    ? `"${app.applicant_name}" এর নামজারি অগ্রগতির বিবরণী`
+                                    : `Mutation Progress Timeline for "${app.applicant_name}"`}
+                                </h4>
+                              </div>
+                              <span className="text-[11px] font-bold text-[#0F5433] bg-[#E5F3EB] px-2.5 py-0.5 rounded-full border border-[#CFE0D5]">
+                                {language === 'bn'
+                                  ? `${app.timeline ? toBengaliNumber(app.timeline.length) : '০'}টি ধাপ সম্পন্ন`
+                                  : `${app.timeline?.length || 0} Stages Recorded`}
+                              </span>
+                            </div>
+
+                            {/* Streamlined Vertical Milestone Rail */}
+                            <div className="relative pl-6 sm:pl-7 border-l-2 border-[#115E39]/20 ml-3 space-y-3.5 my-1">
+                              {app.timeline && app.timeline.length > 0 ? (
+                                app.timeline.map((evt, eIdx) => {
+                                  const isApproved = evt.stage === 'APPROVED';
+                                  const isAwaiting = evt.stage === 'AWAITING_PAYMENT';
+
+                                  const nodeBg = isApproved
+                                    ? 'bg-[#0F5433] text-white ring-2 ring-[#0F5433]/20'
+                                    : isAwaiting
+                                    ? 'bg-[#D4AF37] text-[#0B4D2C] ring-2 ring-[#F3E5AB]'
+                                    : 'bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5]';
+
+                                  return (
+                                    <div key={eIdx} className="relative group">
+                                      {/* Minimalist Milestone Marker */}
+                                      <div
+                                        className={`absolute -left-[31px] sm:-left-[35px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] shadow-2xs transition-transform group-hover:scale-110 ${nodeBg}`}
+                                      >
+                                        {isApproved ? (
+                                          <CheckCircle2 className="w-3.5 h-3.5" />
+                                        ) : (
+                                          fmtNum(eIdx + 1)
+                                        )}
+                                      </div>
+
+                                      {/* Event Details Row */}
+                                      <div className="p-3 rounded-lg bg-[#FAFDFB] hover:bg-[#F2F8F4] transition-colors border border-[#CFE0D5]/50">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <Badge
+                                              variant={
+                                                isApproved
+                                                  ? 'success'
+                                                  : isAwaiting
+                                                  ? 'warning'
+                                                  : evt.stage === 'NEEDS_CORRECTION'
+                                                  ? 'danger'
+                                                  : 'info'
+                                              }
+                                              size="sm"
+                                            >
+                                              {getLocalizedStageName(evt.stage, language)}
+                                            </Badge>
+                                            <span className="px-2 py-0.5 rounded bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5] font-semibold text-[11px]">
+                                              {getLocalizedActorRole(evt.actor_role, language)}
+                                            </span>
+                                          </div>
+                                          <span className="text-[11px] font-mono text-[#526659] flex items-center gap-1 font-medium">
+                                            <Calendar className="w-3 h-3 text-[#526659]" />
+                                            <span>{formatFullDateTime(evt.timestamp, language)}</span>
+                                          </span>
+                                        </div>
+                                        <p className="text-xs text-[#1C2E24] leading-relaxed font-medium mt-1">
+                                          {getLocalizedTimelineNote(evt.note, language)}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <p className="text-xs text-[#526659] py-2">
+                                  {language === 'bn' ? 'কোনো টাইমলাইন রেকর্ড পাওয়া যায়নি।' : 'No timeline events recorded.'}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* 3. Action Link to Mutation Desk */}
+                          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                            <span className="text-xs text-[#526659]">
+                              {language === 'bn'
+                                ? 'এই কেসের বিস্তারিত শুনানি, সংযুক্তি এবং আদেশনামা পরিচালনার জন্য মূল ডেস্কে প্রবেশ করুন।'
+                                : 'Open the main desk to inspect attached deeds, hearing reports, and official orders.'}
+                            </span>
+                            <Link
+                              to="/mutation"
+                              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#0F5433] hover:bg-[#0B4D2C] text-white text-xs font-bold rounded-lg shadow-xs hover:shadow-md transition-all shrink-0"
+                            >
+                              <span>
+                                {isLandOfficer
+                                  ? (language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ডেস্কে ফাইলটি পরিচালনা করুন' : 'Open in Land Officer Desk')
+                                  : isApprovingOfficer
+                                  ? (language === 'bn' ? 'এসি ল্যান্ড এজলাসে শুনানি ও আদেশ নথি পরিচালনা করুন' : 'Open in AC Land Hearing Court')
+                                  : (language === 'bn' ? 'নামজারি ডেস্কে সম্পূর্ণ ফাইল দেখুন' : 'Open in Mutation Desk')}
+                              </span>
+                              <ArrowRight className="w-4 h-4" />
+                            </Link>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </Card>
     </div>
   );
 };
+

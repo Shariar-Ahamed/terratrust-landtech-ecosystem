@@ -22,6 +22,11 @@ class MutationApplication(BaseModel):
     submitted_at: str
     reviewer_comments: Optional[str] = None
     timeline: List[TimelineEvent] = []
+    payment_status: Optional[str] = None
+    payment_amount: Optional[float] = None
+    payment_method: Optional[str] = None
+    payment_txn_id: Optional[str] = None
+    payment_date: Optional[str] = None
 
 class MutationCreate(BaseModel):
     applicant_name: str
@@ -41,3 +46,8 @@ class MutationStatusUpdate(BaseModel):
     proposed_area: Optional[float] = None
     dag_number: Optional[str] = None
     target_khatian_number: Optional[str] = None
+    payment_status: Optional[str] = None
+    payment_amount: Optional[float] = None
+    payment_method: Optional[str] = None
+    payment_txn_id: Optional[str] = None
+    payment_date: Optional[str] = None

@@ -213,7 +213,135 @@ export const initialDeeds: RegisteredDeed[] = [
   }
 ];
 
-export const initialMutations: MutationApplication[] = [];
+export const initialMutations: MutationApplication[] = [
+  {
+    application_id: 'MUT-2026-0091',
+    tracking_number: 'TT-MUT-2026-0091',
+    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    deed_number: 'DEED-2026-4401',
+    target_khatian_number: '512',
+    dag_number: '205',
+    mouza: 'বিরুলিয়া (সাভার)',
+    proposed_area: 12.0,
+    unit: 'decimal',
+    status: 'APPROVED',
+    submitted_at: '2026-10-17T08:00:00Z',
+    payment_status: 'PAID',
+    payment_amount: 1150.0,
+    payment_method: 'বিকাশ (bKash)',
+    payment_txn_id: 'TXN-EKPAY-2026-771920',
+    payment_date: '2026-10-17T11:00:00Z',
+    reviewer_comments: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: TXN-EKPAY-2026-771920',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-17T08:00:00Z',
+        actor_role: 'CITIZEN',
+        note: 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
+      },
+      {
+        stage: 'IN_REVIEW',
+        timestamp: '2026-10-17T09:30:00Z',
+        actor_role: 'LAND_OFFICER',
+        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা) সরেজমিন তদন্ত সম্পন্ন ও প্রতিবেদন দাখিল।'
+      },
+      {
+        stage: 'AWAITING_PAYMENT',
+        timestamp: '2026-10-17T10:15:00Z',
+        actor_role: 'APPROVING_OFFICER',
+        note: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।'
+      },
+      {
+        stage: 'APPROVED',
+        timestamp: '2026-10-17T11:00:00Z',
+        actor_role: 'CITIZEN',
+        note: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: TXN-EKPAY-2026-771920'
+      }
+    ]
+  },
+  {
+    application_id: 'MUT-2026-0092',
+    tracking_number: 'TT-MUT-2026-0092',
+    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    deed_number: 'DEED-2026-4402',
+    target_khatian_number: '512',
+    dag_number: '206',
+    mouza: 'বিরুলিয়া (সাভার)',
+    proposed_area: 8.5,
+    unit: 'decimal',
+    status: 'AWAITING_PAYMENT',
+    submitted_at: '2026-10-17T07:15:00Z',
+    reviewer_comments: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-17T07:15:00Z',
+        actor_role: 'CITIZEN',
+        note: 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
+      },
+      {
+        stage: 'IN_REVIEW',
+        timestamp: '2026-10-17T08:45:00Z',
+        actor_role: 'LAND_OFFICER',
+        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা) সরেজমিন তদন্ত সম্পন্ন ও প্রতিবেদন দাখিল।'
+      },
+      {
+        stage: 'AWAITING_PAYMENT',
+        timestamp: '2026-10-17T10:15:00Z',
+        actor_role: 'APPROVING_OFFICER',
+        note: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।'
+      }
+    ]
+  },
+  {
+    application_id: 'MUT-2026-0093',
+    tracking_number: 'TT-MUT-2026-0093',
+    applicant_name: 'মোছাঃ ফারহানা ইসলাম',
+    applicant_nid: 'SYNTH-NID-1985010203',
+    deed_number: 'DEED-2026-4403',
+    target_khatian_number: '512',
+    dag_number: '207',
+    mouza: 'বিরুলিয়া (সাভার)',
+    proposed_area: 15.0,
+    unit: 'decimal',
+    status: 'APPROVED',
+    submitted_at: '2026-10-16T10:00:00Z',
+    payment_status: 'PAID',
+    payment_amount: 1150.0,
+    payment_method: 'বিকাশ (bKash)',
+    payment_txn_id: 'TXN-EKPAY-2026-894120',
+    payment_date: '2026-10-16T14:30:00Z',
+    reviewer_comments: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: TXN-EKPAY-2026-894120',
+    timeline: [
+      {
+        stage: 'SUBMITTED',
+        timestamp: '2026-10-16T10:00:00Z',
+        actor_role: 'CITIZEN',
+        note: 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
+      },
+      {
+        stage: 'IN_REVIEW',
+        timestamp: '2026-10-16T12:00:00Z',
+        actor_role: 'LAND_OFFICER',
+        note: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা সরেজমিন তদন্ত সম্পন্ন করেছেন।'
+      },
+      {
+        stage: 'AWAITING_PAYMENT',
+        timestamp: '2026-10-16T13:30:00Z',
+        actor_role: 'APPROVING_OFFICER',
+        note: 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং ১,১৫০/- টাকা সরকারি ডি.সি.আর ফি পরিশোধের নির্দেশ প্রদান।'
+      },
+      {
+        stage: 'APPROVED',
+        timestamp: '2026-10-16T14:30:00Z',
+        actor_role: 'CITIZEN',
+        note: 'আবেদনকারী নাগরিক কর্তৃক বিকাশ (bKash)-এর মাধ্যমে সরকারি ফি ১,১৫০/- টাকা পরিশোধ সম্পন্ন। ট্রানজেকশন আইডি: TXN-EKPAY-2026-894120'
+      }
+    ]
+  }
+];
 
 export const initialAuditLogs: AuditLogEntry[] = [
   {

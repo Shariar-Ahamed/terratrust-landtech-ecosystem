@@ -19,6 +19,38 @@ const API_BASE = isLocal
   ? 'http://127.0.0.1:8000/api/v1'
   : (import.meta.env.VITE_API_URL || 'https://terratrust-backend-xg63.onrender.com/api/v1');
 
+export const notifyMutationUpdate = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('terratrust_mutation_updated'));
+    try {
+      localStorage.setItem('terratrust_sync_tick', Date.now().toString());
+    } catch {
+      // ignore
+    }
+  }
+};
+
+export const subscribeMutationUpdates = (callback: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const handleCustom = () => callback();
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === 'terratrust_sync_tick') {
+      callback();
+    }
+  };
+  const handleFocus = () => callback();
+
+  window.addEventListener('terratrust_mutation_updated', handleCustom);
+  window.addEventListener('storage', handleStorage);
+  window.addEventListener('focus', handleFocus);
+
+  return () => {
+    window.removeEventListener('terratrust_mutation_updated', handleCustom);
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener('focus', handleFocus);
+  };
+};
+
 function getHeaders(customHeaders: Record<string, string> = {}): HeadersInit {
   const role = localStorage.getItem('terratrust_role') || 'CITIZEN';
   const token = localStorage.getItem('terratrust_token');
@@ -353,6 +385,7 @@ export const apiService = {
 
   async submitMutation(payload: {
     applicant_name: string;
+    applicant_nid?: string;
     deed_number: string;
     target_khatian_number: string;
     dag_number: string;
@@ -364,10 +397,12 @@ export const apiService = {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(3000)
       });
       if (!res.ok) throw new Error('Failed to submit mutation');
-      return await res.json();
+      const data = await res.json();
+      notifyMutationUpdate();
+      return data;
     } catch {
       return null;
     }
@@ -380,6 +415,9 @@ export const apiService = {
         headers: getHeaders(),
         signal: AbortSignal.timeout(2500)
       });
+      if (res.ok) {
+        notifyMutationUpdate();
+      }
       return res.ok;
     } catch {
       return false;
@@ -396,6 +434,11 @@ export const apiService = {
       proposed_area?: number;
       dag_number?: string;
       target_khatian_number?: string;
+      payment_status?: string;
+      payment_amount?: number;
+      payment_method?: string;
+      payment_txn_id?: string;
+      payment_date?: string;
     }
   ) {
     try {
@@ -413,7 +456,9 @@ export const apiService = {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || 'Failed to update mutation status');
       }
-      return await res.json();
+      const data = await res.json();
+      notifyMutationUpdate();
+      return data;
     } catch (e: any) {
       throw e;
     }
