@@ -49,7 +49,7 @@ All names, NIDs, and phone numbers are generated using synthetic prefix conventi
 - **Fictitious Personas:**
   - `মোঃ রফিকুল ইসলাম` (Dummy NID: `SYNTH-NID-1980010101` | Role: Applicant / Buyer)
   - `মোছাঃ শাহিদা বেগম` (Dummy NID: `SYNTH-NID-1985020202` | Role: Seller)
-  - `আব্দুল মান্নান খান` (Dummy NID: `SYNTH-NID-1972030303` | Role: Union Tahsildar)
+  - `আব্দুল মান্নান খান` (Dummy NID: `SYNTH-NID-1972030303` | Role: Union Land Officer)
   - `ফারহানা আক্তার` (Dummy NID: `SYNTH-NID-1994040404` | Role: Assistant Commissioner of Land)
 
 ---

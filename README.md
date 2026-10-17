@@ -36,7 +36,7 @@ Addressing National Land Administration Challenges: **Problem Statements P1, P2,
 
 1. **AI & Computer Vision (P1):** Automated historical survey khatian digitization (CS, SA, RS, BS) using dual-engine OCR (Tesseract + 28-key rotated Google Gemini Vision AI) with Human-in-the-Loop review.
 2. **Zero-Trust Cryptography (P2):** SHA-256 immutable document fingerprinting, verifiable QR code generation, and an interactive real-time tamper-detection sandbox.
-3. **Smart e-Mutation State Machine (P4):** An end-to-end 6-stage lifecycle connecting Citizens, Union Tahsildars, and AC (Land) Magistrates, culminating in automated DCR (Duplicate Carbon Receipt) certificate issuance.
+3. **Smart e-Mutation State Machine (P4):** An end-to-end 6-stage lifecycle connecting Citizens, Union Land Officers, and AC (Land) Magistrates, culminating in automated DCR (Duplicate Carbon Receipt) certificate issuance.
 4. **Immutable Audit Ledger:** Blockchain-inspired sequential hash-chaining preserving non-repudiation and transparency across all administrative transactions.
 
 ---
@@ -47,7 +47,7 @@ Addressing National Land Administration Challenges: **Problem Statements P1, P2,
 | :--- | :--- | :--- |
 | **📜 P1: Historical Record Digitization** | Complex handwritten/aged Bangla survey records (CS, SA, RS, BS) causing manual data entry delays and transcription errors. | **Dual-Engine OCR Pipeline:** OpenCV image preprocessing, Tesseract Bangla OCR, and Google Gemini Vision AI with multi-key fallback rotation (28 active keys). Includes human-in-the-loop field correction and single-click persistence to MongoDB. |
 | **🛡️ P2: Deed & Ownership Verification** | Proliferation of forged physical deeds, counterfeit seals, duplicate sales, and lack of real-time validation. | **Cryptographic Hash Ledger & Verifiable QR:** Every registered deed generates a SHA-256 fingerprint. Citizens and officers can scan QR codes or inspect payloads; an interactive sandbox simulates field tampering and immediately alerts mismatch. |
-| **🔄 P4: Smart e-Mutation & Registry Workflow** | Opaque mutation lifecycles, fragmented communication between Union Land Offices and AC Land benches, and paper-based DCR delays. | **6-Stage Automated State Machine:** Strict Role-Based Access Control (RBAC) connecting Citizen submission, Tahsildar field inquiry reporting, and AC Land judicial orders with instant digital DCR certificate creation. |
+| **🔄 P4: Smart e-Mutation & Registry Workflow** | Opaque mutation lifecycles, fragmented communication between Union Land Offices and AC Land benches, and paper-based DCR delays. | **6-Stage Automated State Machine:** Strict Role-Based Access Control (RBAC) connecting Citizen submission, Land Officer field inquiry reporting, and AC Land judicial orders with instant digital DCR certificate creation. |
 
 ---
 
@@ -57,7 +57,7 @@ TerraTrust implements strict enterprise security with dedicated role-based porta
 
 ```mermaid
 graph TD
-    C[1. Citizen Portal] -->|Submit Application| T[2. Tahsildar Desk]
+    C[1. Citizen Portal] -->|Submit Application| T[2. Land Officer Desk]
     T -->|Forward Inquiry Report| A[3. AC Land Magistrate]
     A -->|Cryptographic State Seal| L[(Immutable Audit Ledger)]
     Au[4. Auditor Console] -->|Verify Consensus| L
@@ -66,15 +66,15 @@ graph TD
 
 ### Role Responsibilities & Operational Scope
 - **1. Citizen (নাগরিক):** Submit e-Mutation applications, track real-time status across benches, verify registered deeds using QR/SHA-256 hash, and download approved DCR certificates.
-- **2. Tahsildar (তহশিলদার):** Digitize historical survey records (P1) with Dual OCR, conduct on-ground plot boundary inquiries, record possession notes, and forward reports to AC Land.
-- **3. AC Land (সহকারী কমিশনার - ভূমি):** Review Tahsildar inquiry dockets, conduct judicial hearings, issue final approval/rejection orders, and release digitally sealed DCR certificates.
+- **2. Land Officer (ভূমি কর্মকর্তা):** Digitize historical survey records (P1) with Dual OCR, conduct on-ground plot boundary inquiries, record possession notes, and forward reports to AC Land.
+- **3. AC Land (সহকারী কমিশনার - ভূমি):** Review Land Officer inquiry dockets, conduct judicial hearings, issue final approval/rejection orders, and release digitally sealed DCR certificates.
 - **4. Auditor (নিরীক্ষক):** Monitor blockchain-inspired cryptographic hash chains, detect unauthorized modifications, and verify tamper-free consensus across all records.
 - **5. System Admin (অ্যাডমিন):** Manage API health, oversee 28-key Gemini rotation pool, monitor database connectivity, and enforce platform RBAC policies.
 
 ### 1-Click Interactive Persona Switcher (For Evaluation)
 For live demonstrations and hackathon judges, the UI includes a **Dynamic Persona Switcher** in the top navigation bar. With a single click, judges can switch roles to experience:
 - **Citizen Mode:** Clean, isolated view showing only personal land holdings, active applications, and deed verification tools (all administrative back-office routes are protected with `RoleGuard`).
-- **Tahsildar Mode:** Active field inquiry desk, OCR digitization workbench, and report forwarding.
+- **Land Officer Mode:** Active field inquiry desk, OCR digitization workbench, and report forwarding.
 - **AC Land Mode:** Judicial docket, hearing management, approval actions, and DCR release.
 - **Auditor Mode:** Cryptographic ledger inspector and live tamper simulation sandbox.
 - **System Admin Mode:** Full infrastructure health, database connection monitoring, and system metrics.
@@ -88,7 +88,7 @@ The e-Mutation engine operates as a strictly verified finite state machine:
 ```mermaid
 stateDiagram-v2
     [*] --> SUBMITTED: Application submitted with Deed and NID
-    SUBMITTED --> IN_REVIEW: Tahsildar initiates field inquiry
+    SUBMITTED --> IN_REVIEW: Land Officer initiates field inquiry
     IN_REVIEW --> NEEDS_CORRECTION: Discrepancy detected in boundary or deed
     NEEDS_CORRECTION --> IN_REVIEW: Citizen submits updated correction
     IN_REVIEW --> APPROVED: AC Land approves case
@@ -98,7 +98,7 @@ stateDiagram-v2
 ```
 
 1. **Submission:** Citizen enters registered deed number, target khatian, mouza, dag, and transferred land volume.
-2. **Inquiry:** Union Land Assistant Officer (Tahsildar) conducts field inspection, records on-ground possession notes, and forwards case to the Upazila bench.
+2. **Inquiry:** Union Land Assistant Officer (Land Officer) conducts field inspection, records on-ground possession notes, and forwards case to the Upazila bench.
 3. **Judicial Hearing & Order:** AC Land magistrate reviews the inquiry report and records official judicial verdict.
 4. **DCR & Khatian Generation:** Upon approval, a new Jamabhag Khatian is created, and an authentic digital DCR certificate with QR code and magistrate seal is generated for instant printing.
 
@@ -311,7 +311,7 @@ npm run build
 | `POST` | `/api/v1/records` | Persist human-reviewed Khatian to database | Officer, Admin |
 | `GET` | `/api/v1/mutations` | List role-scoped mutation applications | All Roles |
 | `POST` | `/api/v1/mutations` | Submit fresh e-Mutation application | Citizen, Admin |
-| `PUT` | `/api/v1/mutations/{id}/state` | Advance 6-stage lifecycle (Review/Approve) | Tahsildar, AC Land |
+| `PUT` | `/api/v1/mutations/{id}/state` | Advance 6-stage lifecycle (Review/Approve) | Land Officer, AC Land |
 | `GET` | `/api/v1/verify/deed/{id}` | Validate cryptographic deed hash & history | All Roles |
 | `GET` | `/api/v1/health` | Comprehensive infrastructure & DB telemetry | Public |
 

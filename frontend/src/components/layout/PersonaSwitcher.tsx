@@ -33,8 +33,8 @@ const PERSONA_OPTIONS: { role: UserRole; titleBn: string; titleEn: string; descB
   },
   {
     role: 'LAND_OFFICER',
-    titleBn: 'তহশিলদার (Land Officer)',
-    titleEn: 'Tahsildar',
+    titleBn: 'ভূমি কর্মকর্তা (Land Officer)',
+    titleEn: 'Land Officer',
     descBn: 'মাঠ তদন্ত ও নথি যাচাই',
     descEn: 'Field Inquiry & Review'
   },
@@ -118,7 +118,7 @@ export const PersonaSwitcher: React.FC = () => {
             <p className="text-[11px] text-[#526659] mt-0.5">
               {language === 'bn'
                 ? '১ ক্লিকে যেকোনো সরকারি ভূমিকায় রূপান্তর হয়ে সিস্টেম টেস্ট করুন'
-                : '1-click switch to test citizen, tahsildar, or AC land workflows'}
+                : '1-click switch to test citizen, land officer, or AC land workflows'}
             </p>
           </div>
 

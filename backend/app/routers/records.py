@@ -80,7 +80,7 @@ def create_land_record(
     Persist reviewed candidate land record into MongoDB registry and write an immutable block
     to the cryptographic audit ledger.
     Requires server-side authenticated Bearer JWT. Never trusts client role headers.
-    Authorized roles: LAND_OFFICER (Tahsildar/Surveyor/Sub-Registrar), APPROVING_OFFICER (AC Land), SYSTEM_ADMIN.
+    Authorized roles: LAND_OFFICER (Land Officer/Surveyor/Sub-Registrar), APPROVING_OFFICER (AC Land), SYSTEM_ADMIN.
     """
     user_role = current_user.get("role", "CITIZEN")
     user_id = current_user.get("user_id", "UNKNOWN")
@@ -90,7 +90,7 @@ def create_land_record(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=(
                 f"অননুমোদিত অ্যাক্সেস ({user_role}): শুধুমাত্র দায়িত্বপ্রাপ্ত ভূমি কর্মকর্তা "
-                "(LAND_OFFICER / Tahsildar, APPROVING_OFFICER / AC Land বা SYSTEM_ADMIN) "
+                "(LAND_OFFICER / ভূমি কর্মকর্তা, APPROVING_OFFICER / AC Land বা SYSTEM_ADMIN) "
                 "খতিয়ান রেকর্ড রেজিস্ট্রিতে সংরক্ষণ করতে পারেন।"
             )
         )

@@ -40,7 +40,7 @@ export function getSyntheticProfileForRole(role: string): UserProfile {
       user_id: 'USR-OFFICER-002',
       username: '01819234567',
       role: 'LAND_OFFICER',
-      organization: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার)',
+      organization: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা)',
       name: 'মোঃ কামরুল হাসান',
       name_en: 'Md. Kamrul Hasan',
       phone: '01819-234567',

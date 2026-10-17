@@ -21,7 +21,7 @@ The TerraTrust ecosystem enforces structured Role-Based Access Control (RBAC) ac
 | # | System Role | পদবী / ভূমিকা | কার্যপরিধি ও দায়িত্ব (Responsibilities & Scope) | অ্যাক্সেস অনুমতি (Permissions & Actions) |
 |---|---|---|---|---|
 | **1** | **`CITIZEN`** | সাধারণ নাগরিক ও জমির মালিক | নিজের জমির তথ্য, আবেদন ও history দেখতে পারবে | • খতিয়ান/পর্চা আপলোড ও বাংলা OCR এক্সট্রাকশন<br>• দলিলের SHA-256 হ্যাশ যাচাই ও জাল দলিল পরীক্ষা<br>• নতুন ই-নামজারি আবেদন দাখিল (`apply`)<br>• ট্র্যাকিং আইডি দিয়ে লাইভ অগ্রগতি ও হিস্ট্রি দেখা<br>• অনুমোদিত DCR রশিদ ও খতিয়ান সনদ প্রিন্ট |
-| **2** | **`LAND_OFFICER`** | মাঠ কর্মকর্তা / তহশিলদার / সাব-রেজিস্ট্রার | নির্ধারিত আবেদন ও নথি যাচাই করতে পারবে | • অ্যাসাইনকৃত নামজারি আবেদন ও দলিলপত্র পর্যালোচনা<br>• সরেজমিন তদন্ত ও মাঠ প্রতিবেদন (Field Report) দাখিল<br>• তথ্যের অমিল থাকলে সংশোধন তলব (`Needs Correction`)<br>• রেজিস্ট্রিকৃত দলিলের ক্রিপ্টোগ্রাফিক ফিঙ্গারপ্রিন্ট সিল |
+| **2** | **`LAND_OFFICER`** | মাঠ কর্মকর্তা / ভূমি কর্মকর্তা / সাব-রেজিস্ট্রার | নির্ধারিত আবেদন ও নথি যাচাই করতে পারবে | • অ্যাসাইনকৃত নামজারি আবেদন ও দলিলপত্র পর্যালোচনা<br>• সরেজমিন তদন্ত ও মাঠ প্রতিবেদন (Field Report) দাখিল<br>• তথ্যের অমিল থাকলে সংশোধন তলব (`Needs Correction`)<br>• রেজিস্ট্রিকৃত দলিলের ক্রিপ্টোগ্রাফিক ফিঙ্গারপ্রিন্ট সিল |
 | **3** | **`APPROVING_OFFICER`** | অনুমোদনকারী কর্মকর্তা / এসি ল্যান্ড (AC Land) | অনুমোদিত দায়িত্ব অনুযায়ী আবেদন approve/reject করতে পারবে | • নামজারি শুনানির পর্যবেক্ষণ ও তদন্ত রিপোর্ট মূল্যায়ন<br>• আবেদন চূড়ান্ত মঞ্জুর (`Approved`) বা খারিজ (`Rejected`)<br>• নতুন জমাভাগ খতিয়ান নম্বর ইস্যু ও রেকর্ড সিল<br>• ডিসিআর ফি আদায় ও ডিজিটাল খতিয়ান প্রত্যয়ন |
 | **4** | **`AUDITOR`** | সিস্টেম ও সিকিউরিটি অডিটর | Cryptographic Audit Ledger ও hash verification দেখতে পারবে | • ক্রিপ্টোগ্রাফিক অডিট লেজার ব্লকস্ট্রিম তদারকি<br>• Previous Hash ও Current Hash চেইনিং ভেরিফিকেশন<br>• ডেটাবেজে কোনো অবৈধ হস্তক্ষেপ হলে Tamper Alert সনাক্তকরণ |
 | **5** | **`SYSTEM_ADMIN`** | সিস্টেম অ্যাডমিনিস্ট্রেটর | User, role ও system configuration পরিচালনা করতে পারবে | • ব্যবহারকারী ও তাদের ভূমিকা (Role Management) নির্ধারণ<br>• সিস্টেম কনফিগারেশন, এপিআই রেট-লিমিট ও লগ মনিটরিং<br>• ডেটাবেজ সিডিং, ব্যাকআপ ও প্ল্যাটফর্ম ইন্টিগ্রিটি নিয়ন্ত্রণ |
@@ -99,7 +99,7 @@ The TerraTrust ecosystem enforces structured Role-Based Access Control (RBAC) ac
   4. `NEEDS_CORRECTION` (সংশোধন প্রয়োজন)
   5. `APPROVED` (অনুমোদিত)
   6. `REJECTED` (বাতিলকৃত)
-- **FR-P4.3 Role-Based Actions:** Simulated Officer roles (Citizen, Tahsildar, AC Land Officer) with role-guarded state transitions.
+- **FR-P4.3 Role-Based Actions:** Simulated Officer roles (Citizen, Land Officer, AC Land Officer) with role-guarded state transitions.
 - **FR-P4.4 Application Tracking:** Public tracking screen where entering an Application ID reveals current stage, reviewer timeline, and audit logs.
 - **FR-P4.5 Digital Certificate / DCR:** Printable summary certificate with a prominent watermark: `DEMO PROTOTYPE ONLY • NOT A LEGAL DOCUMENT`.
 

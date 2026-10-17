@@ -72,8 +72,8 @@ export const DigitizationPage: React.FC = () => {
           </h2>
           <p className="text-xs text-[#526659] leading-relaxed max-w-lg mx-auto">
             {language === 'bn'
-              ? 'ঐতিহাসিক খতিয়ান স্ক্যান ও OCR ডিজিটাইজেশন মডিউলটি শুধুমাত্র ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার) এবং এসি ল্যান্ডের ব্যবহারের জন্য অনুমোদিত। সাধারণ নাগরিকের জন্য সরাসরি রেকর্ড এন্ট্রি বা রেজিস্ট্রিতে সেভ করার অনুমতি নেই।'
-              : 'The Historical Record Digitization module is reserved for Union Land Officers (Tahsildar) and AC Land magistrates. Public citizens cannot commit records directly into the registry.'}
+              ? 'ঐতিহাসিক খতিয়ান স্ক্যান ও OCR ডিজিটাইজেশন মডিউলটি শুধুমাত্র ইউনিয়ন ভূমি কর্মকর্তা (Land Officer) এবং এসি ল্যান্ডের ব্যবহারের জন্য অনুমোদিত। সাধারণ নাগরিকের জন্য সরাসরি রেকর্ড এন্ট্রি বা রেজিস্ট্রিতে সেভ করার অনুমতি নেই।'
+              : 'The Historical Record Digitization module is reserved for Union Land Officers and AC Land magistrates. Public citizens cannot commit records directly into the registry.'}
           </p>
         </div>
         <div className="pt-4 flex flex-wrap items-center justify-center gap-3">

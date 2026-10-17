@@ -70,9 +70,9 @@ export const DashboardPage: React.FC = () => {
 
     if (isLandOfficer) {
       return {
-        badge: language === 'bn' ? 'মাঠ প্রশাসন • ইউনিয়ন ভূমি সহকারী কর্মকর্তা' : 'Field Administration • Tahsildar Desk',
+        badge: language === 'bn' ? 'মাঠ প্রশাসন • ইউনিয়ন ভূমি কর্মকর্তা' : 'Field Administration • Land Officer Desk',
         badgeIcon: Briefcase,
-        title: language === 'bn' ? `${personaName} • তহশিলদার ডেক্স` : `${personaName} • Tahsildar Desk`,
+        title: language === 'bn' ? `${personaName} • ভূমি কর্মকর্তা ডেক্স` : `${personaName} • Land Officer Desk`,
         subtitle:
           language === 'bn'
             ? 'বিরুলিয়া ইউনিয়ন ভূমি কার্যালয় • নতুন দাখিলকৃত আবেদন যাচাই, সরেজমিন তদন্ত প্রতিবেদন দাখিল এবং মৌজা রেকর্ড পর্যবেক্ষণ।'
@@ -107,7 +107,7 @@ export const DashboardPage: React.FC = () => {
         title: language === 'bn' ? `${personaName} • বিচারিক এজলাস` : `${personaName} • Judicial Bench`,
         subtitle:
           language === 'bn'
-            ? 'উপজেলা ভূমি প্রশাসন, সাভার, ঢাকা • তহশিলদার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ ও চূড়ান্ত নামজারি অনুমোদন।'
+            ? 'উপজেলা ভূমি প্রশাসন, সাভার, ঢাকা • ভূমি কর্মকর্তার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ ও চূড়ান্ত নামজারি অনুমোদন।'
             : 'Upazila Land Administration • Review field inquiry dossiers, conduct hearings, and issue final DCR orders.',
         actions: [
           {
@@ -272,7 +272,7 @@ export const DashboardPage: React.FC = () => {
         {
           title: language === 'bn' ? 'শুনানির অপেক্ষমাণ কেস' : 'Pending Hearings',
           val: language === 'bn' ? '০' : '0',
-          sub: language === 'bn' ? 'তহশিলদার রিপোর্ট পর্যালোচনায়' : 'Tahsildar report reviewed',
+          sub: language === 'bn' ? 'ভূমি কর্মকর্তা রিপোর্ট পর্যালোচনায়' : 'Land Officer report reviewed',
           icon: Clock,
           variant: 'amber'
         },
@@ -352,7 +352,7 @@ export const DashboardPage: React.FC = () => {
       {
         title: language === 'bn' ? 'সিস্টেম পার্সোনা ও রোল' : 'Active Personas',
         val: language === 'bn' ? '৫' : '5',
-        sub: language === 'bn' ? 'Citizen, Tahsildar, AC Land, Auditor, Admin' : '5 Standard Role Personas',
+        sub: language === 'bn' ? 'Citizen, Land Officer, AC Land, Auditor, Admin' : '5 Standard Role Personas',
         icon: User,
         variant: 'sky'
       },
@@ -415,13 +415,13 @@ export const DashboardPage: React.FC = () => {
       return [
         {
           tag: 'MODULE P4',
-          title: language === 'bn' ? 'সরেজমিন তদন্ত ডেক্স (Inquiry Desk)' : 'Field Inquiry Desk (Tahsildar)',
+          title: language === 'bn' ? 'সরেজমিন তদন্ত ডেক্স (Inquiry Desk)' : 'Field Inquiry Desk (Land Officer)',
           desc:
             language === 'bn'
               ? 'দাখিলকৃত নামজারি আবেদনের দাগ, রেকর্ড ও সীমানা সরেজমিন যাচাই করে আপনার মতামত ও প্রতিবেদন এসি ল্যান্ডে প্রেরণ করুন।'
               : 'Review submitted cases, inspect boundary possession, flag corrections, and forward field inquiry reports.',
           link: '/mutation',
-          btnText: language === 'bn' ? 'তদন্ত ডেক্সে প্রবেশ করুন' : 'Open Inquiry Desk',
+          btnText: language === 'bn' ? 'তদন্ত ডেক্সে প্রবেশ করুন' : 'Open Land Officer Desk',
           icon: GitBranch,
           border: 'border-t-[#1A5A85]'
         },
@@ -459,7 +459,7 @@ export const DashboardPage: React.FC = () => {
           title: language === 'bn' ? 'বিচারিক আদালত ও চূড়ান্ত অনুমোদন' : 'AC Land Judicial Bench & Orders',
           desc:
             language === 'bn'
-              ? 'তহশিলদার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ এবং নামজারি চূড়ান্ত অনুমোদন বা নামঞ্জুর করার আদেশ জারি করুন।'
+              ? 'ভূমি কর্মকর্তার তদন্ত প্রতিবেদন পর্যালোচনা, শুনানি গ্রহণ এবং নামজারি চূড়ান্ত অনুমোদন বা নামঞ্জুর করার আদেশ জারি করুন।'
               : 'Conduct judicial hearings on mutation cases, review inquiry reports, and grant final e-Mutation orders.',
           link: '/mutation',
           btnText: language === 'bn' ? 'বিচারিক এজলাসে যান' : 'Open Judicial Bench',
@@ -524,7 +524,7 @@ export const DashboardPage: React.FC = () => {
           title: language === 'bn' ? 'ওয়ার্কফ্লো ট্রানজিশন অডিট (Read-Only)' : 'Workflow State Machine Audit',
           desc:
             language === 'bn'
-              ? 'নাগরিক আবেদন থেকে শুরু করে তহশিলদার তদন্ত ও এসি ল্যান্ড অনুমোদনের প্রতিটি ট্রানজিশনের ক্রিপ্টোগ্রাফিক লগ পরিদর্শন।'
+              ? 'নাগরিক আবেদন থেকে শুরু করে ভূমি কর্মকর্তা তদন্ত ও এসি ল্যান্ড অনুমোদনের প্রতিটি ট্রানজিশনের ক্রিপ্টোগ্রাফিক লগ পরিদর্শন।'
               : 'Audit multi-actor state transitions across union, magistrate, and citizen portals with full read-only safety.',
           link: '/mutation',
           btnText: language === 'bn' ? 'কেস ট্রানজিশন অডিট' : 'Audit Case Timelines',
@@ -601,8 +601,8 @@ export const DashboardPage: React.FC = () => {
           time: '--:--',
           type: 'INFO',
           badgeVariant: 'default' as const,
-          refId: language === 'bn' ? 'তহশিল অফিস' : 'TAHSIL_DESK',
-          role: language === 'bn' ? 'তহশিলদার' : 'Tahsildar',
+          refId: language === 'bn' ? 'ভূমি অফিস' : 'LAND_OFFICE_DESK',
+          role: language === 'bn' ? 'ভূমি কর্মকর্তা' : 'Land Officer',
           details:
             language === 'bn'
               ? 'বর্তমানে কোনো মুলতবি নামজারি তদন্ত নেই। নাগরিক নতুন আবেদন দাখিল করলে এখানে কার্যতালিকা প্রদর্শিত হবে।'
@@ -621,8 +621,8 @@ export const DashboardPage: React.FC = () => {
           role: language === 'bn' ? 'এসি ল্যান্ড' : 'AC Land',
           details:
             language === 'bn'
-              ? 'বর্তমানে শুনানির জন্য কোনো কেস পেন্ডিং নেই। তহশিলদারের তদন্ত প্রতিবেদন আসলে এজলাসে তালিকাভুক্ত হবে।'
-              : 'No pending mutation hearings. Forwarded Tahsildar reports will appear here for judicial review.'
+              ? 'বর্তমানে শুনানির জন্য কোনো কেস পেন্ডিং নেই। ভূমি কর্মকর্তার তদন্ত প্রতিবেদন আসলে এজলাসে তালিকাভুক্ত হবে।'
+              : 'No pending mutation hearings. Forwarded Land Officer reports will appear here for judicial review.'
         }
       ];
     }
@@ -699,7 +699,7 @@ export const DashboardPage: React.FC = () => {
               {isCitizen
                 ? (language === 'bn' ? 'আমার জমির পরিসংখ্যান ও মেট্রিক্স' : 'My Personal Land Portfolio & Status')
                 : isLandOfficer
-                ? (language === 'bn' ? 'তহশিলদার ডেক্স কর্মপরিসংখ্যান' : 'Tahsildar Desk Operational Metrics')
+                ? (language === 'bn' ? 'ভূমি কর্মকর্তা ডেক্স কর্মপরিসংখ্যান' : 'Land Officer Desk Operational Metrics')
                 : isApprovingOfficer
                 ? (language === 'bn' ? 'বিচারিক আদালত ও এজলাস মেট্রিক্স' : 'Judicial Bench Docket Metrics')
                 : isAuditor
@@ -711,7 +711,7 @@ export const DashboardPage: React.FC = () => {
             {isCitizen
               ? (language === 'bn' ? 'রোল: সাধারণ নাগরিক' : 'Role: Citizen')
               : isLandOfficer
-              ? (language === 'bn' ? 'রোল: তহশিলদার' : 'Role: Tahsildar')
+              ? (language === 'bn' ? 'রোল: ভূমি কর্মকর্তা' : 'Role: Land Officer')
               : isApprovingOfficer
               ? (language === 'bn' ? 'রোল: এসি ল্যান্ড' : 'Role: AC Land')
               : isAuditor
@@ -815,7 +815,7 @@ export const DashboardPage: React.FC = () => {
           isCitizen
             ? (language === 'bn' ? 'আমার আবেদনের সাম্প্রতিক অগ্রগতি' : 'My Recent Mutation Timeline')
             : isLandOfficer
-            ? (language === 'bn' ? 'তহশিলদার তদন্ত ডেক্স অ্যাক্টিভিটি' : 'Recent Field Inquiry Logs')
+            ? (language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ডেক্স অ্যাক্টিভিটি' : 'Recent Land Officer Inquiry Logs')
             : isApprovingOfficer
             ? (language === 'bn' ? 'বিচারিক এজলাস ও আদেশের সাম্প্রতিক রেকর্ড' : 'Recent Judicial Hearing Logs')
             : (language === 'bn' ? 'সিস্টেম ও ক্রিপ্টোগ্রাফিক অডিট ট্রেইল' : 'Cryptographic Audit Trail')

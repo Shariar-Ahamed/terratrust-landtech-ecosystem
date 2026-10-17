@@ -53,7 +53,7 @@
 - [ ] ⚪ **Task 6.1:** Build 6-stage e-Mutation state machine (`DRAFT`, `SUBMITTED`, `IN_REVIEW`, `NEEDS_CORRECTION`, `APPROVED`, `REJECTED`).
 - [ ] ⚪ **Task 6.2:** Implement mutation API routes (`/api/v1/mutations`, `/api/v1/mutations/{id}/status`).
 - [ ] ⚪ **Task 6.3:** Build Citizen Application submission wizard with required document checklist.
-- [ ] ⚪ **Task 6.4:** Build Officer Review workspace (Tahsildar field inquiry notes, AC Land final approval).
+- [ ] ⚪ **Task 6.4:** Build Officer Review workspace (Land Officer field inquiry notes, AC Land final approval).
 - [ ] ⚪ **Task 6.5:** Build Public Tracking interface and printable digital certificate with prototype disclaimer watermark.
 
 ---

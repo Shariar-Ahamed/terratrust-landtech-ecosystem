@@ -83,7 +83,7 @@ def advance_mutation_status(
         if current_role not in ["LAND_OFFICER", "SYSTEM_ADMIN"]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="শুধুমাত্র LAND_OFFICER (তহশিলদার) এই ধাপে তদন্ত পরিচালনা করতে পারেন।"
+                detail="শুধুমাত্র LAND_OFFICER (ভূমি কর্মকর্তা) এই ধাপে তদন্ত পরিচালনা করতে পারেন।"
             )
 
     if target_status in ["APPROVED", "REJECTED"]:

@@ -25,8 +25,8 @@ export const PRESET_PERSONAS: Record<UserRole, UserPersona> = {
     role: 'LAND_OFFICER',
     name: 'মোঃ কামরুল হাসান',
     nameEn: 'Md. Kamrul Hasan',
-    title: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার)',
-    titleEn: 'Union Land Assistant Officer (Tahsildar)',
+    title: 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা)',
+    titleEn: 'Union Land Officer',
     email: 'officer@terratrust.gov.bd',
     nid: 'SYNTH-NID-1978051214'
   },
@@ -62,8 +62,8 @@ export const PRESET_PERSONAS: Record<UserRole, UserPersona> = {
     role: 'LAND_OFFICER',
     name: 'মোঃ কামরুল হাসান',
     nameEn: 'Md. Kamrul Hasan',
-    title: 'তহশিলদার',
-    titleEn: 'Tahsildar',
+    title: 'ভূমি কর্মকর্তা',
+    titleEn: 'Land Officer',
     email: 'officer@terratrust.gov.bd',
     nid: 'SYNTH-NID-1978051214'
   },

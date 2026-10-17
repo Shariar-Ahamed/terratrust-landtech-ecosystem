@@ -183,7 +183,7 @@ Transitions application state with role authentication.
 ```json
 {
   "next_status": "IN_REVIEW",
-  "actor_role": "TAHSILDAR",
+  "actor_role": "LAND_OFFICER",
   "reviewer_note": "Union Land Office boundary verification in progress."
 }
 ```

@@ -20,7 +20,7 @@ VALID_ROLES = {
 
 # Role aliases for domain roles specified in project requirements
 ROLE_ALIASES = {
-    "TAHSILDAR": "LAND_OFFICER",        # Union Land Assistant Officer (তহশিলদার)
+    "TAHSILDAR": "LAND_OFFICER",        # Union Land Assistant Officer (ভূমি কর্মকর্তা)
     "SURVEYOR": "LAND_OFFICER",         # Field Surveyor / Kanungo (সার্ভেয়ার)
     "SUB_REGISTRAR": "LAND_OFFICER",    # Sub-Registry Office Officer (সাব-রেজিস্ট্রার)
     "AC_LAND": "APPROVING_OFFICER",     # Assistant Commissioner Land (সহকারী কমিশনার ভূমি)

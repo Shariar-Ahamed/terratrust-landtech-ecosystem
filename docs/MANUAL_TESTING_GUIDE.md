@@ -39,7 +39,7 @@ This document provides a structured walkthrough for testing **TerraTrust** end-t
 1. Navigate to `/mutation`.
 2. Click **"New Mutation Application"**, fill in synthetic applicant data (`মোঃ রফিকুল ইসলাম`), and attach verified deed reference.
 3. Submit application. **Expected Result:** Tracking ID generated (`TT-MUT-2026-0091`), state initialized to `SUBMITTED`.
-4. Switch role to **Tahsildar**, add field inspection note, and advance state to `IN_REVIEW`.
+4. Switch role to **Land Officer**, add field inspection note, and advance state to `IN_REVIEW`.
 5. Switch role to **AC Land**, click **"Approve Mutation"**.
 6. **Expected Result:** State updates to `APPROVED`, updated digital khatian preview becomes available, printable DCR sheet can be opened with the prototype watermark.
 
@@ -57,7 +57,7 @@ This document provides a structured walkthrough for testing **TerraTrust** end-t
 > *"দ্বিতীয়ত P2 মডিউলে: আমাদের সিস্টেম প্রতিটি দলিলের জন্য ক্রিপ্টোগ্রাফিক SHA-256 হ্যাশ এবং ভেরিফিকেশন কিউআর কোড তৈরি করে। দেখুন—যখনই দলিলে একটি সংখ্যাও পরিবর্তন করা হয়, সাথে সাথে সিস্টেম লাল সতর্কবার্তা দেয়: 'জাল বা পরিবর্তিত দলিল শনাক্ত হয়েছে'।"*
 
 ### Minute 4: P4 Smart e-Mutation Pipeline
-> *"তৃতীয়ত P4 মডিউলে: দলিল নিবন্ধনের সাথে সাথেই স্বয়ংক্রিয়ভাবে একটি ই-নামজারি আবেদন সৃষ্টি হয়। তহশিলদারের তদন্ত থেকে শুরু করে এসি ল্যান্ডের অনুমোদন পর্যন্ত পুরো ৬-ধাপের কর্মপ্রবাহ এখানে সম্পূর্ণ স্বচ্ছ ও ট্র্যাকেবল।"*
+> *"তৃতীয়ত P4 মডিউলে: দলিল নিবন্ধনের সাথে সাথেই স্বয়ংক্রিয়ভাবে একটি ই-নামজারি আবেদন সৃষ্টি হয়। ভূমি কর্মকর্তার তদন্ত থেকে শুরু করে এসি ল্যান্ডের অনুমোদন পর্যন্ত পুরো ৬-ধাপের কর্মপ্রবাহ এখানে সম্পূর্ণ স্বচ্ছ ও ট্র্যাকেবল।"*
 
 ### Minute 5: Compliance, Extensibility & Conclusion
 > *"আমাদের প্রজেক্ট ১০০% হ্যাকাথন রুলবুক সেকশন ৮ কমপ্লায়েন্ট—এখানে কোনো আসল নাগরিকের ডাটা ব্যবহার করা হয়নি। ভবিষ্যতে আমরা P3 ফ্রড ডিটেকশন ও P5 সিটিজেন প্রি-পারচেজ ভেরিফিকেশন যুক্ত করার মতো মডিউলার আর্কিটেকচার রেখেছি। ধন্যবাদ!"*

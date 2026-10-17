@@ -178,8 +178,8 @@
         {
           "stage": "IN_REVIEW",
           "timestamp": "2026-09-22T11:15:00Z",
-          "actor_role": "TAHSILDAR",
-          "note": "তহশিলদার তদন্ত সম্পন্ন করেছেন: দখল ও সীমানা বিরোধ নেই।"
+          "actor_role": "LAND_OFFICER",
+          "note": "ভূমি কর্মকর্তা তদন্ত সম্পন্ন করেছেন: দখল ও সীমানা বিরোধ নেই।"
         }
       ]
     },
@@ -206,7 +206,7 @@
         {
           "stage": "IN_REVIEW",
           "timestamp": "2026-09-05T14:20:00Z",
-          "actor_role": "TAHSILDAR",
+          "actor_role": "LAND_OFFICER",
           "note": "জমির সরেজমিন প্রতিবেদন দাখিল।"
         },
         {

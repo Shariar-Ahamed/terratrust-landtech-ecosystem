@@ -133,7 +133,7 @@ export const MutationPage: React.FC = () => {
       );
     }
     if (isLandOfficer) {
-      // Tahsildar only sees applications in SUBMITTED, IN_REVIEW, or NEEDS_CORRECTION
+      // Land Officer only sees applications in SUBMITTED, IN_REVIEW, or NEEDS_CORRECTION
       return app.status === 'SUBMITTED' || app.status === 'IN_REVIEW' || app.status === 'NEEDS_CORRECTION';
     }
     if (isApprovingOfficer) {
@@ -168,7 +168,7 @@ export const MutationPage: React.FC = () => {
 
   const stages: { stage: MutationStage; labelBn: string; labelEn: string }[] = [
     { stage: 'SUBMITTED', labelBn: '১. দাখিলকৃত', labelEn: '1. Submitted' },
-    { stage: 'IN_REVIEW', labelBn: '২. তদন্তাধীন (তহশিলদার)', labelEn: '2. Tahsildar Review' },
+    { stage: 'IN_REVIEW', labelBn: '২. তদন্তাধীন (ভূমি কর্মকর্তা)', labelEn: '2. Land Officer Review' },
     { stage: 'NEEDS_CORRECTION', labelBn: '৩. সংশোধন প্রয়োজন', labelEn: '3. Correction' },
     { stage: 'APPROVED', labelBn: '৪. অনুমোদিত (এসি ল্যান্ড)', labelEn: '4. Approved' }
   ];
@@ -196,7 +196,7 @@ export const MutationPage: React.FC = () => {
       nextStatus === 'APPROVED'
         ? 'সহকারী কমিশনার (ভূমি) কর্তৃক যাচাইপূর্বক নামজারি মঞ্জুর এবং জমাভাগ খতিয়ান অনুমোদিত।'
         : nextStatus === 'IN_REVIEW'
-        ? 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (তহশিলদার) সরেজমিন তদন্ত সম্পন্ন ও প্রতিবেদন দাখিল।'
+        ? 'ইউনিয়ন ভূমি সহকারী কর্মকর্তা (ভূমি কর্মকর্তা) সরেজমিন তদন্ত সম্পন্ন ও প্রতিবেদন দাখিল।'
         : nextStatus === 'NEEDS_CORRECTION'
         ? 'নথিতে তথ্যের গড়মিল পরিলক্ষিত হওয়ায় আবেদনকারীর নিকট সংশোধনের নির্দেশ।'
         : `অবস্থা পরিবর্তিত: ${nextStatus}`
@@ -264,7 +264,7 @@ export const MutationPage: React.FC = () => {
           note: 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
         }
       ],
-      reviewer_comments: 'আবেদন দাখিল সম্পন্ন। তহশিলদার বরাবরে তদন্তের জন্য প্রেরিত।'
+      reviewer_comments: 'আবেদন দাখিল সম্পন্ন। ভূমি কর্মকর্তা বরাবরে তদন্তের জন্য প্রেরিত।'
     };
 
     setApplications([newApp, ...applications]);
@@ -285,7 +285,7 @@ export const MutationPage: React.FC = () => {
 
   const rolePills: { role: UserRole; labelBn: string; labelEn: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { role: 'CITIZEN', labelBn: 'নাগরিক', labelEn: 'Citizen', icon: User },
-    { role: 'LAND_OFFICER', labelBn: 'তহশিলদার', labelEn: 'Tahsildar', icon: Briefcase },
+    { role: 'LAND_OFFICER', labelBn: 'ভূমি কর্মকর্তা', labelEn: 'Land Officer', icon: Briefcase },
     { role: 'APPROVING_OFFICER', labelBn: 'এসি ল্যান্ড', labelEn: 'AC Land', icon: FileCheck },
     { role: 'AUDITOR', labelBn: 'অডিটর', labelEn: 'Auditor', icon: Search },
     { role: 'SYSTEM_ADMIN', labelBn: 'অ্যাডমিন', labelEn: 'Admin', icon: Shield }
@@ -406,7 +406,7 @@ export const MutationPage: React.FC = () => {
           <div>
             <h2 className="text-sm font-bold text-gov-text">
               {isCitizen && (language === 'bn' ? 'নাগরিক সেবা পোর্টাল' : 'Citizen Service Portal')}
-              {isLandOfficer && (language === 'bn' ? 'তহশিলদার তদন্ত ডেক্স' : 'Union Land Office Inquiry Desk')}
+              {isLandOfficer && (language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ডেক্স' : 'Union Land Officer Inquiry Desk')}
               {isApprovingOfficer && (language === 'bn' ? 'এসি ল্যান্ড বিচারিক আদালত ও চূড়ান্ত অনুমোদন ডেক্স' : 'AC Land Executive Docket')}
               {isAuditor && (language === 'bn' ? 'কমপ্লায়েন্স ও নিরাপত্তা অডিটর ডেক্স' : 'Compliance & Auditor Console')}
               {isAdmin && (language === 'bn' ? 'সিস্টেম অ্যাডমিনিস্ট্রেশন কনসোল' : 'System Administration Console')}
@@ -578,8 +578,8 @@ export const MutationPage: React.FC = () => {
                       : 'Newly submitted citizen applications will appear here for field inquiry.')
                     : isApprovingOfficer
                     ? (language === 'bn'
-                      ? 'তহশিলদার সরেজমিন তদন্ত সম্পন্ন করে প্রতিবেদন দাখিল করলে বিচারিক আদেশের জন্য এখানে প্রদর্শিত হবে।'
-                      : 'Cases forwarded by the Tahsildar will appear here for judicial review and approval.')
+                      ? 'ভূমি কর্মকর্তা সরেজমিন তদন্ত সম্পন্ন করে প্রতিবেদন দাখিল করলে বিচারিক আদেশের জন্য এখানে প্রদর্শিত হবে।'
+                      : 'Cases forwarded by the Land Officer will appear here for judicial review and approval.')
                     : (language === 'bn'
                       ? 'বাম পাশের তালিকা থেকে একটি আবেদন নির্বাচন করুন।'
                       : 'Please select an application from the docket.')}
@@ -700,13 +700,13 @@ export const MutationPage: React.FC = () => {
             {/* TAILORED ROLE ACTION PANEL (Strictly Matching Civic Theme) */}
             {/* ========================================================================= */}
             <div className="mt-6 pt-5 border-t border-gov-border">
-              {/* Land Officer (Tahsildar) Interface */}
+              {/* Land Officer Interface */}
               {(isLandOfficer || isAdmin) && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-gov-text flex items-center gap-1.5">
                       <Briefcase className="w-4 h-4 text-gov-primary" />
-                      <span>{language === 'bn' ? 'তহশিলদার তদন্ত ও প্রতিবেদন ডেক্স' : 'Tahsildar Review Desk'}</span>
+                      <span>{language === 'bn' ? 'ভূমি কর্মকর্তা তদন্ত ও প্রতিবেদন ডেক্স' : 'Land Officer Review Desk'}</span>
                     </span>
                     <Badge variant="info" size="sm">
                       {currentPersona.role}
@@ -734,7 +734,7 @@ export const MutationPage: React.FC = () => {
                       className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>{language === 'bn' ? 'সরেজমিন তদন্ত সম্পন্ন ও এসি ল্যান্ডে প্রেরণ' : 'Submit Tahsildar Report & Forward'}</span>
+                      <span>{language === 'bn' ? 'সরেজমিন তদন্ত সম্পন্ন ও এসি ল্যান্ডে প্রেরণ' : 'Submit Land Officer Report & Forward'}</span>
                     </button>
                     <button
                       type="button"
@@ -763,8 +763,8 @@ export const MutationPage: React.FC = () => {
 
                   <p className="text-xs text-gov-muted">
                     {language === 'bn'
-                      ? 'তহশিলদার প্রতিবেদন ও সাব-রেজিস্ট্রি দলিল বিশ্লেষণপূর্বক চূড়ান্ত আদেশ লিপিবদ্ধ করুন:'
-                      : 'Review registry deeds, Tahsildar reports, and record final judicial approval:'}
+                      ? 'ভূমি কর্মকর্তার প্রতিবেদন ও সাব-রেজিস্ট্রি দলিল বিশ্লেষণপূর্বক চূড়ান্ত আদেশ লিপিবদ্ধ করুন:'
+                      : 'Review registry deeds, Land Officer reports, and record final judicial approval:'}
                   </p>
 
                   <textarea

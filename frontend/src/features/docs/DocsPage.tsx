@@ -89,7 +89,7 @@ export const DocsPage: React.FC = () => {
               </tr>
               <tr className="hover:bg-gov-bg/50 transition-colors">
                 <td className="py-3 px-3 font-mono font-bold text-gov-primary">2. LAND_OFFICER</td>
-                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'মাঠ কর্মকর্তা / তহশিলদার / সাব-রেজিস্ট্রার' : 'Field / Registry Officer'}</td>
+                <td className="py-3 px-3 font-semibold text-gov-text">{language === 'bn' ? 'মাঠ কর্মকর্তা / ভূমি কর্মকর্তা / সাব-রেজিস্ট্রার' : 'Field / Land Officer'}</td>
                 <td className="py-3 px-3 text-gov-muted">
                   {language === 'bn'
                     ? 'ইনবক্সে নির্ধারিত আবেদন ও নথি যাচাই করা, সরজমিন তদন্ত ও ফিল্ড রিপোর্ট প্রদান, নথির ত্রুটি থাকলে Needs Correction চিহ্নিত করা, দলিলের হ্যাশ সিল করা।'
