@@ -110,6 +110,17 @@ def advance_mutation_status(
         "reviewer_comments": note_text
     }
 
+    if update.applicant_name:
+        update_fields["applicant_name"] = update.applicant_name
+    if update.deed_number:
+        update_fields["deed_number"] = update.deed_number
+    if update.proposed_area is not None:
+        update_fields["proposed_area"] = update.proposed_area
+    if update.dag_number:
+        update_fields["dag_number"] = update.dag_number
+    if update.target_khatian_number:
+        update_fields["target_khatian_number"] = update.target_khatian_number
+
     col.update_one({"application_id": app_id}, {"$set": update_fields})
     updated_app = col.find_one({"application_id": app_id})
 
@@ -134,3 +145,22 @@ def advance_mutation_status(
         })
 
     return updated_app
+
+@router.delete("/{app_id}")
+def cancel_or_delete_mutation(
+    app_id: str,
+    current_role: str = Depends(get_current_role)
+):
+    col = db_manager.get_collection("mutations")
+    app = col.find_one({"application_id": app_id})
+    if not app:
+        app = col.find_one({"tracking_number": app_id})
+    if not app:
+        raise HTTPException(status_code=404, detail="Mutation application not found")
+
+    target_id = app.get("application_id", app_id)
+    col.delete_one({"application_id": target_id})
+    return {
+        "status": "SUCCESS",
+        "message": f"Mutation application {target_id} successfully cancelled and withdrawn from all officer queues."
+    }

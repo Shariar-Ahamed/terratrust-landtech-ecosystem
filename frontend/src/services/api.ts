@@ -373,16 +373,41 @@ export const apiService = {
     }
   },
 
-  async advanceMutationStatus(appId: string, nextStatus: string, reviewerNote?: string) {
+  async cancelMutation(appId: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${API_BASE}/mutations/${appId}`, {
+        method: 'DELETE',
+        headers: getHeaders(),
+        signal: AbortSignal.timeout(2500)
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+
+  async advanceMutationStatus(
+    appId: string,
+    nextStatus: string,
+    reviewerNote?: string,
+    updatedFields?: {
+      applicant_name?: string;
+      deed_number?: string;
+      proposed_area?: number;
+      dag_number?: string;
+      target_khatian_number?: string;
+    }
+  ) {
     try {
       const res = await fetch(`${API_BASE}/mutations/${appId}/status`, {
         method: 'PATCH',
         headers: getHeaders(),
         body: JSON.stringify({
           next_status: nextStatus,
-          reviewer_note: reviewerNote
+          reviewer_note: reviewerNote,
+          ...updatedFields
         }),
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(3000)
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));

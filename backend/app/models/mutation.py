@@ -36,3 +36,8 @@ class MutationStatusUpdate(BaseModel):
     next_status: str
     reviewer_note: Optional[str] = None
     new_khatian_number: Optional[str] = None
+    applicant_name: Optional[str] = None
+    deed_number: Optional[str] = None
+    proposed_area: Optional[float] = None
+    dag_number: Optional[str] = None
+    target_khatian_number: Optional[str] = None

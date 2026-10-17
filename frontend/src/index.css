@@ -46,14 +46,53 @@ h1, h2, h3, h4, h5, h6, button, input, select, textarea, p, span, a, label {
 
 /* Print styling for certificates and DCR receipts */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 15mm;
+  }
+
+  html, body {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Hide background application during print */
+  #root {
+    display: none !important;
+  }
+
   .no-print {
     display: none !important;
   }
-  .print-only {
+
+  /* Convert portal backdrop from fixed overlay to static single-page container */
+  .certificate-print-portal {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
     display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    inset: auto !important;
+    backdrop-filter: none !important;
   }
-  body {
-    background-color: white !important;
+
+  /* Fit certificate card cleanly into exactly 1 sheet of paper */
+  .certificate-print-card {
+    position: relative !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: 2px solid #0B4D2C !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 24px !important;
   }
 }
 
