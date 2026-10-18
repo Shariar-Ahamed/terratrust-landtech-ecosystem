@@ -201,7 +201,7 @@ export const DashboardPage: React.FC = () => {
   const [viewingRecord, setViewingRecord] = useState<LandRecord | null>(null);
   const [recordCurrentPage, setRecordCurrentPage] = useState<number>(1);
   const recordPageSize = 6;
-  const [recordViewLayout, setRecordViewLayout] = useState<'TABLE' | 'CARDS'>('CARDS');
+  const [recordViewLayout, setRecordViewLayout] = useState<'TABLE' | 'CARDS'>('TABLE');
   
   // Split between Official Workers vs Citizen Directory
   const [userRoleSection, setUserRoleSection] = useState<'OFFICIALS' | 'CITIZENS'>('OFFICIALS');
