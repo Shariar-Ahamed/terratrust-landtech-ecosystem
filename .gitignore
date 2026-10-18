@@ -67,4 +67,5 @@ logs/
 *.log
 
 # Temporary local files
-temp/
+temp/*
+!temp/report/
