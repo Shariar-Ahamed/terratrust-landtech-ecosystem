@@ -167,6 +167,13 @@ def list_mutations(
     if not should_include_hidden:
         existing = [m for m in existing if not m.get("is_hidden", False)]
 
+    def get_sort_key(m):
+        timeline = m.get("timeline") or []
+        last_event_time = timeline[-1].get("timestamp", "") if timeline else ""
+        return m.get("updated_at") or last_event_time or m.get("submitted_at") or ""
+
+    existing.sort(key=get_sort_key, reverse=True)
+
     if tracking:
         return [m for m in existing if tracking.lower() in m.get("tracking_number", "").lower()]
     return existing
@@ -206,25 +213,27 @@ def submit_mutation(
     current_role: str = Depends(get_current_role)
 ):
     col = db_manager.get_collection("mutations")
-    existing = list(col.find())
-    new_seq = len(existing) + 91
+    existing = list(col.find({}, {"application_id": 1}))
+    max_num = 90
+    for doc in existing:
+        aid = doc.get("application_id", "")
+        parts = aid.split("-")
+        if len(parts) >= 3 and parts[-1].isdigit():
+            max_num = max(max_num, int(parts[-1]))
+    new_seq = max_num + 1
     app_id = f"MUT-2026-{str(new_seq).zfill(4)}"
     tracking = f"TT-MUT-2026-{str(new_seq).zfill(4)}"
     now_iso = datetime.now(timezone.utc).isoformat()
 
+    app_payload = data.model_dump()
     new_app = {
+        **app_payload,
         "application_id": app_id,
         "tracking_number": tracking,
-        "applicant_name": data.applicant_name,
-        "applicant_nid": data.applicant_nid or "SYNTH-NID-1985010203",
         "applicant_role": current_role,
-        "deed_number": data.deed_number,
-        "target_khatian_number": data.target_khatian_number,
-        "dag_number": data.dag_number,
-        "mouza": data.mouza,
-        "proposed_area": data.proposed_area,
         "status": "SUBMITTED",
         "submitted_at": now_iso,
+        "updated_at": now_iso,
         "reviewer_comments": "আবেদন দাখিল সম্পন্ন। প্রাথমিক যাচাইয়ের জন্য অপেক্ষমান।",
         "timeline": [
             {
@@ -311,7 +320,8 @@ def advance_mutation_status(
     update_fields = {
         "status": target_status,
         "timeline": updated_timeline,
-        "reviewer_comments": note_text
+        "reviewer_comments": note_text,
+        "updated_at": now_iso
     }
 
     if update.applicant_name:

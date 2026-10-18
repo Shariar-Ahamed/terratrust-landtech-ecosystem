@@ -2170,7 +2170,7 @@ export const DashboardPage: React.FC = () => {
                       }`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      <span>{language === 'bn' ? 'সক্রিয় / দৃশ্যমান' : 'Active / Visible'}</span>
+                      <span>{language === 'bn' ? 'সক্রিয়' : 'Active'}</span>
                       <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
                         {mutations.filter((m) => !m.is_hidden).length}
                       </span>
@@ -2185,7 +2185,7 @@ export const DashboardPage: React.FC = () => {
                       }`}
                     >
                       <EyeOff className="w-3 h-3 text-amber-200" />
-                      <span>{language === 'bn' ? 'সাময়িক স্থগিত' : 'Hidden / Suspended'}</span>
+                      <span>{language === 'bn' ? 'স্থগিত' : 'Hidden'}</span>
                       <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
                         {mutations.filter((m) => m.is_hidden).length}
                       </span>
@@ -2200,7 +2200,7 @@ export const DashboardPage: React.FC = () => {
                         <th className="py-2.5 px-3">{language === 'bn' ? 'ট্র্যাকিং নম্বর ও আবেদনকারী' : 'Tracking & Applicant'}</th>
                         <th className="py-2.5 px-3">{language === 'bn' ? 'মৌজা ও খতিয়ান/দাগ' : 'Mouza & Khatian/Plot'}</th>
                         <th className="py-2.5 px-3">{language === 'bn' ? 'জমি (শতক)' : 'Area (Dec)'}</th>
-                        <th className="py-2.5 px-3">{language === 'bn' ? 'দৃশ্যমানতা ও স্ট্যাটাস' : 'Visibility & Status'}</th>
+                        <th className="py-2.5 px-3">{language === 'bn' ? 'স্ট্যাটাস' : 'Status'}</th>
                         <th className="py-2.5 px-3">{language === 'bn' ? 'পেমেন্ট' : 'Payment'}</th>
                         <th className="py-2.5 px-3 text-right">{language === 'bn' ? 'অ্যাডমিন অ্যাকশন কন্ট্রোল' : 'Admin Control Actions'}</th>
                       </tr>
@@ -2230,7 +2230,7 @@ export const DashboardPage: React.FC = () => {
                                   <span>{app.applicant_name}</span>
                                   {isHidden && (
                                     <span className="px-1.5 py-0.2 rounded text-[9px] bg-amber-200 text-amber-900 border border-amber-300 font-bold">
-                                      {language === 'bn' ? 'অদৃশ্য' : 'Hidden'}
+                                      {language === 'bn' ? 'স্থগিত' : 'Hidden'}
                                     </span>
                                   )}
                                 </div>
@@ -2258,15 +2258,15 @@ export const DashboardPage: React.FC = () => {
                                   {isHidden ? (
                                     <span
                                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs"
-                                      title={language === 'bn' ? 'নাগরিক, ভূমি কর্মকর্তা ও এসি ল্যান্ডের নিকট সম্পূর্ণ অদৃশ্য' : 'Hidden from Citizen, Land Officer, and AC Land'}
+                                      title={language === 'bn' ? 'নাগরিক ও কর্মকর্তাদের নিকট সাময়িক স্থগিত' : 'Temporarily hidden from portal'}
                                     >
                                       <EyeOff className="w-3 h-3 text-amber-700" />
-                                      <span>{language === 'bn' ? 'সাময়িক স্থগিত (অদৃশ্য)' : 'Hidden / Suspended'}</span>
+                                      <span>{language === 'bn' ? 'স্থগিত' : 'Hidden'}</span>
                                     </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
                                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                      <span>{language === 'bn' ? 'সবার নিকট দৃশ্যমান' : 'Active & Visible'}</span>
+                                      <span>{language === 'bn' ? 'সক্রিয়' : 'Active'}</span>
                                     </span>
                                   )}
                                   <span
@@ -2300,7 +2300,7 @@ export const DashboardPage: React.FC = () => {
                                 </span>
                               </td>
 
-                              {/* Actions: Reback / Hide / Purge */}
+                              {/* Actions: Restore / Hide / Purge */}
                               <td className="py-2.5 px-3 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
                                   {isHidden ? (
@@ -2311,12 +2311,12 @@ export const DashboardPage: React.FC = () => {
                                       className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer disabled:opacity-50"
                                       title={
                                         language === 'bn'
-                                          ? 'নাগরিক ও সকল কর্মকর্তার কাছে আবেদনটি পুনরায় দৃশ্যমান করুন (Reback)'
-                                          : 'Restore visibility to Citizen and Officers'
+                                          ? 'আবেদনটি পুনরায় সক্রিয় করুন'
+                                          : 'Restore application'
                                       }
                                     >
                                       <RotateCcw className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
-                                      <span>{language === 'bn' ? 'পুনরুদ্ধার (Reback)' : 'Reback / Restore'}</span>
+                                      <span>{language === 'bn' ? 'পুনরুদ্ধার' : 'Restore'}</span>
                                     </button>
                                   ) : (
                                     <button
@@ -2326,12 +2326,12 @@ export const DashboardPage: React.FC = () => {
                                       className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white border border-amber-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer disabled:opacity-50"
                                       title={
                                         language === 'bn'
-                                          ? 'নাগরিক ও অফিসারদের থেকে আবেদনটি সাময়িকভাবে অদৃশ্য করুন'
-                                          : 'Temporarily hide from Citizen and Officers'
+                                          ? 'আবেদনটি সাময়িকভাবে স্থগিত করুন'
+                                          : 'Hide application'
                                       }
                                     >
                                       <EyeOff className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
-                                      <span>{language === 'bn' ? 'সাময়িক লুকান' : 'Hide / Suspend'}</span>
+                                      <span>{language === 'bn' ? 'লুকান' : 'Hide'}</span>
                                     </button>
                                   )}
                                   <button
@@ -3308,7 +3308,7 @@ export const DashboardPage: React.FC = () => {
                                       title={language === 'bn' ? 'নাগরিক ও অফিসারদের নিকট পুনরায় দৃশ্যমান করুন' : 'Restore visibility to all'}
                                     >
                                       <RotateCcw className="w-3.5 h-3.5" />
-                                      <span>{language === 'bn' ? 'পুনরুদ্ধার (Reback)' : 'Reback / Restore'}</span>
+                                      <span>{language === 'bn' ? 'পুনরুদ্ধার' : 'Restore'}</span>
                                     </button>
                                   ) : (
                                     <button
@@ -3319,7 +3319,7 @@ export const DashboardPage: React.FC = () => {
                                       title={language === 'bn' ? 'নাগরিক ও অফিসারদের থেকে সাময়িকভাবে অদৃশ্য করুন' : 'Temporarily hide from all'}
                                     >
                                       <EyeOff className="w-3.5 h-3.5" />
-                                      <span>{language === 'bn' ? 'সাময়িক লুকান' : 'Hide / Suspend'}</span>
+                                      <span>{language === 'bn' ? 'লুকান' : 'Hide'}</span>
                                     </button>
                                   )}
                                   <button

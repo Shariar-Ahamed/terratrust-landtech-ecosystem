@@ -33,7 +33,13 @@ import {
   ChevronUp,
   ChevronLeft,
   ChevronRight,
-  History
+  History,
+  Check,
+  Landmark,
+  MapPin,
+  Sparkles,
+  Compass,
+  Eye
 } from 'lucide-react';
 
 const getLocalizedApplicantName = (name?: string, lang?: string) => {
@@ -221,16 +227,91 @@ export const MutationPage: React.FC = () => {
   const [benchPage, setBenchPage] = useState<number>(1);
   const [benchSearch, setBenchSearch] = useState<string>('');
   const [isAuditHistoryOpen, setIsAuditHistoryOpen] = useState<boolean>(false);
+  const [isCitizenDossierOpen, setIsCitizenDossierOpen] = useState<boolean>(true);
+  const [previewingDoc, setPreviewingDoc] = useState<{
+    title: string;
+    type: 'DEED' | 'DAKHILA' | 'PORCHA';
+    filename: string;
+    reference: string;
+  } | null>(null);
 
-  // Form states for new application
+  // Form states for new application (Comprehensive realistic e-Mutation)
+  const [formActiveStep, setFormActiveStep] = useState<number>(1);
   const [applicantName, setApplicantName] = useState<string>(
     language === 'en' ? 'Farhana Islam' : 'মোছাঃ ফারহানা ইসলাম'
   );
+  const [applicantPhone, setApplicantPhone] = useState<string>('01711-234567');
+  const [applicantNid, setApplicantNid] = useState<string>('SYNTH-NID-1985010203');
+  const [applicantFatherName, setApplicantFatherName] = useState<string>(
+    language === 'en' ? 'Late Abdul Jalil' : 'মরহুম আব্দুল জলিল'
+  );
+  const [ownershipSource, setOwnershipSource] = useState<string>('PURCHASE');
   const [deedNumber, setDeedNumber] = useState<string>('DEED-2026-4401');
+  const [deedDate, setDeedDate] = useState<string>('2024-03-15');
+  const [subRegistryOffice, setSubRegistryOffice] = useState<string>(
+    language === 'en' ? 'Savar Sub-Registry Office' : 'সাভার সাব-রেজিস্ট্রি অফিস'
+  );
+  const [sellerName, setSellerName] = useState<string>(
+    language === 'en' ? 'Md. Ekramul Haque' : 'মোঃ একরামুল হক'
+  );
+  const [district, setDistrict] = useState<string>(language === 'en' ? 'Dhaka' : 'ঢাকা');
+  const [upazila, setUpazila] = useState<string>(language === 'en' ? 'Savar' : 'সাভার');
+  const [mouza, setMouza] = useState<string>(language === 'en' ? 'Birulia' : 'বিরুলিয়া');
+  const [jlNumber, setJlNumber] = useState<string>('42');
+  const [surveyType, setSurveyType] = useState<string>('RS');
   const [khatianNumber, setKhatianNumber] = useState<string>('512');
   const [dagNumber, setDagNumber] = useState<string>('205');
-  const [mouza, setMouza] = useState<string>(language === 'en' ? 'Birulia' : 'বিরুলিয়া');
+  const [landType, setLandType] = useState<string>(language === 'en' ? 'Agricultural (Nal)' : 'নাল');
   const [proposedArea, setProposedArea] = useState<number>(12.0);
+  const [boundaries, setBoundaries] = useState<string>(
+    language === 'en'
+      ? 'North: 12ft Road, South: Rahim Uddin, East: Plot 206, West: Govt Canal'
+      : 'উত্তরে: ১২ ফুট রাস্তা, দক্ষিণে: রহিম উদ্দিনের জমি, পূর্বে: ২০৬ দাগ, পশ্চিমে: সরকারি খাল'
+  );
+
+  const handleAutoFillRealisticData = () => {
+    if (language === 'bn') {
+      setApplicantName('মোছাঃ ফারহানা ইসলাম');
+      setApplicantPhone('01711-234567');
+      setApplicantNid('SYNTH-NID-1985010203');
+      setApplicantFatherName('মরহুম আব্দুল জলিল');
+      setOwnershipSource('PURCHASE');
+      setDeedNumber('DEED-2026-4401');
+      setDeedDate('2024-03-15');
+      setSubRegistryOffice('সাভার সাব-রেজিস্ট্রি অফিস');
+      setSellerName('মোঃ একরামুল হক');
+      setDistrict('ঢাকা');
+      setUpazila('সাভার');
+      setMouza('বিরুলিয়া');
+      setJlNumber('৪২');
+      setSurveyType('RS');
+      setKhatianNumber('৫১২');
+      setDagNumber('২০৫');
+      setLandType('নাল');
+      setProposedArea(12.0);
+      setBoundaries('উত্তরে: ১২ ফুট রাস্তা, দক্ষিণে: রহিম উদ্দিনের জমি, পূর্বে: ২০৬ দাগ, পশ্চিমে: সরকারি খাল');
+    } else {
+      setApplicantName('Farhana Islam');
+      setApplicantPhone('01711-234567');
+      setApplicantNid('SYNTH-NID-1985010203');
+      setApplicantFatherName('Late Abdul Jalil');
+      setOwnershipSource('PURCHASE');
+      setDeedNumber('DEED-2026-4401');
+      setDeedDate('2024-03-15');
+      setSubRegistryOffice('Savar Sub-Registry Office');
+      setSellerName('Md. Ekramul Haque');
+      setDistrict('Dhaka');
+      setUpazila('Savar');
+      setMouza('Birulia');
+      setJlNumber('42');
+      setSurveyType('RS');
+      setKhatianNumber('512');
+      setDagNumber('205');
+      setLandType('Agricultural (Nal)');
+      setProposedArea(12.0);
+      setBoundaries('North: 12ft Road, South: Rahim Uddin, East: Plot 206, West: Govt Canal');
+    }
+  };
 
   // Sync form defaults with active language
   useEffect(() => {
@@ -257,8 +338,23 @@ export const MutationPage: React.FC = () => {
       .getMutations()
       .then((data) => {
         if (data && data.length > 0) {
-          setApplications(data);
-          setSelectedAppId((prev) => (!prev || !data.some((a) => a.application_id === prev) ? data[0].application_id : prev));
+          const sorted = [...data].sort((a, b) => {
+            const timeA = new Date(
+              a.updated_at ||
+              (a.timeline && a.timeline.length > 0 ? a.timeline[a.timeline.length - 1].timestamp : '') ||
+              a.submitted_at ||
+              0
+            ).getTime();
+            const timeB = new Date(
+              b.updated_at ||
+              (b.timeline && b.timeline.length > 0 ? b.timeline[b.timeline.length - 1].timestamp : '') ||
+              b.submitted_at ||
+              0
+            ).getTime();
+            return timeB - timeA;
+          });
+          setApplications(sorted);
+          setSelectedAppId((prev) => (!prev || !sorted.some((a) => a.application_id === prev) ? sorted[0].application_id : prev));
         }
         if (!silent) {
           setTimeout(() => setIsLoading(false), 200);
@@ -316,38 +412,80 @@ export const MutationPage: React.FC = () => {
     return true;
   });
 
+  // Helper to extract the latest activity timestamp for ordering
+  const getAppActivityTimestamp = (app: MutationApplication): number => {
+    if (app.updated_at) return new Date(app.updated_at).getTime();
+    if (app.timeline && app.timeline.length > 0) {
+      const last = app.timeline[app.timeline.length - 1];
+      if (last.timestamp) return new Date(last.timestamp).getTime();
+    }
+    if (app.submitted_at) return new Date(app.submitted_at).getTime();
+    return 0;
+  };
+
+  // Determine if a mutation case is pending action or completed for the active role
+  const isCasePendingForRole = (status: string, role: string): boolean => {
+    if (status === 'APPROVED' || status === 'REJECTED') return false; // Completed/Settled!
+    if (role === 'CITIZEN') {
+      return status === 'AWAITING_PAYMENT' || status === 'NEEDS_CORRECTION' || status === 'SUBMITTED';
+    }
+    if (role === 'LAND_OFFICER' || role === 'TAHSILDAR') {
+      return status === 'SUBMITTED' || status === 'IN_REVIEW' || status === 'NEEDS_CORRECTION';
+    }
+    if (role === 'APPROVING_OFFICER' || role === 'AC_LAND') {
+      return status === 'IN_REVIEW' || status === 'AWAITING_PAYMENT' || status === 'NEEDS_CORRECTION';
+    }
+    return true; // For admin/auditor, non-settled are pending
+  };
+
+  // Stable ordering across all roles:
+  // 1. Pending/actionable cases are always at the TOP
+  // 2. Completed/settled cases (APPROVED / REJECTED) are listed below in historical order
+  // 3. Within each tier, order stably by newest activity timestamp
+  // * Note: Clicking a card selects it without re-sorting or jumping the list under the user's cursor!
+  const sortedRoleScopedApps = [...roleScopedApps].sort((a, b) => {
+    const isPendingA = isCasePendingForRole(a.status, currentRole);
+    const isPendingB = isCasePendingForRole(b.status, currentRole);
+
+    if (isPendingA && !isPendingB) return -1;
+    if (!isPendingA && isPendingB) return 1;
+
+    return getAppActivityTimestamp(b) - getAppActivityTimestamp(a);
+  });
+
   // Automatically synchronize selected application when persona/role changes
   useEffect(() => {
-    if (roleScopedApps.length > 0) {
-      if (!selectedAppId || !roleScopedApps.some((a) => a.application_id === selectedAppId)) {
-        setSelectedAppId(roleScopedApps[0].application_id);
+    if (sortedRoleScopedApps.length > 0) {
+      // If no valid selection in current role scope, pick the first pending case (or first item)
+      if (!selectedAppId || !sortedRoleScopedApps.some((a) => a.application_id === selectedAppId)) {
+        setSelectedAppId(sortedRoleScopedApps[0].application_id);
       }
     } else {
       setSelectedAppId('');
     }
   }, [currentRole, applications]);
 
-  // Tracking Filter applied on top of roleScopedApps
+  // Tracking Filter applied on top of sortedRoleScopedApps
   const filteredApps = searchTracking
-    ? roleScopedApps.filter((a) =>
+    ? sortedRoleScopedApps.filter((a) =>
         a.tracking_number.toLowerCase().includes(searchTracking.toLowerCase()) ||
         a.applicant_name.toLowerCase().includes(searchTracking.toLowerCase()) ||
         a.deed_number.toLowerCase().includes(searchTracking.toLowerCase())
       )
-    : roleScopedApps;
+    : sortedRoleScopedApps;
 
   const activeApp = filteredApps.find((a) => a.application_id === selectedAppId) || filteredApps[0] || null;
 
   // AC Land Bench Register Stats & Scoped Filter
   const benchStats = {
-    total: roleScopedApps.length,
-    approved: roleScopedApps.filter((a) => a.status === 'APPROVED').length,
-    awaitingPayment: roleScopedApps.filter((a) => a.status === 'AWAITING_PAYMENT').length,
-    correction: roleScopedApps.filter((a) => a.status === 'NEEDS_CORRECTION').length,
-    rejected: roleScopedApps.filter((a) => a.status === 'REJECTED').length,
+    total: sortedRoleScopedApps.length,
+    approved: sortedRoleScopedApps.filter((a) => a.status === 'APPROVED').length,
+    awaitingPayment: sortedRoleScopedApps.filter((a) => a.status === 'AWAITING_PAYMENT').length,
+    correction: sortedRoleScopedApps.filter((a) => a.status === 'NEEDS_CORRECTION').length,
+    rejected: sortedRoleScopedApps.filter((a) => a.status === 'REJECTED').length,
   };
 
-  const benchFilteredApps = roleScopedApps.filter((a) => {
+  const benchFilteredApps = sortedRoleScopedApps.filter((a) => {
     const matchesFilter = benchFilter === 'ALL' || a.status === benchFilter;
     const q = benchSearch.trim().toLowerCase();
     const matchesSearch = !q ||
@@ -833,13 +971,30 @@ export const MutationPage: React.FC = () => {
       application_id: newId,
       tracking_number: newTracking,
       applicant_name: applicantName,
-      applicant_nid: currentPersona.nid,
-      applicant_phone: '01700-000001',
+      applicant_nid: applicantNid || currentPersona.nid || 'SYNTH-NID-1985010203',
+      applicant_phone: applicantPhone || '01711-234567',
+      applicant_father_name: applicantFatherName,
+      applicant_role: 'CITIZEN',
+      ownership_source: ownershipSource,
       deed_number: deedNumber,
+      deed_date: deedDate,
+      sub_registry_office: subRegistryOffice,
+      seller_name: sellerName,
       target_khatian_number: khatianNumber,
       mouza: mouza,
       dag_number: dagNumber,
+      jl_number: jlNumber,
+      district: district,
+      upazila: upazila,
+      survey_type: surveyType,
+      land_type: landType,
       proposed_area: proposedArea,
+      boundaries: boundaries,
+      attached_docs: [
+        'DEED_SCAN_2026_4401.pdf',
+        'DAKHILA_1431_CLEARANCE.pdf',
+        'PORCHA_RS_512.pdf'
+      ],
       unit: 'decimal',
       status: 'SUBMITTED',
       submitted_at: new Date().toISOString(),
@@ -850,14 +1005,14 @@ export const MutationPage: React.FC = () => {
           actor_role: 'CITIZEN',
           note:
             language === 'bn'
-              ? 'নাগরিক পোর্টাল থেকে অনলাইনে নতুন নামজারি আবেদন দাখিল করা হয়েছে।'
-              : 'Fresh e-Mutation application submitted online via Citizen Portal.'
+              ? `নাগরিক পোর্টাল থেকে ${ownershipSource === 'PURCHASE' ? 'সাব-কবলা দলিল' : 'ওয়ারিশ'} মূলে নতুন নামজারি আবেদন দাখিল করা হয়েছে।`
+              : `Fresh e-Mutation application submitted online via Citizen Portal under ${ownershipSource} basis.`
         }
       ],
       reviewer_comments:
         language === 'bn'
-          ? 'আবেদন দাখিল সম্পন্ন। ভূমি কর্মকর্তা বরাবরে তদন্তের জন্য প্রেরিত।'
-          : 'Application submitted successfully. Forwarded to Land Officer for inquiry.'
+          ? 'আবেদন দাখিল সম্পন্ন। প্রাথমিক স্ক্রিনিং ও সহকারী কর্মকর্তা (ভূমি) বরাবরে তদন্তের জন্য প্রেরিত।'
+          : 'Application submitted successfully. Forwarded to Land Officer for field inquiry.'
     };
 
     // Smooth civic loader delay for realistic feedback
@@ -878,15 +1033,7 @@ export const MutationPage: React.FC = () => {
 
     // Sync to backend API
     try {
-      const created = await apiService.submitMutation({
-        applicant_name: applicantName,
-        applicant_nid: currentPersona.nid || 'SYNTH-NID-1985010203',
-        deed_number: deedNumber,
-        target_khatian_number: khatianNumber,
-        dag_number: dagNumber,
-        mouza: mouza,
-        proposed_area: proposedArea
-      });
+      const created = await apiService.submitMutation(newApp);
       if (created) {
         setApplications((prev) => [
           created,
@@ -1320,36 +1467,46 @@ export const MutationPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-2.5">
-            {filteredApps.map((app) => (
-              <div
-                key={app.application_id}
-                onClick={() => setSelectedAppId(app.application_id)}
-                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                  activeApp?.application_id === app.application_id
-                    ? 'border-gov-primary bg-gov-primary-light/50 ring-1 ring-gov-primary shadow-xs'
-                    : 'border-gov-border bg-gov-surface hover:bg-gov-bg'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-xs text-gov-primary">
-                    {app.tracking_number}
-                  </span>
-                  <Badge variant={getStageVariant(app.status)} size="sm">
-                    {app.status}
-                  </Badge>
-                </div>
-                <div className="mt-1.5 text-xs font-bold text-gov-text">
-                  {getLocalizedApplicantName(app.applicant_name, language)}
-                </div>
-                <div className="text-[11px] text-gov-muted mt-0.5">
-                  {language === 'bn'
-                    ? `মৌজা: ${app.mouza} | খতিয়ান: ${app.target_khatian_number} | দাগ: ${app.dag_number} | জমি: ${app.proposed_area} শতক`
-                    : `Mouza: ${getLocalizedMouza(app.mouza, language)} | Khatian: ${app.target_khatian_number} | Dag: ${app.dag_number} | Land: ${app.proposed_area} Dec`}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+              {filteredApps.map((app, index) => {
+                const isSelected = activeApp?.application_id === app.application_id;
+                return (
+                  <div
+                    key={`${app.application_id}-${app.tracking_number}-${index}`}
+                    onClick={() => setSelectedAppId(app.application_id)}
+                    className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      isSelected
+                        ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/50 shadow-xs'
+                        : 'border-gov-border bg-gov-surface hover:bg-gov-bg'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-xs text-gov-primary">
+                          {app.tracking_number}
+                        </span>
+                        {isCasePendingForRole(app.status, currentRole) && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300">
+                            {language === 'bn' ? 'অমীমাংসিত' : 'Pending'}
+                          </span>
+                        )}
+                      </div>
+                      <Badge variant={getStageVariant(app.status)} size="sm">
+                        {app.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-1.5 text-xs font-bold text-gov-text">
+                      {getLocalizedApplicantName(app.applicant_name, language)}
+                    </div>
+                    <div className="text-[11px] text-gov-muted mt-0.5">
+                      {language === 'bn'
+                        ? `মৌজা: ${app.mouza} | খতিয়ান: ${app.target_khatian_number} | দাগ: ${app.dag_number} | জমি: ${app.proposed_area} শতক`
+                        : `Mouza: ${getLocalizedMouza(app.mouza, language)} | Khatian: ${app.target_khatian_number} | Dag: ${app.dag_number} | Land: ${app.proposed_area} Dec`}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
       </div>
 
         {/* Right Column: Workflow Stepper, Timeline & Tailored Role Actions */}
@@ -1602,6 +1759,317 @@ export const MutationPage: React.FC = () => {
                 <span className="text-gov-muted block text-[11px]">{language === 'bn' ? 'বর্তমান স্ট্যাটাস' : 'Status'}</span>
                 <span className="font-bold text-gov-text">{activeApp?.status}</span>
               </div>
+            </div>
+
+            {/* Citizen Submitted Dossier & Verification Docket (Visible across all roles: Land Officer, AC Land, Auditor, Admin, Citizen) */}
+            <div className="mt-5 border border-[#CFE0D5] rounded-xl overflow-hidden bg-white shadow-xs">
+              <button
+                type="button"
+                onClick={() => setIsCitizenDossierOpen(!isCitizenDossierOpen)}
+                className="w-full px-4 py-3 flex items-center justify-between bg-gradient-to-r from-[#F4FAF6] to-white hover:bg-[#E5F3EB]/40 transition-colors cursor-pointer text-left border-b border-[#CFE0D5]"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-[#E5F3EB] text-[#0F5433] flex items-center justify-center shrink-0">
+                    <FileCheck className="w-4 h-4 text-[#0F5433]" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-black text-gray-900 block">
+                      {language === 'bn' ? 'নাগরিক কর্তৃক দাখিলকৃত পূর্ণাঙ্গ তথ্য ও জমির তফসিল' : 'Citizen Submitted Application Dossier & Land Schedule'}
+                    </span>
+                    <span className="text-[10px] text-[#526659]">
+                      {language === 'bn' ? 'ভূমি কর্মকর্তা ও এসি ল্যান্ড কর্তৃক সরেজমিন ও রেকর্ডীয় যাচাইকরণ ডকেট' : 'Official verification docket for Land Officer inquiry & AC Land hearing'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-[#E5F3EB] text-[#0F5433] font-bold border border-[#CFE0D5]">
+                    {language === 'bn' ? 'যাচাইযোগ্য নথি' : 'Verifiable Records'}
+                  </span>
+                  {isCitizenDossierOpen ? <ChevronUp className="w-4 h-4 text-gray-500" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
+                </div>
+              </button>
+
+              {isCitizenDossierOpen && (
+                <div className="p-4 space-y-4 text-xs bg-[#FAFDFB]">
+                  {/* Grid 1: Applicant Profile & Title Source (Balanced 5-Column Grid) */}
+                  <div className="bg-white p-3.5 rounded-xl border border-[#CFE0D5] space-y-2.5">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-[#E5F0E8]">
+                      <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-[11px]">
+                        <User className="w-3.5 h-3.5" />
+                        <span>{language === 'bn' ? '১. আবেদনকারীর পরিচিতি ও মালিকানা অর্জনের সূত্র' : '1. Applicant Identity & Acquisition Source'}</span>
+                      </div>
+                      <span className="text-[10px] font-bold text-[#0F5433] bg-[#E5F3EB] px-2 py-0.5 rounded-md border border-[#CFE0D5]">
+                        {activeApp.ownership_source === 'PURCHASE'
+                          ? (language === 'bn' ? 'ক্রয় (সাফ-কবলা)' : 'Purchase (Saf-Kabala)')
+                          : activeApp.ownership_source === 'INHERITANCE'
+                          ? (language === 'bn' ? 'ওয়ারিশ' : 'Inheritance')
+                          : activeApp.ownership_source === 'GIFT_HEBA'
+                          ? (language === 'bn' ? 'হেবা / দান' : 'Gift / Heba')
+                          : activeApp.ownership_source === 'DECREE'
+                          ? (language === 'bn' ? 'আদালতের ডিক্রি' : 'Court Decree')
+                          : (language === 'bn' ? 'ক্রয় (সাফ-কবলা)' : 'Purchase (Saf-Kabala)')}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'আবেদনকারীর পূর্ণ নাম' : 'Applicant Full Name'}</span>
+                        <span className="font-bold text-gray-900">{getLocalizedApplicantName(activeApp.applicant_name, language)}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'পিতা / স্বামীর নাম' : 'Father / Husband Name'}</span>
+                        <span className="font-semibold text-gray-800">{activeApp.applicant_father_name || (language === 'bn' ? 'মরহুম আব্দুল জলিল' : 'Late Abdul Jalil')}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'জাতীয় পরিচয়পত্র (NID)' : 'National ID (NID)'}</span>
+                        <span className="font-mono font-bold text-gray-800">{activeApp.applicant_nid}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'মোবাইল নম্বর' : 'Mobile Number'}</span>
+                        <span className="font-mono font-bold text-gray-800">{activeApp.applicant_phone || '01711-234567'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Grid 2: Registered Deed & Seller Information */}
+                  <div className="bg-white p-3.5 rounded-xl border border-[#CFE0D5] space-y-2">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-[#E5F0E8]">
+                      <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-[11px]">
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{language === 'bn' ? '২. রেজিস্ট্রিকৃত দলিলের বিবরণ ও দাতা' : '2. Registered Deed & Seller Details'}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        {language === 'bn' ? 'সাব-রেজিস্ট্রি সিলমোহরকৃত' : 'Sub-Registry Verified'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'মূল রেজিস্ট্রিকৃত দলিল নম্বর' : 'Registered Deed #'}</span>
+                        <span className="font-mono font-bold text-[#0F5433]">{activeApp.deed_number}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'রেজিস্ট্রেশনের তারিখ' : 'Registration Date'}</span>
+                        <span className="font-mono text-gray-800">{activeApp.deed_date || '2024-03-15'}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'সাব-রেজিস্ট্রি অফিস' : 'Sub-Registry Office'}</span>
+                        <span className="font-semibold text-gray-800">{activeApp.sub_registry_office || (language === 'bn' ? 'সাভার সাব-রেজিস্ট্রি অফিস, ঢাকা' : 'Savar Sub-Registry Office')}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'দাতা / সাবেক মালিক' : 'Seller / Transferor'}</span>
+                        <span className="font-bold text-gray-900">{activeApp.seller_name || (language === 'bn' ? 'মোঃ একরামুল হক' : 'Md. Ekramul Haque')}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Grid 3: Land Schedule & Demarcated Boundaries */}
+                  <div className="bg-white p-3.5 rounded-xl border border-[#CFE0D5] space-y-2.5">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-[#E5F0E8]">
+                      <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-[11px]">
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>{language === 'bn' ? '৩. জমির পূর্ণাঙ্গ তফসিল ও চৌহদ্দি (সীমানা)' : '3. Land Schedule & Boundaries'}</span>
+                      </div>
+                      <span className="text-[10px] font-bold text-[#0F5433] bg-[#E5F3EB] px-2 py-0.5 rounded border border-[#CFE0D5]">
+                        {language === 'bn' ? 'সরেজমিন পরিদর্শন প্রযোজ্য' : 'Field Demarcation Active'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+                      <div className="p-2 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'জেলা / উপজেলা' : 'District / Upazila'}</span>
+                        <span className="font-bold text-gray-800">{activeApp.district || (language === 'bn' ? 'ঢাকা' : 'Dhaka')} / {activeApp.upazila || (language === 'bn' ? 'সাভার' : 'Savar')}</span>
+                      </div>
+                      <div className="p-2 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'মৌজা ও জেএল' : 'Mouza & JL #'}</span>
+                        <span className="font-bold text-gray-800">
+                          {language === 'bn'
+                            ? `${activeApp.mouza} (জেএল: ${activeApp.jl_number || '৪২'})`
+                            : `${getLocalizedMouza(activeApp.mouza, language)} (JL: ${activeApp.jl_number || '42'})`}
+                        </span>
+                      </div>
+                      <div className="p-2 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'জরিপ ও খতিয়ান' : 'Survey & Khatian'}</span>
+                        <span className="font-mono font-bold text-[#0F5433]">{activeApp.survey_type || 'RS'}-{activeApp.target_khatian_number}</span>
+                      </div>
+                      <div className="p-2 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'দাগ নম্বর' : 'Plot / Dag #'}</span>
+                        <span className="font-mono font-bold text-gray-900">{activeApp.dag_number}</span>
+                      </div>
+                      <div className="p-2 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'জমির শ্রেণি' : 'Land Class'}</span>
+                        <span className="font-bold text-gray-800">
+                          {language === 'bn'
+                            ? (activeApp.land_type || 'নাল')
+                            : (activeApp.land_type?.includes('Nal') || activeApp.land_type === 'নাল' ? 'Agricultural (Nal)' : activeApp.land_type || 'Agricultural')}
+                        </span>
+                      </div>
+                      <div className="p-2 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[#526659] block text-[10px] font-medium">{language === 'bn' ? 'প্রস্তাবিত জমি' : 'Proposed Area'}</span>
+                        <span className="font-mono font-black text-[#0F5433]">{activeApp.proposed_area} {language === 'bn' ? 'শতক' : 'Dec'}</span>
+                      </div>
+                    </div>
+
+                    {/* Surveyor-Grade 4-Directional Boundary Demarcation */}
+                    <div className="p-3 bg-[#F4FAF6] rounded-xl border border-[#CFE0D5] space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-[11px]">
+                          <Compass className="w-3.5 h-3.5 text-[#0F5433]" />
+                          <span>{language === 'bn' ? 'জমির ৪-দিকের সরেজমিন চৌহদ্দি (ভৌগোলিক সীমানা বিবরণ):' : '4-Directional Boundaries (Field Demarcation):'}</span>
+                        </div>
+                        <span className="text-[10px] font-medium text-[#526659]">
+                          {language === 'bn' ? 'তদন্তে দখল যাচাই আবশ্যক' : 'Ground Verification Reqd'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                        <div className="p-2 bg-white rounded-lg border border-[#CFE0D5] flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">⬆ N</span>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-[#526659] block font-medium">{language === 'bn' ? 'উত্তর সীমানা' : 'North Boundary'}</span>
+                            <span className="font-semibold text-gray-900 truncate block text-[11px]">
+                              {language === 'bn' ? '১২ ফুট রাস্তা' : '12ft Public Road'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-2 bg-white rounded-lg border border-[#CFE0D5] flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">⬇ S</span>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-[#526659] block font-medium">{language === 'bn' ? 'দক্ষিণ সীমানা' : 'South Boundary'}</span>
+                            <span className="font-semibold text-gray-900 truncate block text-[11px]">
+                              {language === 'bn' ? 'রহিম উদ্দিনের জমি' : 'Rahim Uddin Land'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-2 bg-white rounded-lg border border-[#CFE0D5] flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">➡ E</span>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-[#526659] block font-medium">{language === 'bn' ? 'পূর্ব সীমানা' : 'East Boundary'}</span>
+                            <span className="font-semibold text-gray-900 truncate block text-[11px]">
+                              {language === 'bn' ? '২০৬ দাগের জমি' : 'Plot 206 Border'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-2 bg-white rounded-lg border border-[#CFE0D5] flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">⬅ W</span>
+                          <div className="min-w-0">
+                            <span className="text-[10px] text-[#526659] block font-medium">{language === 'bn' ? 'পশ্চিম সীমানা' : 'West Boundary'}</span>
+                            <span className="font-semibold text-gray-900 truncate block text-[11px]">
+                              {language === 'bn' ? 'সরকারি খাল' : 'Govt Canal'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Grid 4: Attached Verified Documents (Interactive Click to Inspect) */}
+                  <div className="bg-white p-3.5 rounded-xl border border-[#CFE0D5] space-y-2">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-[#E5F0E8]">
+                      <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-[11px]">
+                        <FileCheck className="w-3.5 h-3.5" />
+                        <span>{language === 'bn' ? '৪. নাগরিক কর্তৃক সংযুক্ত সরকারি প্রমাণক ও নথি' : '4. Citizen Attached Evidence & Documents'}</span>
+                      </div>
+                      <span className="text-[10px] text-[#526659] flex items-center gap-1 font-medium">
+                        <Eye className="w-3 h-3 text-[#0F5433]" />
+                        <span>{language === 'bn' ? 'নথি দেখতে ক্লিক করুন' : 'Click to inspect document'}</span>
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {/* Document 1: Deed Scan */}
+                      <div
+                        onClick={() =>
+                          setPreviewingDoc({
+                            title: language === 'bn' ? 'রেজিস্ট্রিকৃত মূল দলিল' : 'Registered Deed Scan',
+                            type: 'DEED',
+                            filename: activeApp.deed_number.toUpperCase().startsWith('DEED-')
+                              ? `${activeApp.deed_number}.pdf`
+                              : `DEED-${activeApp.deed_number}.pdf`,
+                            reference: activeApp.deed_number
+                          })
+                        }
+                        className="p-2.5 bg-[#FAFDFB] hover:bg-emerald-50/60 border border-[#CFE0D5] hover:border-[#0F5433] rounded-xl flex items-center justify-between transition-all cursor-pointer group shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-red-100 text-red-700 flex items-center justify-center font-bold text-[9px] shrink-0 group-hover:scale-105 transition-transform">
+                            PDF
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-gray-900 text-[11px] truncate flex items-center gap-1">
+                              <span>{language === 'bn' ? 'রেজিস্ট্রিকৃত মূল দলিল' : 'Registered Deed Scan'}</span>
+                              <Eye className="w-3 h-3 text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            <div className="text-[9px] font-mono text-[#526659] truncate">
+                              {activeApp.deed_number.toUpperCase().startsWith('DEED-')
+                                ? `${activeApp.deed_number}.pdf`
+                                : `DEED-${activeApp.deed_number}.pdf`}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[9px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0">
+                          {language === 'bn' ? '✓ সংযুক্ত' : '✓ Attached'}
+                        </span>
+                      </div>
+
+                      {/* Document 2: Dakhila Receipt */}
+                      <div
+                        onClick={() =>
+                          setPreviewingDoc({
+                            title: language === 'bn' ? 'ভূমি উন্নয়ন কর দাখিলা' : 'Land Tax Dakhila',
+                            type: 'DAKHILA',
+                            filename: 'DAKHILA_1431_PAID.pdf',
+                            reference: 'DAKHILA-1431-SAVAR'
+                          })
+                        }
+                        className="p-2.5 bg-[#FAFDFB] hover:bg-emerald-50/60 border border-[#CFE0D5] hover:border-[#0F5433] rounded-xl flex items-center justify-between transition-all cursor-pointer group shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-[9px] shrink-0 group-hover:scale-105 transition-transform">
+                            PDF
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-gray-900 text-[11px] truncate flex items-center gap-1">
+                              <span>{language === 'bn' ? 'ভূমি উন্নয়ন কর দাখিলা' : 'Land Tax Dakhila'}</span>
+                              <Eye className="w-3 h-3 text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            <div className="text-[9px] font-mono text-[#526659] truncate">DAKHILA_1431_PAID.pdf</div>
+                          </div>
+                        </div>
+                        <span className="text-[9px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0">
+                          {language === 'bn' ? '✓ হালনাগাদ' : '✓ Cleared'}
+                        </span>
+                      </div>
+
+                      {/* Document 3: Porcha Copy */}
+                      <div
+                        onClick={() =>
+                          setPreviewingDoc({
+                            title: language === 'bn' ? 'মূল জরিপ খতিয়ান / পর্চা' : 'Survey Khatian Copy',
+                            type: 'PORCHA',
+                            filename: `PORCHA_${activeApp.survey_type || 'RS'}_${activeApp.target_khatian_number}.pdf`,
+                            reference: `KHATIAN-${activeApp.target_khatian_number}`
+                          })
+                        }
+                        className="p-2.5 bg-[#FAFDFB] hover:bg-emerald-50/60 border border-[#CFE0D5] hover:border-[#0F5433] rounded-xl flex items-center justify-between transition-all cursor-pointer group shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[9px] shrink-0 group-hover:scale-105 transition-transform">
+                            PDF
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-gray-900 text-[11px] truncate flex items-center gap-1">
+                              <span>{language === 'bn' ? 'মূল জরিপ খতিয়ান / পর্চা' : 'Survey Khatian Copy'}</span>
+                              <Eye className="w-3 h-3 text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            <div className="text-[9px] font-mono text-[#526659] truncate">
+                              PORCHA_{activeApp.survey_type || 'RS'}_{activeApp.target_khatian_number}.pdf
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[9px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0">
+                          {language === 'bn' ? '✓ রেকর্ডীয় মিল' : '✓ Matched'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Chronological Audit Timeline (Collapsible Accordion) */}
@@ -3547,9 +4015,10 @@ export const MutationPage: React.FC = () => {
       )}
 
       {/* New Mutation Application Modal */}
+      {/* New Mutation Application Modal - Real-life Government Compliant */}
       {showNewModal && createPortal(
         <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto border border-[#CFE0D5]">
             <button
               type="button"
               onClick={() => setShowNewModal(false)}
@@ -3557,140 +4026,529 @@ export const MutationPage: React.FC = () => {
             >
               <X className="w-5 h-5" />
             </button>
-            <h2 className="text-lg font-bold text-gray-900 mb-1">
-              {language === 'bn' ? 'নতুন নামজারি আবেদন দাখিল' : 'Submit New Mutation Application'}
-            </h2>
-            <p className="text-xs text-gov-muted mb-4">
-              {language === 'bn'
-                ? 'সিন্থেটিক দলিল ও খতিয়ান রেফারেন্স দিয়ে নতুন আবেদন দাখিল করুন'
-                : 'Submit simulated e-Mutation application with synthetic land and deed references'}
-            </p>
-            <form onSubmit={handleCreateNewApplication} className="space-y-3 text-xs">
+
+            {/* Header with National Crest & Auto-Fill Demo */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-4 border-b border-[#CFE0D5]">
               <div>
-                <label className="font-semibold block mb-1 text-gray-700">
-                  {language === 'bn' ? 'আবেদনকারীর নাম' : 'Applicant Name'}
-                </label>
-                <input
-                  type="text"
-                  value={applicantName}
-                  onChange={(e) => setApplicantName(e.target.value)}
-                  placeholder={language === 'bn' ? 'যেমন: মোছাঃ ফারহানা ইসলাম' : 'e.g. Farhana Islam'}
-                  required
-                  className="w-full px-3 py-2 border border-gov-border rounded-lg focus:ring-1 focus:ring-gov-primary text-gray-800"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="font-semibold block mb-1 text-gray-700">
-                    {language === 'bn' ? 'দলিল নম্বর' : 'Deed Number'}
-                  </label>
-                  <input
-                    type="text"
-                    value={deedNumber}
-                    onChange={(e) => setDeedNumber(e.target.value)}
-                    placeholder="DEED-2026-4401"
-                    required
-                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono text-gray-800"
-                  />
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5] flex items-center gap-1">
+                    <Landmark className="w-3 h-3 text-[#0F5433]" />
+                    <span>{language === 'bn' ? 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • ভূমি মন্ত্রণালয়' : 'Government of Bangladesh • Ministry of Land'}</span>
+                  </span>
                 </div>
-                <div>
-                  <label className="font-semibold block mb-1 text-gray-700">
-                    {language === 'bn' ? 'প্রস্তাবিত জমি (শতক)' : 'Proposed Land Area (Decimal)'}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={proposedArea}
-                    onChange={(e) => setProposedArea(parseFloat(e.target.value) || 0)}
-                    placeholder="12.00"
-                    required
-                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono text-gray-800"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="font-semibold block mb-1 text-gray-700">
-                    {language === 'bn' ? 'খতিয়ান নম্বর' : 'Khatian Number'}
-                  </label>
-                  <input
-                    type="text"
-                    value={khatianNumber}
-                    onChange={(e) => setKhatianNumber(e.target.value)}
-                    placeholder="512"
-                    required
-                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono text-gray-800"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold block mb-1 text-gray-700">
-                    {language === 'bn' ? 'দাগ নম্বর' : 'Dag (Plot) Number'}
-                  </label>
-                  <input
-                    type="text"
-                    value={dagNumber}
-                    onChange={(e) => setDagNumber(e.target.value)}
-                    placeholder="205"
-                    required
-                    className="w-full px-3 py-2 border border-gov-border rounded-lg font-mono text-gray-800"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="font-semibold block mb-1 text-gray-700">
-                  {language === 'bn' ? 'মৌজা' : 'Mouza'}
-                </label>
-                <input
-                  type="text"
-                  value={mouza}
-                  onChange={(e) => setMouza(e.target.value)}
-                  placeholder={language === 'bn' ? 'বিরুলিয়া' : 'Birulia'}
-                  required
-                  className="w-full px-3 py-2 border border-gov-border rounded-lg text-gray-800"
-                />
-              </div>
-              <div className="p-3 bg-gov-bg rounded-lg border border-gov-border space-y-1 text-[11px] text-gov-muted">
-                <div className="font-semibold text-gov-text">
-                  {language === 'bn' ? 'প্রয়োজনীয় কাগজপত্র চেকলিস্ট:' : 'Required Documents Checklist:'}
-                </div>
-                <div>
+                <h2 className="text-base sm:text-lg font-black text-gray-900">
+                  {language === 'bn' ? 'স্মার্ট ই-নামজারি ও জমাভাগ আবেদন দাখিল' : 'Smart e-Mutation Application Filing'}
+                </h2>
+                <p className="text-xs text-[#526659] mt-0.5">
                   {language === 'bn'
-                    ? '✓ সাব-রেজিস্ট্রি দলিলের সার্টিফাইড কপি'
-                    : '✓ Certified Copy of Sub-Registry Registered Deed'}
-                </div>
-                <div>
-                  {language === 'bn'
-                    ? '✓ হালনাগাদ দাখিলা ও খাজনা রশিদ'
-                    : '✓ Up-to-date Dakhila & Land Tax Clearance Receipt'}
-                </div>
-                <div>
-                  {language === 'bn'
-                    ? '✓ ওয়ারিশান বা নামজারি পরচা'
-                    : '✓ Inheritance / Mutation Khatian Copy (Porcha)'}
-                </div>
+                    ? 'দলিল নিবন্ধন, জরিপ খতিয়ান ও মালিকানার সূত্র যাচাই সাপেক্ষে ডিজিটাল নামজারি ফর্ম।'
+                    : 'Statutory e-Mutation filing with real-time deed linkage, schedule verification & audit trail.'}
+                </p>
               </div>
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 border border-gov-border rounded-lg text-gray-600 hover:bg-gray-50 cursor-pointer transition-colors"
-                >
-                  {language === 'bn' ? 'বাতিল' : 'Cancel'}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingApp}
-                  className="px-5 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white font-bold rounded-lg shadow-sm cursor-pointer transition-colors inline-flex items-center gap-2"
-                >
-                  {isSubmittingApp ? (
-                    <>
-                      <Clock className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
-                      <span>{language === 'bn' ? 'দাখিল ও যাচাই হচ্ছে...' : 'Submitting & Verifying...'}</span>
-                    </>
-                  ) : (
-                    <span>{language === 'bn' ? 'আবেদন দাখিল করুন' : 'Submit Application'}</span>
+
+              {/* 1-Click Auto-Fill Demo Button */}
+              <button
+                type="button"
+                onClick={handleAutoFillRealisticData}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E5F3EB] hover:bg-[#0F5433] text-[#0F5433] hover:text-white rounded-xl text-xs font-bold transition-all shadow-2xs border border-[#CFE0D5] cursor-pointer self-start sm:self-center"
+                title={language === 'bn' ? 'ডেমো উপস্থাপনার জন্য বাস্তবসম্মত তথ্য দিয়ে পূরণ করুন' : 'Auto-fill realistic Bangladesh land data for demo'}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>{language === 'bn' ? '১-ক্লিকে নমুনা পূরণ' : '1-Click Auto-Fill Demo'}</span>
+              </button>
+            </div>
+
+            {/* 4 Interactive Step Pills */}
+            <div className="grid grid-cols-4 gap-1.5 bg-[#F4FAF6] p-1.5 rounded-xl border border-[#CFE0D5] text-xs font-bold mb-4">
+              <button
+                type="button"
+                onClick={() => setFormActiveStep(1)}
+                className={`py-1.5 px-1 sm:px-2 rounded-lg text-center transition-all cursor-pointer text-[11px] sm:text-xs truncate ${
+                  formActiveStep === 1 ? 'bg-[#0F5433] text-white shadow-2xs' : 'text-[#526659] hover:bg-white'
+                }`}
+              >
+                <span>১. {language === 'bn' ? 'আবেদনকারী' : 'Applicant'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormActiveStep(2)}
+                className={`py-1.5 px-1 sm:px-2 rounded-lg text-center transition-all cursor-pointer text-[11px] sm:text-xs truncate ${
+                  formActiveStep === 2 ? 'bg-[#0F5433] text-white shadow-2xs' : 'text-[#526659] hover:bg-white'
+                }`}
+              >
+                <span>২. {language === 'bn' ? 'দলিল ও দাতা' : 'Deed & Seller'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormActiveStep(3)}
+                className={`py-1.5 px-1 sm:px-2 rounded-lg text-center transition-all cursor-pointer text-[11px] sm:text-xs truncate ${
+                  formActiveStep === 3 ? 'bg-[#0F5433] text-white shadow-2xs' : 'text-[#526659] hover:bg-white'
+                }`}
+              >
+                <span>৩. {language === 'bn' ? 'জমির তফসিল' : 'Schedule'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormActiveStep(4)}
+                className={`py-1.5 px-1 sm:px-2 rounded-lg text-center transition-all cursor-pointer text-[11px] sm:text-xs truncate ${
+                  formActiveStep === 4 ? 'bg-[#0F5433] text-white shadow-2xs' : 'text-[#526659] hover:bg-white'
+                }`}
+              >
+                <span>৪. {language === 'bn' ? 'সংযুক্তি ও ফি' : 'Docs & Fees'}</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNewApplication} className="space-y-4 text-xs">
+              {/* STEP 1: Applicant Identification */}
+              {formActiveStep === 1 && (
+                <div className="space-y-3 bg-[#FAFDFB] p-4 rounded-xl border border-[#CFE0D5]">
+                  <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-xs pb-1 border-b border-[#E5F0E8]">
+                    <User className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'আবেদনকারীর তথ্য ও ভেরিফিকেশন' : 'Applicant Identity & Verification'}</span>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'আবেদনকারীর পূর্ণ নাম' : 'Applicant Full Name'}
+                    </label>
+                    <input
+                      type="text"
+                      value={applicantName}
+                      onChange={(e) => setApplicantName(e.target.value)}
+                      placeholder={language === 'bn' ? 'যেমন: মোছাঃ ফারহানা ইসলাম' : 'e.g. Farhana Islam'}
+                      required
+                      className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg focus:ring-2 focus:ring-[#0F5433]/30 text-gray-800 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'পিতা / স্বামীর নাম' : 'Father / Husband Name'}
+                    </label>
+                    <input
+                      type="text"
+                      value={applicantFatherName}
+                      onChange={(e) => setApplicantFatherName(e.target.value)}
+                      placeholder={language === 'bn' ? 'যেমন: মরহুম আব্দুল জলিল' : 'e.g. Late Abdul Jalil'}
+                      className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg focus:ring-2 focus:ring-[#0F5433]/30 text-gray-800 bg-white"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'জাতীয় পরিচয়পত্র (NID)' : 'National ID (NID)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={applicantNid}
+                        onChange={(e) => setApplicantNid(e.target.value)}
+                        placeholder="SYNTH-NID-1985010203"
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'মোবাইল নম্বর (SMS/OTP এর জন্য)' : 'Mobile Number (SMS/OTP Alerts)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={applicantPhone}
+                        onChange={(e) => setApplicantPhone(e.target.value)}
+                        placeholder="01711-234567"
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'মালিকানা অর্জনের সূত্র' : 'Source of Ownership Acquisition'}
+                    </label>
+                    <select
+                      value={ownershipSource}
+                      onChange={(e) => setOwnershipSource(e.target.value)}
+                      className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg focus:ring-2 focus:ring-[#0F5433]/30 text-gray-800 bg-white cursor-pointer font-medium"
+                    >
+                      <option value="PURCHASE">
+                        {language === 'bn' ? 'ক্রয় (Purchase / সাফ-কবলা দলিল)' : 'Purchase (Saf-Kabala Deed)'}
+                      </option>
+                      <option value="INHERITANCE">
+                        {language === 'bn' ? 'ওয়ারিশ (Inheritance / উত্তরাধিকার সূত্রে)' : 'Inheritance / Succession'}
+                      </option>
+                      <option value="GIFT_HEBA">
+                        {language === 'bn' ? 'হেবা / দান (Gift / Heba Deed)' : 'Gift / Heba Bil Ewaz'}
+                      </option>
+                      <option value="DECREE">
+                        {language === 'bn' ? 'আদালতের ডিক্রি / নিলাম (Court Decree)' : 'Court Decree / Auction'}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 2: Deed & Transferor Details */}
+              {formActiveStep === 2 && (
+                <div className="space-y-3 bg-[#FAFDFB] p-4 rounded-xl border border-[#CFE0D5]">
+                  <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-xs pb-1 border-b border-[#E5F0E8]">
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'রেজিস্ট্রিকৃত দলিলের বিবরণ ও দাতা' : 'Deed Registration & Transferor Details'}</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'মূল রেজিস্ট্রিকৃত দলিল নম্বর' : 'Registered Deed Number'}
+                      </label>
+                      <input
+                        type="text"
+                        value={deedNumber}
+                        onChange={(e) => setDeedNumber(e.target.value)}
+                        placeholder="DEED-2026-4401"
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'রেজিস্ট্রেশনের তারিখ' : 'Registration Date'}
+                      </label>
+                      <input
+                        type="date"
+                        value={deedDate}
+                        onChange={(e) => setDeedDate(e.target.value)}
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'সাব-রেজিস্ট্রি অফিস' : 'Sub-Registry Office'}
+                      </label>
+                      <input
+                        type="text"
+                        value={subRegistryOffice}
+                        onChange={(e) => setSubRegistryOffice(e.target.value)}
+                        placeholder={language === 'bn' ? 'সাভার সাব-রেজিস্ট্রি অফিস' : 'Savar Sub-Registry Office'}
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'দাতা / সাবেক মালিকের নাম' : 'Transferor / Previous Owner Name'}
+                      </label>
+                      <input
+                        type="text"
+                        value={sellerName}
+                        onChange={(e) => setSellerName(e.target.value)}
+                        placeholder={language === 'bn' ? 'যেমন: মোঃ একরামুল হক' : 'e.g. Md. Ekramul Haque'}
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-[11px] text-blue-900 flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                    <span>
+                      {language === 'bn'
+                        ? 'স্মার্ট ই-নামজারি ইঞ্জিন এই দলিল নম্বরের ভিত্তিতে সাব-রেজিস্ট্রির ডেটাবেজ ও ক্রিপ্টোগ্রাফিক হ্যাশ লেজারের সাথে রিয়েল-টাইমে মিল পরীক্ষা করবে।'
+                        : 'The e-Mutation engine will automatically cross-check this deed with the Sub-Registry database and cryptographic hash ledger.'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: Land Schedule & Boundaries */}
+              {formActiveStep === 3 && (
+                <div className="space-y-3 bg-[#FAFDFB] p-4 rounded-xl border border-[#CFE0D5]">
+                  <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-xs pb-1 border-b border-[#E5F0E8]">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'জমির তফসিল ও ভৌগোলিক অবস্থান' : 'Land Schedule & Geographic Boundaries'}</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'জেলা' : 'District'}
+                      </label>
+                      <input
+                        type="text"
+                        value={district}
+                        onChange={(e) => setDistrict(e.target.value)}
+                        placeholder="ঢাকা"
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'উপজেলা / সার্কেল' : 'Upazila / Circle'}
+                      </label>
+                      <input
+                        type="text"
+                        value={upazila}
+                        onChange={(e) => setUpazila(e.target.value)}
+                        placeholder="সাভার"
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'মৌজা' : 'Mouza'}
+                      </label>
+                      <input
+                        type="text"
+                        value={mouza}
+                        onChange={(e) => setMouza(e.target.value)}
+                        placeholder={language === 'bn' ? 'বিরুলিয়া' : 'Birulia'}
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'জেএল নম্বর (JL #)' : 'JL Number'}
+                      </label>
+                      <input
+                        type="text"
+                        value={jlNumber}
+                        onChange={(e) => setJlNumber(e.target.value)}
+                        placeholder="42"
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'জরিপের প্রকার' : 'Survey Type'}
+                      </label>
+                      <select
+                        value={surveyType}
+                        onChange={(e) => setSurveyType(e.target.value)}
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white font-medium cursor-pointer"
+                      >
+                        <option value="RS">RS (১৯৬২)</option>
+                        <option value="BS">BS (২০১৫)</option>
+                        <option value="CS">CS (১৮৮৮)</option>
+                        <option value="SA">SA (১৯৫৬)</option>
+                        <option value="CITY">সিটি জরিপ</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'মূল খতিয়ান নম্বর' : 'Target Khatian #'}
+                      </label>
+                      <input
+                        type="text"
+                        value={khatianNumber}
+                        onChange={(e) => setKhatianNumber(e.target.value)}
+                        placeholder="512"
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'দাগ নম্বর (Plot #)' : 'Dag / Plot #'}
+                      </label>
+                      <input
+                        type="text"
+                        value={dagNumber}
+                        onChange={(e) => setDagNumber(e.target.value)}
+                        placeholder="205"
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1 text-gray-700">
+                        {language === 'bn' ? 'প্রস্তাবিত জমি (শতক)' : 'Proposed Area (Decimal)'}
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={proposedArea}
+                        onChange={(e) => setProposedArea(parseFloat(e.target.value) || 0)}
+                        placeholder="12.00"
+                        required
+                        className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg font-mono text-gray-800 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'জমির শ্রেণি' : 'Land Classification'}
+                    </label>
+                    <input
+                      type="text"
+                      value={landType}
+                      onChange={(e) => setLandType(e.target.value)}
+                      placeholder={language === 'bn' ? 'নাল / ভিটি / বাণিজ্যিক' : 'Agricultural / Commercial'}
+                      className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1 text-gray-700">
+                      {language === 'bn' ? 'জমির চৌহদ্দি (সীমানা বিবরণ)' : 'Boundaries (North, South, East, West)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={boundaries}
+                      onChange={(e) => setBoundaries(e.target.value)}
+                      placeholder={language === 'bn' ? 'উত্তরে: রাস্তা, দক্ষিণে: রহিম, পূর্বে: নিজ দাগ, পশ্চিমে: খাল' : 'North: Road, South: Rahim, East: Plot 206, West: Canal'}
+                      className="w-full px-3 py-2 border border-[#CFE0D5] rounded-lg text-gray-800 bg-white text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 4: Document Attachments & Fees */}
+              {formActiveStep === 4 && (
+                <div className="space-y-3 bg-[#FAFDFB] p-4 rounded-xl border border-[#CFE0D5]">
+                  <div className="flex items-center gap-1.5 font-bold text-[#0F5433] text-xs pb-1 border-b border-[#E5F0E8]">
+                    <FileCheck className="w-3.5 h-3.5" />
+                    <span>{language === 'bn' ? 'প্রয়োজনীয় কাগজপত্র সংযুক্তি ও কোর্ট ফি' : 'Required Documents & Statutory Fees'}</span>
+                  </div>
+
+                  {/* Attached Documents Grid */}
+                  <div className="space-y-2">
+                    <div className="p-2.5 bg-white border border-[#CFE0D5] rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-red-50 text-red-700 flex items-center justify-center font-bold text-[10px]">
+                          PDF
+                        </div>
+                        <div>
+                          <div className="font-bold text-[#1C2E24] text-[11px]">
+                            {language === 'bn' ? 'মূল রেজিস্ট্রিকৃত দলিলের স্ক্যান কপি' : 'Certified Registered Deed Scan'}
+                          </div>
+                          <div className="text-[10px] font-mono text-[#526659]">DEED_SCAN_2026_4401.pdf (608 KB)</div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <Check className="w-3 h-3" />
+                        <span>{language === 'bn' ? 'সংযুক্ত' : 'Attached'}</span>
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 bg-white border border-[#CFE0D5] rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-[10px]">
+                          PDF
+                        </div>
+                        <div>
+                          <div className="font-bold text-[#1C2E24] text-[11px]">
+                            {language === 'bn' ? 'হালনাগাদ ১৪৩১ সনের ভূমি উন্নয়ন কর দাখিলা' : 'Up-to-date Land Tax Clearance (Dakhila)'}
+                          </div>
+                          <div className="text-[10px] font-mono text-[#526659]">DAKHILA_1431_CLEARANCE.pdf (320 KB)</div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <Check className="w-3 h-3" />
+                        <span>{language === 'bn' ? 'সংযুক্ত' : 'Attached'}</span>
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 bg-white border border-[#CFE0D5] rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-[10px]">
+                          PDF
+                        </div>
+                        <div>
+                          <div className="font-bold text-[#1C2E24] text-[11px]">
+                            {language === 'bn' ? 'মূল জরিপ খতিয়ান / পর্চার কপি' : 'Certified Survey Khatian / Porcha'}
+                          </div>
+                          <div className="text-[10px] font-mono text-[#526659]">PORCHA_RS_512.pdf (450 KB)</div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <Check className="w-3 h-3" />
+                        <span>{language === 'bn' ? 'সংযুক্ত' : 'Attached'}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Statutory Fees Notice */}
+                  <div className="p-3 bg-[#E5F3EB] rounded-xl border border-[#CFE0D5] text-[11px] text-[#0F5433] space-y-1">
+                    <div className="font-bold flex items-center justify-between">
+                      <span>{language === 'bn' ? 'সরকারি প্রারম্ভিক আবেদন ফি বিবরণ:' : 'Statutory Application Fee Breakdown:'}</span>
+                      <span className="font-mono text-xs font-black">{language === 'bn' ? '৭০/- টাকা' : 'BDT 70'}</span>
+                    </div>
+                    <div className="text-[10px] text-[#526659] flex justify-between">
+                      <span>{language === 'bn' ? '• কোর্ট ফি: ২০/- টাকা + নোটিশ জারি ফি: ৫০/- টাকা' : '• Court Fee: BDT 20 + Notice Fee: BDT 50'}</span>
+                      <span>{language === 'bn' ? '(ডিজিটাল দাখিলে অন্তর্ভুক্ত)' : '(Included Online)'}</span>
+                    </div>
+                    <div className="text-[10px] text-gray-500 pt-1 border-t border-[#CFE0D5]">
+                      {language === 'bn'
+                        ? '* সহকারী কমিশনার (ভূমি) কর্তৃক চূড়ান্ত অনুমোদনের পর খতিয়ান ও ডিএইচআর ফি বাবদ ১,১০০/- টাকা প্রদেয় হবে।'
+                        : '* DCR and Khatian delivery fee of BDT 1,100 is payable only after final approval by AC Land.'}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Navigation Controls & Submit */}
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-[#CFE0D5]">
+                <div>
+                  {formActiveStep > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setFormActiveStep((prev) => Math.max(prev - 1, 1))}
+                      className="px-3.5 py-1.5 border border-[#CFE0D5] rounded-xl text-[#0F5433] font-bold hover:bg-[#E5F3EB] cursor-pointer transition-colors inline-flex items-center gap-1 text-xs"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'আগের ধাপ' : 'Previous'}</span>
+                    </button>
                   )}
-                </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewModal(false)}
+                    className="px-4 py-1.5 border border-[#CFE0D5] rounded-xl text-gray-600 hover:bg-gray-50 cursor-pointer transition-colors text-xs font-semibold"
+                  >
+                    {language === 'bn' ? 'বাতিল' : 'Cancel'}
+                  </button>
+
+                  {formActiveStep < 4 ? (
+                    <button
+                      type="button"
+                      onClick={() => setFormActiveStep((prev) => Math.min(prev + 1, 4))}
+                      className="px-4 py-1.5 bg-[#0F5433] hover:bg-[#0a3a23] text-white font-bold rounded-xl shadow-xs cursor-pointer transition-colors inline-flex items-center gap-1 text-xs"
+                    >
+                      <span>{language === 'bn' ? 'পরবর্তী ধাপ' : 'Next Step'}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={isSubmittingApp}
+                      className="px-5 py-2 bg-gradient-to-r from-emerald-700 to-[#0F5433] hover:from-emerald-800 hover:to-[#0a3a23] text-white font-black rounded-xl shadow-md cursor-pointer transition-all inline-flex items-center gap-2 text-xs disabled:opacity-50"
+                    >
+                      {isSubmittingApp ? (
+                        <>
+                          <Clock className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
+                          <span>{language === 'bn' ? 'দাখিল ও যাচাই হচ্ছে...' : 'Submitting & Verifying...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <span>{language === 'bn' ? 'আবেদন দাখিল সম্পন্ন করুন' : 'Submit Application Now'}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
             </form>
           </div>
@@ -3911,6 +4769,207 @@ export const MutationPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Interactive Official Document Inspector Modal */}
+      {previewingDoc && activeApp && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-2xl w-full border border-[#CFE0D5] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0B4D2C] to-[#0F5433] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white font-bold text-xs">
+                  {previewingDoc.type === 'DEED' ? '📜' : previewingDoc.type === 'DAKHILA' ? '🧾' : '📋'}
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold tracking-wide flex items-center gap-2">
+                    <span>{previewingDoc.title}</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100 font-mono border border-emerald-400/30">
+                      {previewingDoc.filename}
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-emerald-100/80">
+                    {language === 'bn'
+                      ? 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার • ডিজিটাল ভূমি রেকর্ড ও প্রমাণক যাচাইকরণ'
+                      : 'Government of Bangladesh • Digital Land Record & Evidence Inspector'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewingDoc(null)}
+                className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-emerald-100 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Document Body (Simulating Authentic Certified Document) */}
+            <div className="p-6 overflow-y-auto space-y-5 bg-[#FAFDFB]">
+              {/* Document Certificate Banner */}
+              <div className="p-4 bg-white rounded-xl border border-[#CFE0D5] shadow-2xs space-y-3 relative overflow-hidden">
+                <div className="absolute right-4 top-4 opacity-10 pointer-events-none">
+                  <Landmark className="w-32 h-32 text-[#0F5433]" />
+                </div>
+                <div className="flex items-center justify-between border-b border-[#E5F0E8] pb-3">
+                  <div>
+                    <span className="text-[10px] font-bold text-[#0F5433] uppercase tracking-wider block">
+                      {language === 'bn' ? 'ডিজিটাল সত্যায়িত অনুলিপি' : 'Certified Digital Record'}
+                    </span>
+                    <span className="text-sm font-bold text-gray-900">
+                      {previewingDoc.type === 'DEED'
+                        ? (language === 'bn' ? 'রেজিস্ট্রিকৃত সাফ-কবলা দলিল ও হস্তান্তর রেকর্ড' : 'Saf-Kabala Registered Deed & Transfer Record')
+                        : previewingDoc.type === 'DAKHILA'
+                        ? (language === 'bn' ? 'ভূমি উন্নয়ন কর পরিশোধ দাখিলা (ফরম ১০৭৭)' : 'Land Development Tax Dakhila (Form 1077)')
+                        : (language === 'bn' ? 'জরিপ খতিয়ান / পর্চার অনলাইন সার্টিফাইড প্রতিলিপি' : 'Certified Online Survey Khatian Porcha Record')}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-mono text-gray-500 block">{language === 'bn' ? 'রেফারেন্স:' : 'Ref:'}</span>
+                    <span className="font-mono font-bold text-xs text-[#0F5433]">{previewingDoc.reference}</span>
+                  </div>
+                </div>
+
+                {/* Specific Document Data Grid */}
+                {previewingDoc.type === 'DEED' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'দলিল নম্বর' : 'Deed Number'}</span>
+                        <span className="font-mono font-bold text-gray-900">{activeApp.deed_number}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'রেজিস্ট্রেশনের তারিখ' : 'Date of Reg.'}</span>
+                        <span className="font-mono font-bold text-gray-900">{activeApp.deed_date || '2024-03-15'}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'সাব-রেজিস্ট্রি অফিস' : 'Sub-Registry'}</span>
+                        <span className="font-semibold text-gray-900">{activeApp.sub_registry_office || 'সাভার, ঢাকা'}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'গ্রহীতা / ক্রেতা' : 'Buyer / Transferee'}</span>
+                        <span className="font-bold text-emerald-800">{getLocalizedApplicantName(activeApp.applicant_name, language)}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'দাতা / বিক্রেতা' : 'Seller / Transferor'}</span>
+                        <span className="font-bold text-gray-900">{activeApp.seller_name || 'মোঃ একরামুল হক'}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'জমির পরিমাণ' : 'Deed Area'}</span>
+                        <span className="font-black text-[#0F5433]">{activeApp.proposed_area} শতক</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-emerald-50 rounded-lg border border-emerald-200 flex items-center justify-between text-[11px]">
+                      <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{language === 'bn' ? 'সাব-রেজিস্ট্রি সেন্ট্রাল ডাটাবেজে স্ট্যাম্প ডিউটি ও ভ্যাট পরিশোধিত পাওয়া গেছে।' : 'Stamp duty and registration fees verified against Central Sub-Registry Registry.'}</span>
+                      </div>
+                      <span className="font-mono text-[10px] font-bold text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-300 shrink-0">
+                        VERIFIED_HASH_9F2A
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {previewingDoc.type === 'DAKHILA' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'আদায় সন' : 'Tax Year'}</span>
+                        <span className="font-bold text-gray-900">১৪৩১ বঙ্গাব্দ (২০২৪-২৫)</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'হোল্ডিং / খতিয়ান নম্বর' : 'Holding / Khatian'}</span>
+                        <span className="font-mono font-bold text-gray-900">{activeApp.target_khatian_number}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'মৌজা ও জেএল' : 'Mouza & JL'}</span>
+                        <span className="font-semibold text-gray-900">{activeApp.mouza} (৪২)</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'জমির পরিমাণ' : 'Taxed Land'}</span>
+                        <span className="font-black text-[#0F5433]">{activeApp.proposed_area} শতক</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'পরিশোধিত কর' : 'Tax Paid'}</span>
+                        <span className="font-bold text-gray-900">১২০/- টাকা</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'দাখিলা স্ট্যাটাস' : 'Status'}</span>
+                        <span className="font-bold text-emerald-700">{language === 'bn' ? 'হালনাগাদ পরিশোধিত' : 'Up-to-Date Paid'}</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-emerald-50 rounded-lg border border-emerald-200 flex items-center justify-between text-[11px]">
+                      <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{language === 'bn' ? 'ভূমি উন্নয়ন কর পোর্টালে (LDTAX) কোনো বকেয়া নেই।' : 'No outstanding tax dues recorded in Ministry LDTAX system.'}</span>
+                      </div>
+                      <span className="font-mono text-[10px] font-bold text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-300 shrink-0">
+                        LDTAX_CLR_2026
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {previewingDoc.type === 'PORCHA' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'জরিপ খতিয়ান' : 'Survey Record'}</span>
+                        <span className="font-mono font-bold text-gray-900">{activeApp.survey_type || 'RS'}-{activeApp.target_khatian_number}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'দাগ নম্বর' : 'Plot / Dag #'}</span>
+                        <span className="font-mono font-bold text-gray-900">{activeApp.dag_number}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'মৌজা' : 'Mouza'}</span>
+                        <span className="font-semibold text-gray-900">{activeApp.mouza}</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'মোট দাগের জমি' : 'Total Plot Area'}</span>
+                        <span className="font-bold text-gray-900">৪৫ শতক</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'আবেদনকৃত হিস্যা' : 'Proposed Share'}</span>
+                        <span className="font-black text-[#0F5433]">{activeApp.proposed_area} শতক</span>
+                      </div>
+                      <div className="p-2.5 bg-[#F9FBFA] rounded-lg border border-[#E5F0E8]">
+                        <span className="text-[10px] text-[#526659] block">{language === 'bn' ? 'রেকর্ড মিল' : 'Matching'}</span>
+                        <span className="font-bold text-emerald-700">{language === 'bn' ? 'শতভাগ রেকর্ড মিল' : '100% Match'}</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 bg-blue-50 rounded-lg border border-blue-200 flex items-center justify-between text-[11px]">
+                      <div className="flex items-center gap-1.5 text-blue-900 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span>{language === 'bn' ? 'ডিএলআরএস কেন্দ্রীয় ডিজিটাল খতিয়ান সার্ভারে রেকর্ড বিদ্যমান রয়েছে।' : 'Verified against DLRS Central Digital Khatian archive.'}</span>
+                      </div>
+                      <span className="font-mono text-[10px] font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-300 shrink-0">
+                        DLRS_KHATIAN_OK
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-5 py-3 bg-white border-t border-[#CFE0D5] flex items-center justify-between">
+              <span className="text-[11px] text-[#526659] flex items-center gap-1">
+                <Shield className="w-3.5 h-3.5 text-[#0F5433]" />
+                <span>{language === 'bn' ? 'ডিজিটাল সিলমোহর ও অডিট ট্রেইল সুরক্ষিত' : 'Cryptographically secured digital evidence'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewingDoc(null)}
+                className="px-4 py-2 bg-gov-primary hover:bg-gov-primary-hover text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer transition-colors"
+              >
+                {language === 'bn' ? 'বন্ধ করুন' : 'Close Viewer'}
+              </button>
+            </div>
           </div>
         </div>,
         document.body

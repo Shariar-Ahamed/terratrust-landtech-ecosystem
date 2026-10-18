@@ -384,15 +384,7 @@ export const apiService = {
     }
   },
 
-  async submitMutation(payload: {
-    applicant_name: string;
-    applicant_nid?: string;
-    deed_number: string;
-    target_khatian_number: string;
-    dag_number: string;
-    mouza: string;
-    proposed_area: number;
-  }): Promise<MutationApplication | null> {
+  async submitMutation(payload: Partial<MutationApplication>): Promise<MutationApplication | null> {
     try {
       const res = await fetch(`${API_BASE}/mutations`, {
         method: 'POST',
