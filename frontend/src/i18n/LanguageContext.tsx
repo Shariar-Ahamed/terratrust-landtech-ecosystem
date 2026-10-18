@@ -10,19 +10,39 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+// Storage key with versioning so stale dev session 'en' values are cleared and reset to 'bn' by default
+const STORAGE_KEY = 'terratrust_lang_v2';
+const LEGACY_STORAGE_KEY = 'terratrust_lang';
+
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem('terratrust_lang');
-    return (saved === 'en' || saved === 'bn') ? saved : 'bn';
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === 'bn' || saved === 'en') {
+        return saved;
+      }
+      // If first-time user (key not set), strictly default to Bengali ('bn')
+      localStorage.setItem(STORAGE_KEY, 'bn');
+      localStorage.setItem(LEGACY_STORAGE_KEY, 'bn');
+      return 'bn';
+    } catch (_) {
+      // In case localStorage is blocked or restricted
+      return 'bn';
+    }
   });
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem('terratrust_lang', lang);
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+      localStorage.setItem(LEGACY_STORAGE_KEY, lang);
+    } catch (_) {}
   };
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    try {
+      document.documentElement.lang = language;
+    } catch (_) {}
   }, [language]);
 
   const t = translations[language];
@@ -41,3 +61,4 @@ export const useLanguage = (): LanguageContextType => {
   }
   return context;
 };
+
