@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../auth/AuthContext';
 import { apiService, subscribeMutationUpdates } from '../../services/api';
@@ -156,6 +156,7 @@ const getCachedData = <T,>(key: string, fallback: T): { data: T; hasCache: boole
 export const DashboardPage: React.FC = () => {
   const { language } = useLanguage();
   const { currentRole, currentPersona } = useAuth();
+  const navigate = useNavigate();
 
   const isCitizen = currentRole === 'CITIZEN';
   const isLandOfficer = currentRole === 'LAND_OFFICER' || currentRole === 'TAHSILDAR';
@@ -888,6 +889,101 @@ export const DashboardPage: React.FC = () => {
 
   const metrics = getMetrics();
 
+  const handleMetricCardClick = (idx: number) => {
+    // 1. Citizen Role Cards
+    if (isCitizen) {
+      if (idx === 0) {
+        // "My Land Records" -> Go to Profile / Khatian Portfolio
+        navigate('/profile');
+      } else if (idx === 1) {
+        // "My Active Mutations" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 2) {
+        // "Approved DCR Certificate" -> Go to /mutation (where approved DCRs can be viewed/printed)
+        navigate('/mutation');
+      } else if (idx === 3) {
+        // "Registered Deeds" -> Go to /verify (Deed & Record Hash Verification)
+        navigate('/verify');
+      }
+      return;
+    }
+
+    // 2. Land Officer Cards
+    if (isLandOfficer) {
+      if (idx === 0) {
+        // "New Submitted Cases" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 1) {
+        // "Field Inquiries" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 2) {
+        // "Needs Correction" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 3) {
+        // "Forwarded Reports" -> Go to /mutation
+        navigate('/mutation');
+      }
+      return;
+    }
+
+    // 3. Approving Officer / AC Land Cards
+    if (isApprovingOfficer) {
+      if (idx === 0) {
+        // "Pending Hearings" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 1) {
+        // "Awaiting Final Fee" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 2) {
+        // "Approved Mutations" -> Go to /mutation
+        navigate('/mutation');
+      } else if (idx === 3) {
+        // "Rejected Cases" -> Go to /mutation
+        navigate('/mutation');
+      }
+      return;
+    }
+
+    // 4. Auditor Cards
+    if (isAuditor) {
+      if (idx === 0) {
+        // "Total Audit Blocks" -> Go to /ledger
+        navigate('/ledger');
+      } else if (idx === 1) {
+        // "Consensus Status" -> Go to /ledger
+        navigate('/ledger');
+      } else if (idx === 2) {
+        // "Active Tamper Alerts" -> Go to /verify (Tamper Sandbox) or /ledger
+        navigate('/verify');
+      } else if (idx === 3) {
+        // "Audited Transitions" -> Go to /ledger
+        navigate('/ledger');
+      }
+      return;
+    }
+
+    // 5. System Admin Cards
+    if (isAdmin) {
+      if (idx === 0) {
+        // "Survey Records" -> Switch tab to RECORDS and scroll down
+        setActiveAdminTab('RECORDS');
+        document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
+      } else if (idx === 1) {
+        // "MongoDB Atlas Cloud" -> Switch tab to USERS and scroll down
+        setActiveAdminTab('USERS');
+        document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
+      } else if (idx === 2) {
+        // "Total Mutations" -> Switch tab to MUTATIONS and scroll down
+        setActiveAdminTab('MUTATIONS');
+        document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
+      } else if (idx === 3) {
+        // "API Engine Health" -> Navigate to /ledger
+        navigate('/ledger');
+      }
+      return;
+    }
+  };
+
   // 3. Role-specific Core Module Gateways
   const getModules = () => {
     if (isCitizen) {
@@ -1463,26 +1559,25 @@ export const DashboardPage: React.FC = () => {
 
             const staggerDelay = `${idx * 80}ms`;
 
-            const isClickableAdminCard = isAdmin && (m.title.includes('Survey') || m.title.includes('রেকর্ড') || m.title.includes('Mutations') || m.title.includes('নামজারি'));
-
             return (
               <div
                 key={idx}
+                role="button"
+                tabIndex={0}
                 style={{ animationDelay: staggerDelay }}
-                onClick={() => {
-                  if (isAdmin) {
-                    if (m.title.includes('Survey') || m.title.includes('রেকর্ড')) {
-                      setActiveAdminTab('RECORDS');
-                      document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
-                    } else if (m.title.includes('Mutations') || m.title.includes('নামজারি')) {
-                      setActiveAdminTab('MUTATIONS');
-                      document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
-                    }
+                onClick={() => handleMetricCardClick(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleMetricCardClick(idx);
                   }
                 }}
-                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-2xl p-5 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group ${
-                  isClickableAdminCard ? 'cursor-pointer hover:border-emerald-500' : ''
-                }`}
+                title={
+                  language === 'bn'
+                    ? `${m.title} — বিস্তারিত দেখতে ক্লিক করুন`
+                    : `Click to open ${m.title}`
+                }
+                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-2xl p-5 shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-200 relative overflow-hidden group cursor-pointer hover:border-emerald-500`}
               >
                 {/* Luminous Shimmer Sweep on Hover */}
                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-emerald-100/30 to-transparent pointer-events-none" />
@@ -1491,7 +1586,7 @@ export const DashboardPage: React.FC = () => {
                 <div className="absolute top-0 right-0 w-28 h-28 bg-gradient-to-bl from-emerald-500/8 to-transparent rounded-bl-full pointer-events-none group-hover:scale-125 transition-transform duration-500" />
 
                 <div className="flex items-center justify-between relative z-10">
-                  <span className="text-xs font-bold text-[#526659] uppercase tracking-wider">
+                  <span className="text-xs font-bold text-[#526659] uppercase tracking-wider group-hover:text-[#0B4D2C] transition-colors">
                     {m.title}
                   </span>
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center border border-[#CFE0D5]/70 shadow-2xs group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 ${bgClass}`}>
@@ -1515,26 +1610,28 @@ export const DashboardPage: React.FC = () => {
                   <p className="text-xs text-[#526659] mt-1 font-medium leading-tight relative z-10">{m.sub}</p>
                 )}
 
-                {/* Live Sync & Last Update Micro-Footer with Breathing Ring */}
+                {/* Interactive Action Indicator & Micro-Footer */}
                 <div className="mt-3.5 pt-2.5 border-t border-[#E8F0EA] flex items-center justify-between text-[10px] text-[#526659] relative z-10">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                  <div className="flex items-center gap-1.5">
+                    <span className="relative flex h-2 w-2 items-center justify-center">
                       <span className="animate-live-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-600"></span>
+                      <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-600"></span>
                     </span>
-                    <span className="font-semibold text-emerald-800 tracking-tight">
-                      {language === 'bn' ? 'লাইভ ক্লাউড সিঙ্ক' : 'Live Cloud Sync'}
+                    <span className="text-[#697D71] font-medium flex items-center gap-1">
+                      <Clock className="w-2.5 h-2.5 text-[#2D7A50]" />
+                      <span>
+                        {lastSyncedTime
+                          ? (language === 'bn'
+                              ? `${lastSyncedTime.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}`
+                              : `${lastSyncedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
+                          : (language === 'bn' ? 'লাইভ সিঙ্ক' : 'Live Sync')}
+                      </span>
                     </span>
                   </div>
-                  <span className="text-[#697D71] text-[10px] font-medium flex items-center gap-1 bg-[#F0F7F2] px-2 py-0.5 rounded-full border border-[#DCEADE]">
-                    <Clock className="w-3 h-3 text-[#2D7A50]" />
-                    <span>
-                      {lastSyncedTime
-                        ? (language === 'bn'
-                            ? `হালনাগাদ: ${lastSyncedTime.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}`
-                            : `Updated: ${lastSyncedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
-                        : (language === 'bn' ? 'সিঙ্ক হচ্ছে...' : 'Syncing...')}
-                    </span>
+
+                  <span className="inline-flex items-center gap-1 font-bold text-[#0F5433] bg-[#E5F3EB] group-hover:bg-[#0F5433] group-hover:text-white px-2 py-0.5 rounded-full border border-[#CFE0D5] transition-all duration-200">
+                    <span>{language === 'bn' ? 'প্রবেশ করুন' : 'Open'}</span>
+                    <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                   </span>
                 </div>
               </div>
