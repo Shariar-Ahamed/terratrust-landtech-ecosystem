@@ -108,9 +108,18 @@ export const PersonaSwitcher: React.FC = () => {
         <ChevronDown className="w-3.5 h-3.5 text-[#F3E5AB] opacity-80 group-hover:opacity-100 transition-opacity shrink-0 ml-0.5" />
       </button>
 
-      {/* Dropdown Menu */}
+      {/* Mobile Backdrop Overlay */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-xl shadow-2xl border border-[#CFE0D5] z-50 overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-1">
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-2xs sm:hidden"
+          onClick={() => setIsOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Dropdown Menu: Fixed & centered on mobile, absolute & right-aligned on tablet/desktop */}
+      {isOpen && (
+        <div className="fixed left-3 right-3 top-16 max-w-sm mx-auto sm:max-w-none sm:mx-0 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 bg-white rounded-xl shadow-2xl border border-[#CFE0D5] z-50 overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-1">
           <div className="px-3.5 py-2 border-b border-[#CFE0D5] bg-[#F7FAF8]">
             <div className="text-xs font-black text-[#0B4D2C] flex items-center gap-1.5">
               <span>{language === 'bn' ? '🎯 কুইক ডেমো রোল সুইচার' : '🎯 Quick Demo Persona Switcher'}</span>

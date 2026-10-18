@@ -20,9 +20,9 @@ export const Header: React.FC<HeaderProps> = ({ isSidebarOpen, onToggleSidebar }
 
   return (
     <header className="sticky top-0 z-40 shadow-sm">
-      {/* 1. Main Unified Slim Government Navigation Bar (h-16 / 64px) Full Width Flex */}
+      {/* 1. Main Unified Slim Government Navigation Bar Full Width Flex */}
       <div className="bg-[#0B4D2C] text-white border-b-2 border-[#D4AF37] w-full">
-        <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
+        <div className="w-full px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-4">
           
           {/* Left: Brand Identity & Mobile Menu Toggle */}
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">

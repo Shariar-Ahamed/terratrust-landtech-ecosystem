@@ -23,7 +23,7 @@ export const Card: React.FC<CardProps> = ({
             {title && <div className="font-bold text-[#1C2E24] text-sm sm:text-base leading-snug">{title}</div>}
             {subtitle && <div className="text-xs text-[#526659] mt-0.5 font-medium">{subtitle}</div>}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="w-full sm:w-auto shrink-0 max-w-full overflow-hidden">{action}</div>}
         </div>
       )}
       <div className="p-3.5 sm:p-5">{children}</div>

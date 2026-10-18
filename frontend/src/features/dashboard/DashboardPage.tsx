@@ -1448,47 +1448,49 @@ export const DashboardPage: React.FC = () => {
   const scopedCases = getScopedCases();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       {/* 1. Official Civic-Tech Hero Banner (Tailored Per Persona Role) */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B4D2C] via-[#0F5433] to-[#12663E] text-white p-6 sm:p-8 shadow-md border-b-4 border-[#D4AF37]">
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="max-w-2xl space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#E5F3EB] text-xs font-bold border border-white/20">
-              <HeroBadgeIcon className="w-3.5 h-3.5 text-[#F3E5AB]" />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B4D2C] via-[#0F5433] to-[#12663E] text-white p-4 sm:p-6 lg:p-8 shadow-md border-b-4 border-[#D4AF37]">
+        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6">
+          <div className="max-w-2xl space-y-1.5 sm:space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/15 text-[#E5F3EB] text-[11px] sm:text-xs font-bold border border-white/20">
+              <HeroBadgeIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#F3E5AB]" />
               <span>{hero.badge}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white leading-tight">
               {hero.title}
             </h1>
-            <p className="text-sm text-[#C4E8D1] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#C4E8D1] leading-relaxed line-clamp-2 sm:line-clamp-none">
               {hero.subtitle}
             </p>
           </div>
 
           {/* Quick Service Action Buttons Tailored to Persona Scope */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto pt-1 sm:pt-0">
             {hero.actions.map((act, idx) => {
               const ActionIcon = act.icon;
               return (
                 <Link
                   key={idx}
                   to={act.to}
-                  className={`group inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-bold text-xs shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 ${
+                  className={`group inline-flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg font-bold text-xs shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 ${
                     act.highlight
                       ? 'bg-[#D4AF37] hover:bg-[#E5BE42] text-[#0B4D2C] border border-[#F3E5AB]'
                       : 'bg-white text-[#0B4D2C] hover:bg-[#F4FAF6] border border-white/80'
                   }`}
                 >
-                  <div
-                    className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors duration-200 ${
-                      act.highlight
-                        ? 'bg-[#0B4D2C] text-[#F3E5AB]'
-                        : 'bg-[#E5F3EB] text-[#0B4D2C] group-hover:bg-[#0B4D2C] group-hover:text-white'
-                    }`}
-                  >
-                    <ActionIcon className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md flex items-center justify-center shrink-0 transition-colors duration-200 ${
+                        act.highlight
+                          ? 'bg-[#0B4D2C] text-[#F3E5AB]'
+                          : 'bg-[#E5F3EB] text-[#0B4D2C] group-hover:bg-[#0B4D2C] group-hover:text-white'
+                      }`}
+                    >
+                      <ActionIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                    </div>
+                    <span className="whitespace-nowrap">{act.label}</span>
                   </div>
-                  <span className="whitespace-nowrap">{act.label}</span>
                   <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200 shrink-0" />
                 </Link>
               );
@@ -1499,7 +1501,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* 2. Key System Metrics (Tailored Specifically Per Role) */}
       <div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3 px-1 gap-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2.5 sm:mb-3 px-1 gap-1">
           <h2 className="text-xs sm:text-sm font-bold text-[#0B4D2C] uppercase tracking-wider flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#115E39]" />
             <span>
@@ -1527,7 +1529,7 @@ export const DashboardPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {metrics.map((m, idx) => {
             const MetricIcon = m.icon;
             const bgClass =
@@ -1577,7 +1579,7 @@ export const DashboardPage: React.FC = () => {
                     ? `${m.title} — বিস্তারিত দেখতে ক্লিক করুন`
                     : `Click to open ${m.title}`
                 }
-                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-2xl p-5 shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-200 relative overflow-hidden group cursor-pointer hover:border-emerald-500`}
+                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-200 relative overflow-hidden group cursor-pointer hover:border-emerald-500`}
               >
                 {/* Luminous Shimmer Sweep on Hover */}
                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-emerald-100/30 to-transparent pointer-events-none" />
@@ -1586,17 +1588,17 @@ export const DashboardPage: React.FC = () => {
                 <div className="absolute top-0 right-0 w-28 h-28 bg-gradient-to-bl from-emerald-500/8 to-transparent rounded-bl-full pointer-events-none group-hover:scale-125 transition-transform duration-500" />
 
                 <div className="flex items-center justify-between relative z-10">
-                  <span className="text-xs font-bold text-[#526659] uppercase tracking-wider group-hover:text-[#0B4D2C] transition-colors">
+                  <span className="text-[10px] sm:text-xs font-bold text-[#526659] uppercase tracking-wider group-hover:text-[#0B4D2C] transition-colors truncate">
                     {m.title}
                   </span>
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center border border-[#CFE0D5]/70 shadow-2xs group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 ${bgClass}`}>
-                    <MetricIcon className="w-5 h-5" />
+                  <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center border border-[#CFE0D5]/70 shadow-2xs group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shrink-0 ${bgClass}`}>
+                    <MetricIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                 </div>
 
-                <div className={`text-2xl sm:text-3xl font-black mt-2 font-mono flex items-baseline gap-1.5 relative z-10 ${textClass}`}>
+                <div className={`text-xl sm:text-3xl font-black mt-1 sm:mt-2 font-mono flex items-baseline gap-1.5 relative z-10 ${textClass}`}>
                   {!isDataReady ? (
-                    <div className="h-8 w-16 bg-[#D7E6DC]/70 rounded-md animate-pulse my-0.5" />
+                    <div className="h-7 sm:h-8 w-14 sm:w-16 bg-[#D7E6DC]/70 rounded-md animate-pulse my-0.5" />
                   ) : (
                     <div key={String(m.val)} className="animate-smooth-value flex items-baseline gap-1">
                       <span>{m.val}</span>
@@ -1605,21 +1607,21 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {!isDataReady ? (
-                  <div className="h-3.5 w-32 bg-[#D7E6DC]/50 rounded animate-pulse mt-1.5" />
+                  <div className="h-3 w-24 sm:w-32 bg-[#D7E6DC]/50 rounded animate-pulse mt-1" />
                 ) : (
-                  <p className="text-xs text-[#526659] mt-1 font-medium leading-tight relative z-10">{m.sub}</p>
+                  <p className="text-[10px] sm:text-xs text-[#526659] mt-0.5 sm:mt-1 font-medium leading-tight relative z-10 truncate sm:whitespace-normal">{m.sub}</p>
                 )}
 
                 {/* Interactive Action Indicator & Micro-Footer */}
-                <div className="mt-3.5 pt-2.5 border-t border-[#E8F0EA] flex items-center justify-between text-[10px] text-[#526659] relative z-10">
-                  <div className="flex items-center gap-1.5">
-                    <span className="relative flex h-2 w-2 items-center justify-center">
+                <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-2.5 border-t border-[#E8F0EA] flex items-center justify-between text-[9px] sm:text-[10px] text-[#526659] relative z-10 gap-1">
+                  <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                    <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 items-center justify-center shrink-0">
                       <span className="animate-live-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
                       <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-600"></span>
                     </span>
-                    <span className="text-[#697D71] font-medium flex items-center gap-1">
-                      <Clock className="w-2.5 h-2.5 text-[#2D7A50]" />
-                      <span>
+                    <span className="text-[#697D71] font-medium flex items-center gap-1 truncate">
+                      <Clock className="w-2.5 h-2.5 text-[#2D7A50] shrink-0" />
+                      <span className="truncate">
                         {lastSyncedTime
                           ? (language === 'bn'
                               ? `${lastSyncedTime.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}`
@@ -1629,9 +1631,10 @@ export const DashboardPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <span className="inline-flex items-center gap-1 font-bold text-[#0F5433] bg-[#E5F3EB] group-hover:bg-[#0F5433] group-hover:text-white px-2 py-0.5 rounded-full border border-[#CFE0D5] transition-all duration-200">
-                    <span>{language === 'bn' ? 'প্রবেশ করুন' : 'Open'}</span>
-                    <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                  <span className="inline-flex items-center gap-1 font-bold text-[#0F5433] bg-[#E5F3EB] group-hover:bg-[#0F5433] group-hover:text-white px-2 py-0.5 rounded-full border border-[#CFE0D5] transition-all duration-200 shrink-0 whitespace-nowrap">
+                    <span className="sm:hidden">{language === 'bn' ? 'দেখুন' : 'Open'}</span>
+                    <span className="hidden sm:inline">{language === 'bn' ? 'প্রবেশ করুন' : 'Open'}</span>
+                    <ArrowRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
                   </span>
                 </div>
               </div>
@@ -1679,18 +1682,19 @@ export const DashboardPage: React.FC = () => {
                 : 'Full management of all persona login credentials (usernames/passwords) and direct database purge of mutation applications.'
             }
             action={
-              <div className="flex items-center gap-2 bg-[#E5F3EB] p-1 rounded-xl border border-[#CFE0D5]">
+              <div className="flex items-center gap-1.5 sm:gap-2 bg-[#E5F3EB] p-1 rounded-xl border border-[#CFE0D5] overflow-x-auto no-scrollbar max-w-full">
                 <button
                   type="button"
                   onClick={() => setActiveAdminTab('USERS')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     activeAdminTab === 'USERS'
                       ? 'bg-[#0F5433] text-white shadow-xs'
                       : 'text-[#0F5433] hover:bg-white/60'
                   }`}
                 >
-                  <Key className="w-3.5 h-3.5" />
-                  <span>{language === 'bn' ? 'ইউজার একাউন্ট ও লগইন' : 'User Accounts'}</span>
+                  <Key className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden">{language === 'bn' ? 'ইউজার' : 'Accounts'}</span>
+                  <span className="hidden sm:inline">{language === 'bn' ? 'ইউজার একাউন্ট' : 'User Accounts'}</span>
                   <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
                     {adminUsers.length || 5}
                   </span>
@@ -1698,14 +1702,15 @@ export const DashboardPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveAdminTab('RECORDS')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     activeAdminTab === 'RECORDS'
                       ? 'bg-[#0F5433] text-white shadow-xs'
                       : 'text-[#0F5433] hover:bg-white/60'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>{language === 'bn' ? 'জরিপ খতিয়ান রেকর্ড' : 'Survey Records'}</span>
+                  <Layers className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                  <span className="sm:hidden">{language === 'bn' ? 'রেকর্ড' : 'Records'}</span>
+                  <span className="hidden sm:inline">{language === 'bn' ? 'জরিপ খতিয়ান' : 'Survey Records'}</span>
                   <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-600 text-white font-mono">
                     {records.length}
                   </span>
@@ -1713,14 +1718,15 @@ export const DashboardPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveAdminTab('MUTATIONS')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     activeAdminTab === 'MUTATIONS'
                       ? 'bg-[#0F5433] text-white shadow-xs'
                       : 'text-[#0F5433] hover:bg-white/60'
                   }`}
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-300" />
-                  <span>{language === 'bn' ? 'নামজারি আবেদন ডাটাবেজ কন্ট্রোল' : 'Mutation DB Purge'}</span>
+                  <Trash2 className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                  <span className="sm:hidden">{language === 'bn' ? 'ডিবি' : 'DB Purge'}</span>
+                  <span className="hidden sm:inline">{language === 'bn' ? 'নামজারি ডিবি' : 'Mutation DB'}</span>
                   <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-mono">
                     {mutations.length}
                   </span>
@@ -1730,23 +1736,24 @@ export const DashboardPage: React.FC = () => {
           >
             {/* Tab 1: User Accounts & Login Credentials Manager */}
             {activeAdminTab === 'USERS' && (
-              <div className="space-y-5">
+              <div className="space-y-4 sm:space-y-5">
                 {/* 2-Way Segmented Switch: Official Personnel vs Citizen Directory */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#CFE0D5]">
-                  <div className="flex items-center gap-2 bg-[#E5F3EB] p-1.5 rounded-xl border border-[#CFE0D5] w-full sm:w-auto shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 border-b border-[#CFE0D5]">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 bg-[#E5F3EB] p-1 sm:p-1.5 rounded-xl border border-[#CFE0D5] w-full sm:w-auto shadow-2xs">
                     {/* Segment 1: Official Workers */}
                     <button
                       type="button"
                       onClick={() => setUserRoleSection('OFFICIALS')}
-                      className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      className={`px-2.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
                         userRoleSection === 'OFFICIALS'
                           ? 'bg-[#0F5433] text-white shadow-xs'
                           : 'text-[#0F5433] hover:bg-white/70'
                       }`}
                     >
-                      <Building2 className="w-4 h-4 text-[#F3E5AB]" />
-                      <span>{language === 'bn' ? 'অফিশিয়াল কর্মকর্তা ও স্টাফ' : 'Official Personnel'}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono font-bold">
+                      <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F3E5AB] shrink-0" />
+                      <span className="sm:hidden whitespace-nowrap">{language === 'bn' ? 'কর্মকর্তা' : 'Officials'}</span>
+                      <span className="hidden sm:inline whitespace-nowrap">{language === 'bn' ? 'অফিশিয়াল কর্মকর্তা' : 'Official Personnel'}</span>
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono font-bold shrink-0">
                         {officialUsers.length || 4}
                       </span>
                     </button>
@@ -1755,26 +1762,27 @@ export const DashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setUserRoleSection('CITIZENS')}
-                      className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      className={`px-2.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
                         userRoleSection === 'CITIZENS'
                           ? 'bg-[#0F5433] text-white shadow-xs'
                           : 'text-[#0F5433] hover:bg-white/70'
                       }`}
                     >
-                      <Users className="w-4 h-4 text-emerald-300" />
-                      <span>{language === 'bn' ? 'সাধারণ নাগরিক রেজিস্ট্রি' : 'Citizen Directory'}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-mono font-bold">
+                      <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300 shrink-0" />
+                      <span className="sm:hidden whitespace-nowrap">{language === 'bn' ? 'নাগরিক' : 'Citizens'}</span>
+                      <span className="hidden sm:inline whitespace-nowrap">{language === 'bn' ? 'নাগরিক রেজিস্ট্রি' : 'Citizen Directory'}</span>
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-mono font-bold shrink-0">
                         {language === 'bn' ? `${toBengaliNumber(citizenList.length)}+` : `${citizenList.length}+`}
                       </span>
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <div className="flex items-center justify-end sm:justify-start">
                     <button
                       type="button"
                       onClick={loadAdminUsers}
                       disabled={isLoadingUsers}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#0F5433] font-bold hover:bg-[#E5F3EB] rounded-lg border border-[#CFE0D5] transition-colors cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs text-[#0F5433] font-bold hover:bg-[#E5F3EB] rounded-lg border border-[#CFE0D5] transition-colors cursor-pointer shadow-2xs"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isLoadingUsers ? 'animate-spin' : ''}`} />
                       <span>{language === 'bn' ? 'সিঙ্ক ও রিফ্রেশ' : 'Sync & Refresh'}</span>
@@ -1785,13 +1793,13 @@ export const DashboardPage: React.FC = () => {
                 {/* --- SECTION 1: OFFICIAL PERSONNEL --- */}
                 {userRoleSection === 'OFFICIALS' && (
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between text-xs text-[#526659]">
-                      <p>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 text-xs text-[#526659]">
+                      <p className="leading-relaxed text-[11px] sm:text-xs">
                         {language === 'bn'
                           ? 'ভূমি প্রশাসন, বিচারিক এজলাস, ক্রিপ্টোগ্রাফিক অডিট ও সিস্টেম প্রশাসনের দায়িত্বে নিয়োজিত ৪ জন মুখ্য কর্মকর্তার অ্যাকাউন্ট।'
                           : 'Executive administrative accounts for field inquiry, judicial bench, compliance audit, and platform governance.'}
                       </p>
-                      <span className="font-mono font-bold text-[#0F5433] bg-[#E5F3EB] px-2.5 py-0.5 rounded-full border border-[#CFE0D5]">
+                      <span className="self-start sm:self-auto font-mono font-bold text-[10px] sm:text-[11px] text-[#0F5433] bg-[#E5F3EB] px-2.5 py-0.5 rounded-full border border-[#CFE0D5] shrink-0 whitespace-nowrap">
                         {language === 'bn' ? '৪ জন কর্মকর্তা' : '4 Officials'}
                       </span>
                     </div>
@@ -2008,8 +2016,130 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Responsive Modern Citizen Table */}
-                    <div className="overflow-x-auto bg-white rounded-xl border border-[#CFE0D5] shadow-xs">
+                    {/* Mobile Card Layout for Citizen Directory (sm:hidden) */}
+                    <div className="sm:hidden space-y-2.5">
+                      {paginatedCitizens.length > 0 ? (
+                        paginatedCitizens.map((citizen) => {
+                          const isPwVisible = !!showPasswordMap[citizen.user_id];
+                          const isPrimary = citizen.user_id === 'USR-CITIZEN-001';
+                          const citName = getLocalizedCitizenName(citizen, language);
+                          const citOffice = language === 'bn' ? citizen.organization : (citizen.organization_en || getLocalizedOffice(citizen.organization, citizen.role, language));
+
+                          return (
+                            <div
+                              key={citizen.user_id}
+                              className={`p-3 rounded-xl border transition-all ${
+                                isPrimary
+                                  ? 'border-[#0F5433] bg-emerald-50/40 shadow-xs ring-1 ring-[#0F5433]/30'
+                                  : 'border-[#CFE0D5] bg-white shadow-2xs hover:border-[#0F5433]/60'
+                              }`}
+                            >
+                              {/* Top row: Avatar + Name + NID + Role Badge */}
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-start gap-2.5 min-w-0">
+                                  <div
+                                    className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 ${
+                                      isPrimary
+                                        ? 'bg-[#0F5433] text-white shadow-2xs'
+                                        : 'bg-[#E5F3EB] text-[#0F5433]'
+                                    }`}
+                                  >
+                                    {citName.charAt(0)}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="font-bold text-[#1C2E24] text-xs">
+                                        {citName}
+                                      </span>
+                                      {isPrimary && (
+                                        <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#D4AF37] text-[#07361E] font-bold shrink-0">
+                                          {language === 'bn' ? 'ডেমো প্রধান' : 'Primary Demo'}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10px] font-mono text-[#526659] flex items-center gap-1.5 mt-0.5">
+                                      <span>{citizen.user_id}</span>
+                                      <span>•</span>
+                                      <span className="truncate">{citizen.nid}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <span className="text-[10px] text-[#0F5433] bg-[#E5F3EB] px-2 py-0.5 rounded border border-[#CFE0D5] font-medium shrink-0 max-w-[125px] truncate">
+                                  {citOffice}
+                                </span>
+                              </div>
+
+                              {/* Bottom row: Username + Password + Actions */}
+                              <div className="mt-2.5 pt-2 border-t border-[#CFE0D5]/60 flex items-center justify-between gap-1.5 text-xs">
+                                {/* Username */}
+                                <div className="inline-flex items-center gap-1 font-mono font-bold text-[10px] text-[#0F5433] bg-[#E5F3EB] px-1.5 py-0.5 rounded border border-[#CFE0D5]">
+                                  <span className="truncate">{citizen.username}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => copyToClipboard(citizen.username, `user_${citizen.user_id}`)}
+                                    title={language === 'bn' ? 'কপি করুন' : 'Copy'}
+                                    className="p-0.5 hover:bg-emerald-200 rounded text-emerald-800 transition-colors cursor-pointer"
+                                  >
+                                    {copiedKey === `user_${citizen.user_id}` ? (
+                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                    ) : (
+                                      <Copy className="w-3 h-3 text-gray-400" />
+                                    )}
+                                  </button>
+                                </div>
+
+                                {/* Password */}
+                                <div className="inline-flex items-center gap-1 font-mono text-[10px] text-gray-800 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-200">
+                                  <span className="font-bold">
+                                    {isPwVisible ? (citizen.password || 'password123') : '••••••'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setShowPasswordMap((prev) => ({
+                                        ...prev,
+                                        [citizen.user_id]: !prev[citizen.user_id]
+                                      }))
+                                    }
+                                    className="p-0.5 hover:bg-gray-200 rounded text-gray-500"
+                                  >
+                                    {isPwVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                                  </button>
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditUser(citizen)}
+                                    className="p-1.5 bg-[#0F5433] hover:bg-[#0B4D2C] text-white rounded-lg transition-colors shadow-2xs"
+                                    title={language === 'bn' ? 'সম্পাদনা' : 'Edit'}
+                                  >
+                                    <UserCog className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingUser(citizen)}
+                                    className="p-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 rounded-lg transition-colors shadow-2xs"
+                                    title={language === 'bn' ? 'মুছুন' : 'Delete'}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="py-8 text-center text-gray-500 bg-white rounded-xl border border-[#CFE0D5]">
+                          <p className="text-sm font-semibold">{language === 'bn' ? 'কোনো নাগরিকের তথ্য পাওয়া যায়নি।' : 'No citizens found matching search query.'}</p>
+                          <p className="text-xs text-gray-400 mt-1">{language === 'bn' ? 'অনুগ্রহ করে অন্য নাম বা মোবাইল নম্বর দিয়ে খুঁজুন।' : 'Try searching with another name or mobile.'}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Desktop Modern Citizen Table (hidden sm:block) */}
+                    <div className="hidden sm:block overflow-x-auto bg-white rounded-xl border border-[#CFE0D5] shadow-xs">
                       <table className="w-full text-xs text-left">
                         <thead>
                           <tr className="bg-[#E5F3EB] text-[#0F5433] uppercase font-bold border-b border-[#CFE0D5]">
@@ -3012,7 +3142,7 @@ export const DashboardPage: React.FC = () => {
         ) : (
           <div>
             {/* Instant Search and Quick Status Filter Bar */}
-            <div className="mb-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#F9FCFA] p-3 rounded-xl border border-[#CFE0D5]">
+            <div className="mb-4 sm:mb-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3 bg-[#F9FCFA] p-2.5 sm:p-3 rounded-xl border border-[#CFE0D5]">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-[#526659] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -3021,8 +3151,8 @@ export const DashboardPage: React.FC = () => {
                   onChange={(e) => setCaseSearchQuery(e.target.value)}
                   placeholder={
                     language === 'bn'
-                      ? 'আবেদনকারীর নাম, ট্র্যাকিং আইডি, এনআইডি বা দলিল দিয়ে খুঁজুন...'
-                      : 'Search by applicant name, tracking ID, NID or deed...'
+                      ? 'আবেদনকারী, ট্র্যাকিং আইডি বা দলিল দিয়ে খুঁজুন...'
+                      : 'Search by applicant, tracking ID, or deed...'
                   }
                   className="w-full pl-9 pr-8 py-2 bg-white border border-[#CFE0D5] rounded-lg text-xs font-medium text-[#1C2E24] placeholder-[#526659] focus:outline-none focus:ring-2 focus:ring-[#0F5433] focus:border-transparent transition-all"
                 />
@@ -3038,7 +3168,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {/* Quick Status Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 text-xs shrink-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0 text-xs shrink-0 no-scrollbar">
                 {[
                   { id: 'ALL', label: language === 'bn' ? 'সকল' : 'All' },
                   { id: 'IN_REVIEW', label: language === 'bn' ? 'তদন্তাধীন' : 'In Review' },
@@ -3049,7 +3179,7 @@ export const DashboardPage: React.FC = () => {
                     key={flt.id}
                     type="button"
                     onClick={() => setCaseStatusFilter(flt.id)}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition-all text-xs whitespace-nowrap ${
+                    className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg font-bold transition-all text-xs whitespace-nowrap ${
                       caseStatusFilter === flt.id
                         ? 'bg-[#0F5433] text-white shadow-xs'
                         : 'bg-white text-[#526659] hover:bg-[#E5F3EB] hover:text-[#0F5433] border border-[#CFE0D5]'
@@ -3120,28 +3250,28 @@ export const DashboardPage: React.FC = () => {
                       {/* Clickable Header Bar */}
                       <div
                         onClick={() => setExpandedCaseId(isExpanded ? null : app.application_id)}
-                        className="p-4 cursor-pointer select-none transition-colors hover:bg-[#F9FCFA] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                        className="p-3 sm:p-4 cursor-pointer select-none transition-colors hover:bg-[#F9FCFA] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4"
                       >
-                        {/* Left: Applicant identity and Tracking */}
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#E5F3EB] to-[#D0EADB] text-[#0F5433] border border-[#CFE0D5] flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
-                            <User className="w-5 h-5 text-[#0F5433]" />
+                        {/* 1. Left: Applicant identity and Tracking */}
+                        <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+                          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#E5F3EB] to-[#D0EADB] text-[#0F5433] border border-[#CFE0D5] flex items-center justify-center font-black text-sm shrink-0 shadow-xs mt-0.5 sm:mt-0">
+                            <User className="w-4 h-4 sm:w-5 sm:h-5 text-[#0F5433]" />
                           </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                               <h3 className="font-bold text-[#1C2E24] text-sm sm:text-base tracking-tight truncate">
                                 {app.applicant_name}
                               </h3>
-                              <span className="px-2 py-0.5 rounded font-mono font-bold text-xs bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5]">
+                              <span className="px-1.5 sm:px-2 py-0.5 rounded font-mono font-bold text-[10px] sm:text-xs bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5]">
                                 {app.tracking_number}
                               </span>
                             </div>
-                            <div className="flex items-center gap-3 text-xs text-[#526659] mt-0.5 flex-wrap">
+                            <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-[#526659] mt-0.5 flex-wrap">
                               <span className="font-mono">
                                 {language === 'bn' ? 'এনআইডি: ' : 'NID: '}{app.applicant_nid}
                               </span>
                               <span className="hidden sm:inline">•</span>
-                              <span>
+                              <span className="truncate">
                                 {language === 'bn' ? 'দলিল: ' : 'Deed: '}
                                 <strong className="text-[#1C2E24] font-medium">{app.deed_number}</strong>
                               </span>
@@ -3149,46 +3279,45 @@ export const DashboardPage: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Middle: Land / Plot Summary */}
-                        <div className="text-xs text-[#526659] lg:text-left flex flex-col justify-center border-l lg:border-[#CFE0D5] lg:pl-4 pl-0 border-transparent">
-                          <div className="flex items-center gap-1.5 text-[#1C2E24] font-semibold">
+                        {/* 2. Middle: Land / Plot Summary */}
+                        <div className="text-xs text-[#526659] flex items-center gap-1.5 sm:gap-2 flex-wrap bg-[#F8FAF9] lg:bg-transparent p-2 lg:p-0 rounded-lg border lg:border-0 border-[#CFE0D5]/70 lg:border-l lg:border-[#CFE0D5] lg:pl-4">
+                          <div className="flex items-center gap-1 text-[#1C2E24] font-semibold shrink-0">
                             <MapPin className="w-3.5 h-3.5 text-[#0F5433] shrink-0" />
                             <span>{app.mouza}</span>
                           </div>
-                          <div className="mt-1 flex items-center gap-2 text-[11px] text-[#526659] flex-wrap">
-                            <span>
-                              {language === 'bn' ? 'দাগ: ' : 'Dag: '}
-                              <strong className="text-[#1C2E24]">{fmtNum(app.dag_number)}</strong>
-                            </span>
-                            <span>•</span>
-                            <span>
-                              {language === 'bn' ? 'খতিয়ান: ' : 'Khatian: '}
-                              <strong className="text-[#1C2E24]">{fmtNum(app.target_khatian_number)}</strong>
-                            </span>
-                            <span>•</span>
-                            <span className="px-1.5 py-0.5 rounded bg-[#E5F3EB] text-[#0F5433] font-bold text-[10px]">
-                              {language === 'bn'
-                                ? `${fmtNum(app.proposed_area)} শতক`
-                                : `${Number(app.proposed_area).toFixed(2)} Dec`}
-                            </span>
-                          </div>
+                          <span className="text-[#CFE0D5] lg:inline">•</span>
+                          <span className="text-[11px]">
+                            {language === 'bn' ? 'দাগ: ' : 'Dag: '}
+                            <strong className="text-[#1C2E24]">{fmtNum(app.dag_number)}</strong>
+                          </span>
+                          <span className="text-[#CFE0D5]">•</span>
+                          <span className="text-[11px]">
+                            {language === 'bn' ? 'খতিয়ান: ' : 'Khatian: '}
+                            <strong className="text-[#1C2E24]">{fmtNum(app.target_khatian_number)}</strong>
+                          </span>
+                          <span className="text-[#CFE0D5]">•</span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#E5F3EB] text-[#0F5433] font-bold text-[10px] whitespace-nowrap">
+                            {language === 'bn'
+                              ? `${fmtNum(app.proposed_area)} শতক`
+                              : `${Number(app.proposed_area).toFixed(2)} Dec`}
+                          </span>
                         </div>
 
-                        {/* Right: Current Stage, Last Updated, and Accordion Toggle */}
-                        <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#CFE0D5]/50">
-                          <div className="text-right">
+                        {/* 3. Right: Current Stage, Last Updated, and Accordion Toggle */}
+                        <div className="flex items-center justify-between lg:justify-end gap-2 sm:gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#CFE0D5]/60">
+                          <div className="flex items-center gap-2 lg:flex-col lg:items-end lg:gap-1 text-left lg:text-right">
                             <Badge variant={stageBadgeVariant} size="sm">
                               {getLocalizedStageName(app.status, language)}
                             </Badge>
-                            <div className="text-[11px] text-[#526659] mt-1 flex items-center gap-1 justify-end font-medium">
-                              <Clock className="w-3 h-3 text-[#526659]" />
+                            <div className="text-[10px] sm:text-[11px] text-[#526659] flex items-center gap-1 font-medium whitespace-nowrap">
+                              <Clock className="w-3 h-3 text-[#526659] shrink-0" />
                               <span>{formatEventTime(lastActivityTime, language)}</span>
                             </div>
                           </div>
 
                           <button
                             type="button"
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                            className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 ${
                               isExpanded
                                 ? 'bg-[#0F5433] text-white shadow-xs'
                                 : 'bg-[#E5F3EB] text-[#0F5433] hover:bg-[#D5EADB] border border-[#CFE0D5]'
@@ -3200,7 +3329,7 @@ export const DashboardPage: React.FC = () => {
                                 : (language === 'bn' ? 'ইতিহাস দেখুন' : 'View History')}
                             </span>
                             <ChevronDown
-                              className={`w-4 h-4 transition-transform duration-300 ${
+                              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300 ${
                                 isExpanded ? 'rotate-180' : ''
                               }`}
                             />
