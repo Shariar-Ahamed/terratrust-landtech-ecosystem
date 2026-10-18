@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { apiService, getSyntheticProfileForRole } from '../../services/api';
@@ -20,7 +21,12 @@ import {
   Users,
   MapPin,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  Landmark,
+  Briefcase,
+  FileCheck,
+  Search,
+  Shield
 } from 'lucide-react';
 
 const getHydratedProfileForRole = (role: string): UserProfile => {
@@ -114,12 +120,18 @@ const EN_VALUE_MAP: Record<string, string> = {
   'আইনজীবী': 'Advocate / Lawyer',
 
   // Common Addresses
+  'গ্রাম: বিরুলিয়া, পোস্ট: বিরুলিয়া-১৩৪০, সাভার, ঢাকা': 'Vill: Birulia, Post: Birulia-1340, Savar, Dhaka',
   'গ্রাম: বিরুলিয়া, পোস্ট: বিরুলিয়া-১৩৪০, সাভার, ঢাকা': 'Vill: Birulia, Post: Birulia-1340, Savar, Dhaka',
+  'বিরুলিয়া ইউনিয়ন ভূমি অফিস কোয়ার্টার, সাভার, ঢাকা': 'Birulia Union Land Office Staff Qtr, Savar, Dhaka',
+  'বিরুলিয়া ইউনিয়ন ভূমি অফিস কোয়ার্টার, সাভার, ঢাকা': 'Birulia Union Land Office Staff Qtr, Savar, Dhaka',
   'ভূমি ভবন, ৭ম তলা, তেজগাঁও শিল্প এলাকা, ঢাকা': 'Bhumi Bhaban, 7th Fl, Tejgaon I/A, Dhaka',
   'উপজেলা ভূমি অফিস, সাভার, ঢাকা': 'Upazila Land Office, Savar, Dhaka',
   'বিরুলিয়া ইউনিয়ন ভূমি অফিস, সাভার, ঢাকা': 'Birulia Union Land Office, Savar, Dhaka',
+  'বিরুলিয়া ইউনিয়ন ভূমি অফিস, সাভার, ঢাকা': 'Birulia Union Land Office, Savar, Dhaka',
   'জেলা প্রশাসকের কার্যালয়, ঢাকা': 'Deputy Commissioner Office, Dhaka',
-  'উপজেলা ভূমি অফিস (রেকর্ড রুম), সাভার': 'Upazila Land Office (Record Room), Savar'
+  'উপজেলা ভূমি অফিস (রেকর্ড রুম), সাভার': 'Upazila Land Office (Record Room), Savar',
+  'গ্রাম: নোয়াপাড়া, ডাকঘর: গুণবতী, চৌদ্দগ্রাম, কুমিল্লা': 'Vill: Noapara, PO: Gunabati, Chauddagram, Cumilla',
+  'উপশহর, সেক্টর-৩, বোয়ালিয়া, রাজশাহী': 'Uposhohor, Sector-3, Boalia, Rajshahi'
 };
 
 const translateProfileValue = (val?: string, lang: 'bn' | 'en' = 'bn'): string => {
@@ -132,6 +144,205 @@ const translateProfileValue = (val?: string, lang: 'bn' | 'en' = 'bn'): string =
 const toBengaliNumber = (num: number): string => {
   const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return num.toString().replace(/\d/g, (d) => bnDigits[parseInt(d, 10)]);
+};
+
+const formatDisplayAddress = (addr?: { division?: string; district?: string; upazila?: string; post_code?: string; address_line?: string }, lang: 'bn' | 'en' = 'bn'): string => {
+  if (!addr) return '—';
+  if (lang === 'bn') return addr.address_line || '—';
+  if (addr.address_line) {
+    const trimmed = addr.address_line.trim();
+    if (EN_VALUE_MAP[trimmed]) return EN_VALUE_MAP[trimmed];
+    if (trimmed.includes('বিরুলিয়া') || trimmed.includes('বিরুলিয়া')) {
+      return 'Vill: Birulia, Post: Birulia-1340, Savar, Dhaka';
+    }
+  }
+  return addr.address_line || '—';
+};
+
+interface CredentialItem {
+  icon: 'phone' | 'check' | 'database' | 'lock' | 'shield';
+  label: string;
+  value: string;
+  isMono?: boolean;
+}
+
+const getRoleCredentialsList = (role: string = 'CITIZEN', lang: 'bn' | 'en' = 'bn'): CredentialItem[] => {
+  const norm = role.toUpperCase();
+
+  if (norm === 'LAND_OFFICER' || norm === 'TAHSILDAR') {
+    return [
+      { icon: 'phone', label: lang === 'bn' ? 'অফিসিয়াল যোগাযোগ' : 'Official Phone', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+      { icon: 'shield', label: lang === 'bn' ? 'কর্মকর্তা আইডি ও NID' : 'Officer ID & NID', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+      { icon: 'check', label: lang === 'bn' ? 'মাঠ তদন্ত প্রতিবেদন দাখিল' : 'Field Inquiry Submission', value: lang === 'bn' ? 'অনুমোদিত' : 'Authorized' },
+      { icon: 'check', label: lang === 'bn' ? 'ভূমি উন্নয়ন কর মূল্যায়ন' : 'LD Tax Assessment', value: lang === 'bn' ? 'সক্ষম' : 'Active' },
+      { icon: 'database', label: lang === 'bn' ? 'খতিয়ান রেকর্ড যাচাই ক্ষমতা' : 'Khatian Record Clearance', value: lang === 'bn' ? 'লেভেল-২ ক্লিয়ারেন্স' : 'Level-2 Clearance' },
+      { icon: 'lock', label: lang === 'bn' ? 'অফিসিয়াল লেজার সিগনেচার' : 'Official Ledger Signature', value: 'SHA-256', isMono: true },
+    ];
+  }
+
+  if (norm === 'APPROVING_OFFICER' || norm === 'AC_LAND') {
+    return [
+      { icon: 'shield', label: lang === 'bn' ? 'বিসিএস ক্যাডার ও স্মার্ট NID' : 'BCS Cadre & Smart NID', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+      { icon: 'check', label: lang === 'bn' ? 'নির্বাহী ম্যাজিস্ট্রেট সীল' : 'Executive Magistrate Seal', value: lang === 'bn' ? 'গেজেটেড' : 'Certified' },
+      { icon: 'check', label: lang === 'bn' ? 'নামজারি চূড়ান্ত অনুমোদন' : 'Final Mutation Approval', value: lang === 'bn' ? 'মঞ্জুরিকারী' : 'Sanctioning' },
+      { icon: 'check', label: lang === 'bn' ? 'ডি.সি.আর ও খতিয়ান স্বাক্ষর' : 'DCR & Khatian Sanction', value: lang === 'bn' ? 'সক্ষম' : 'Authorized' },
+      { icon: 'database', label: lang === 'bn' ? 'মৌজা রেকর্ড সংশোধন ক্ষমতা' : 'Record Correction Power', value: lang === 'bn' ? 'পূর্ণ ক্ষমতা' : 'Full Power' },
+      { icon: 'lock', label: lang === 'bn' ? 'ডিজিটাল জুডিশিয়াল ই-সাইন' : 'Digital Judicial e-Sign', value: 'SHA-256', isMono: true },
+    ];
+  }
+
+  if (norm === 'AUDITOR') {
+    return [
+      { icon: 'shield', label: lang === 'bn' ? 'CISA অডিটর সার্টিফিকেট' : 'CISA Auditor Credentials', value: lang === 'bn' ? 'যাচাইকৃত' : 'Certified' },
+      { icon: 'check', label: lang === 'bn' ? 'স্মার্ট NID ও অডিটর ব্যাজ' : 'Auditor Badge & NID', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+      { icon: 'check', label: lang === 'bn' ? 'মারকেল রুট অডিট এক্সেস' : 'Merkle Root Audit Access', value: lang === 'bn' ? 'পূর্ণ এক্সেস' : 'Full Access' },
+      { icon: 'database', label: lang === 'bn' ? 'ট্যাম্পার ডিটেকশন প্রোটোকল' : 'Tamper Detection Protocol', value: lang === 'bn' ? 'সক্রিয়' : 'Active' },
+      { icon: 'database', label: lang === 'bn' ? 'ফরেনসিক অডিট ট্রেইল রিড' : 'Forensic Audit Log Read', value: lang === 'bn' ? 'সার্বজনীন' : 'Universal' },
+      { icon: 'lock', label: lang === 'bn' ? 'কনসেনসাস ভ্যালিডেশন সিগনেচার' : 'Consensus Ledger Signature', value: 'SHA-256', isMono: true },
+    ];
+  }
+
+  if (norm === 'SYSTEM_ADMIN' || norm === 'ADMIN') {
+    return [
+      { icon: 'shield', label: lang === 'bn' ? 'সিস্টেম রুট অ্যাডমিন আইডি' : 'System Root Admin ID', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+      { icon: 'check', label: lang === 'bn' ? 'ডিএলআরএস সিকিউরিটি ক্লিয়ারেন্স' : 'DLRS Security Clearance', value: lang === 'bn' ? 'লেভেল-৪' : 'Level-4' },
+      { icon: 'check', label: lang === 'bn' ? 'ইউজার ও রোল গভর্ন্যান্স' : 'RBAC User Governance', value: lang === 'bn' ? 'পূর্ণ নিয়ন্ত্রণ' : 'Full Control' },
+      { icon: 'database', label: lang === 'bn' ? 'মঙ্গোডিবি ক্লাস্টার নোড' : 'MongoDB Cluster Nodes', value: lang === 'bn' ? 'সরাসরি যুক্ত' : 'Direct Link' },
+      { icon: 'database', label: lang === 'bn' ? 'মাইক্রোসার্ভিসেস গেটওয়ে' : 'FastAPI Microservices', value: lang === 'bn' ? 'সক্রিয়' : 'Active' },
+      { icon: 'lock', label: lang === 'bn' ? 'মাস্টার সিস্টেম অডিট কী' : 'Master System Audit Key', value: 'SHA-256', isMono: true },
+    ];
+  }
+
+  // Default CITIZEN
+  return [
+    { icon: 'phone', label: lang === 'bn' ? 'মোবাইল নম্বর' : 'Mobile Number', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+    { icon: 'shield', label: lang === 'bn' ? 'জাতীয় পরিচয়পত্র (NID)' : 'National ID (NID)', value: lang === 'bn' ? 'যাচাইকৃত' : 'Verified' },
+    { icon: 'check', label: lang === 'bn' ? 'অনলাইন ই-নামজারি আবেদন' : 'e-Mutation Submission', value: lang === 'bn' ? 'সক্ষম' : 'Eligible' },
+    { icon: 'check', label: lang === 'bn' ? 'ভূমি উন্নয়ন কর (LD Tax)' : 'Land Development Tax', value: lang === 'bn' ? 'পরিশোধযোগ্য' : 'Cleared' },
+    { icon: 'database', label: lang === 'bn' ? 'খতিয়ান ও দাগ রেকর্ড' : 'Khatian & Dag Records', value: lang === 'bn' ? 'ভেরিফাইড' : 'Verified' },
+    { icon: 'lock', label: lang === 'bn' ? 'অডিট লেজার সিগনেচার' : 'Audit Trail Signature', value: 'SHA-256', isMono: true },
+  ];
+};
+
+interface RoleOverviewConfig {
+  title: string;
+  badge: string;
+  stat1Label: string;
+  stat1Value: string;
+  stat2Label: string;
+  stat2Value: string;
+  detail1Label: string;
+  detail1Value: string;
+  detail2Label: string;
+  detail2Value: string;
+  detail3Label: string;
+  detail3Value: string;
+  actionText: string;
+  actionTo: string;
+  iconType: 'landmark' | 'briefcase' | 'file' | 'search' | 'shield';
+}
+
+const getRoleOperationalOverview = (role: string = 'CITIZEN', lang: 'bn' | 'en' = 'bn'): RoleOverviewConfig => {
+  const norm = role.toUpperCase();
+
+  if (norm === 'LAND_OFFICER' || norm === 'TAHSILDAR') {
+    return {
+      title: lang === 'bn' ? 'তহশিলদার অধিক্ষেত্র ও মাঠ দায়িত্ব' : 'Union Land Office Operations',
+      badge: lang === 'bn' ? 'ডিউটি সক্রিয়' : 'On-Duty',
+      stat1Label: lang === 'bn' ? 'চলমান তদন্ত' : 'Pending Inquiries',
+      stat1Value: lang === 'bn' ? '১২টি নথি' : '12 Cases',
+      stat2Label: lang === 'bn' ? 'যাচাইকৃত খতিয়ান' : 'Verified Records',
+      stat2Value: lang === 'bn' ? '৪৮টি রেকর্ড' : '48 Records',
+      detail1Label: lang === 'bn' ? 'কর্মস্থল' : 'Station Office',
+      detail1Value: lang === 'bn' ? 'বিরুলিয়া ইউনিয়ন ভূমি অফিস' : 'Birulia Union Land Office',
+      detail2Label: lang === 'bn' ? 'তদন্ত সার্কেল' : 'Revenue Circle',
+      detail2Value: lang === 'bn' ? 'সাভার রাজস্ব সার্কেল, ঢাকা' : 'Savar Revenue Circle, Dhaka',
+      detail3Label: lang === 'bn' ? 'সরেজমিন প্রতিবেদন' : 'Field Report Authority',
+      detail3Value: lang === 'bn' ? 'অনুমোদিত ও সক্রিয়' : 'Active & Authorized',
+      actionText: lang === 'bn' ? 'তদন্তাধীন নামজারি পর্যালোচনা' : 'Review Mutation Inquiries',
+      actionTo: '/mutation',
+      iconType: 'briefcase'
+    };
+  }
+
+  if (norm === 'APPROVING_OFFICER' || norm === 'AC_LAND') {
+    return {
+      title: lang === 'bn' ? 'এসি ল্যান্ড বিচারিক অধিক্ষেত্র' : 'AC Land Judicial Docket',
+      badge: lang === 'bn' ? 'ম্যাজিস্ট্রেট' : 'Magistrate',
+      stat1Label: lang === 'bn' ? 'শুনানি অপেক্ষমাণ' : 'Pending Hearings',
+      stat1Value: lang === 'bn' ? '৮টি কেস' : '8 Cases',
+      stat2Label: lang === 'bn' ? 'অনুমোদিত নামজারি' : 'Disposed Mutations',
+      stat2Value: lang === 'bn' ? '১৪২টি মঞ্জুর' : '142 Approved',
+      detail1Label: lang === 'bn' ? 'সার্কেল অধিক্ষেত্র' : 'Jurisdiction Area',
+      detail1Value: lang === 'bn' ? 'সাভার উপজেলা, ঢাকা' : 'Savar Upazila, Dhaka',
+      detail2Label: lang === 'bn' ? 'ডিসিআর ও খতিয়ান স্বাক্ষর' : 'DCR & Khatian Sanction',
+      detail2Value: lang === 'bn' ? 'ডিজিটাল ই-সাইন সক্রিয়' : 'Digital e-Sign Active',
+      detail3Label: lang === 'bn' ? 'বিচারিক ক্ষমতা' : 'Judicial Authority',
+      detail3Value: lang === 'bn' ? 'নির্বাহী ম্যাজিস্ট্রেট' : 'Executive Magistrate',
+      actionText: lang === 'bn' ? 'চূড়ান্ত নামজারি শুনানি ও আদেশ' : 'Process Mutation Orders',
+      actionTo: '/mutation',
+      iconType: 'file'
+    };
+  }
+
+  if (norm === 'AUDITOR') {
+    return {
+      title: lang === 'bn' ? 'ক্রিপ্টোগ্রাফিক অডিট ও লেজার' : 'Cryptographic Audit Scope',
+      badge: lang === 'bn' ? 'অডিট লকড' : 'Audit Locked',
+      stat1Label: lang === 'bn' ? 'যাচাইকৃত ব্লক' : 'Verified Blocks',
+      stat1Value: lang === 'bn' ? '৫১২টি ট্রানজেকশন' : '512 Txns',
+      stat2Label: lang === 'bn' ? 'জালিয়াতি রোধ' : 'Tamper Incidents',
+      stat2Value: lang === 'bn' ? '০টি (নিরাপদ)' : '0 (100% Safe)',
+      detail1Label: lang === 'bn' ? 'অডিট স্কোপ' : 'Audit Protocol',
+      detail1Value: lang === 'bn' ? 'টেরাট্রাস্ট ন্যাশনাল লেজার' : 'TerraTrust National Ledger',
+      detail2Label: lang === 'bn' ? 'হ্যাশ অ্যালগরিদম' : 'Hash Architecture',
+      detail2Value: 'SHA-256 Merkle Tree',
+      detail3Label: lang === 'bn' ? 'কমপ্লায়েন্স স্ট্যাটাস' : 'Compliance Level',
+      detail3Value: 'ISO/IEC 27001 Certified',
+      actionText: lang === 'bn' ? 'ব্লকচেইন অডিট ট্রেইল দেখুন' : 'Inspect Audit Trail',
+      actionTo: '/ledger',
+      iconType: 'search'
+    };
+  }
+
+  if (norm === 'SYSTEM_ADMIN' || norm === 'ADMIN') {
+    return {
+      title: lang === 'bn' ? 'ডিএলআরএস পরিকাঠামো নিয়ন্ত্রণ' : 'DLRS Infrastructure Control',
+      badge: lang === 'bn' ? 'সিস্টেম রুট' : 'Root Active',
+      stat1Label: lang === 'bn' ? 'নাগরিক ডিরেক্টরি' : 'Citizen Directory',
+      stat1Value: lang === 'bn' ? '১২৫+ নাগরিক' : '125+ Citizens',
+      stat2Label: lang === 'bn' ? 'ক্লাস্টার নোড' : 'Cluster Nodes',
+      stat2Value: lang === 'bn' ? '৩টি ক্লাস্টার' : '3 Clusters',
+      detail1Label: lang === 'bn' ? 'ডাটাবেজ ইঞ্জিন' : 'Database Engine',
+      detail1Value: 'MongoDB Atlas + FastAPI',
+      detail2Label: lang === 'bn' ? 'অধিদপ্তর' : 'Directorate',
+      detail2Value: lang === 'bn' ? 'ভূমি রেকর্ড ও জরিপ অধিদপ্তর' : 'DLRS Headquarters',
+      detail3Label: lang === 'bn' ? 'নিরাপত্তা ক্লিয়ারেন্স' : 'Security Clearance',
+      detail3Value: lang === 'bn' ? 'লেভেল-৪ সুপারঅ্যাডমিন' : 'Level-4 SuperAdmin',
+      actionText: lang === 'bn' ? '১২৫+ নাগরিক ডিরেক্টরি ও ডাটাবেজ দেখুন' : 'Manage Citizen & Land Database',
+      actionTo: '/',
+      iconType: 'shield'
+    };
+  }
+
+  // Default CITIZEN
+  return {
+    title: lang === 'bn' ? 'মালিকানাধীন ভূমির ডসিয়ার' : 'Citizen Land Portfolio',
+    badge: lang === 'bn' ? 'ভেরিফাইড' : 'Live Record',
+    stat1Label: lang === 'bn' ? 'মালিকানাধীন জমি' : 'Total Land Area',
+    stat1Value: lang === 'bn' ? '৭৩.৭৫ শতক' : '73.75 Decimal',
+    stat2Label: lang === 'bn' ? 'সক্রিয় খতিয়ান' : 'Active Khatians',
+    stat2Value: lang === 'bn' ? '৩টি রেকর্ড' : '3 Records',
+    detail1Label: lang === 'bn' ? 'প্রধান মৌজা' : 'Primary Mouza',
+    detail1Value: lang === 'bn' ? 'বিরুলিয়া (জেএল ১০৪)' : 'Birulia (JL 104)',
+    detail2Label: lang === 'bn' ? 'নামজারি আবেদন' : 'Mutation Status',
+    detail2Value: lang === 'bn' ? '২টি মঞ্জুরকৃত (DCR পেইড)' : '2 Approved (DCR Paid)',
+    detail3Label: lang === 'bn' ? 'ভূমি উন্নয়ন কর (LD Tax)' : 'LD Tax Status',
+    detail3Value: lang === 'bn' ? 'পরিশোধিত (২০২৬)' : 'Paid (2026)',
+    actionText: lang === 'bn' ? 'নামজারি ও আবেদন ট্র্যাকিং দেখুন' : 'Track Mutations & Plots',
+    actionTo: '/mutation',
+    iconType: 'landmark'
+  };
 };
 
 export const ProfilePage: React.FC = () => {
@@ -148,6 +359,10 @@ export const ProfilePage: React.FC = () => {
   // Dynamic profile initialized distinctly per active role (checks localStorage cache first)
   const [profile, setProfile] = useState<UserProfile>(() => getHydratedProfileForRole(currentRole));
   const [formData, setFormData] = useState<UserProfile>(() => getHydratedProfileForRole(currentRole));
+
+  // Role-specific contextual credentials and operational overview
+  const roleCredentials = useMemo(() => getRoleCredentialsList(profile.role, language), [profile.role, language]);
+  const roleOverview = useMemo(() => getRoleOperationalOverview(profile.role, language), [profile.role, language]);
 
   // Dynamically compute real profile completion percentage based on filled personal fields
   const activeProfileData = isEditing ? formData : profile;
@@ -426,7 +641,11 @@ export const ProfilePage: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#E5F3EB] text-[#115E39] border border-[#115E39]/30 rounded-full text-xs font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#115E39]" />
-                <span>{language === 'bn' ? 'জাতীয় পরিচয়পত্র দ্বারা ভেরিফাইড' : 'Smart NID Verified Account'}</span>
+                <span>
+                  {profile.role === 'CITIZEN'
+                    ? (language === 'bn' ? 'জাতীয় পরিচয়পত্র দ্বারা ভেরিফাইড' : 'Smart NID Verified Account')
+                    : (language === 'bn' ? 'ভূমি মন্ত্রণালয় দ্বারা ভেরিফাইড কর্মকর্তা' : 'Ministry of Land Verified Official')}
+                </span>
               </div>
             </div>
 
@@ -446,7 +665,7 @@ export const ProfilePage: React.FC = () => {
               </button>
             </div>
 
-            {/* Unified Credentials & Land Services Clearance */}
+            {/* Unified Role Credentials & Clearance */}
             <div className="pt-3 border-t border-[#CFE0D5] text-left space-y-2.5">
               <div className="flex items-center justify-between pb-1.5 border-b border-[#CFE0D5]/70">
                 <span className="font-bold text-xs text-[#1C2E24] flex items-center gap-1.5">
@@ -459,71 +678,92 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
-                  <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
-                    <Phone className="w-3 h-3 text-[#115E39]" />
-                    {language === 'bn' ? 'মোবাইল নম্বর' : 'Mobile Number'}
+                {roleCredentials.map((cred, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
+                    <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
+                      {cred.icon === 'phone' && <Phone className="w-3 h-3 text-[#115E39]" />}
+                      {cred.icon === 'shield' && <ShieldCheck className="w-3 h-3 text-[#115E39]" />}
+                      {cred.icon === 'check' && <CheckCircle2 className="w-3 h-3 text-[#115E39]" />}
+                      {cred.icon === 'database' && <Database className="w-3 h-3 text-[#115E39]" />}
+                      {cred.icon === 'lock' && <Lock className="w-3 h-3 text-[#115E39]" />}
+                      {cred.label}
+                    </span>
+                    {cred.isMono ? (
+                      <span className="text-[11px] font-mono font-bold text-[#115E39]">
+                        {cred.value}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-bold text-[#115E39] flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        {cred.value}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Role Contextual Operations & Clearance (Dynamic per Persona) */}
+            <div className="pt-3 border-t border-[#CFE0D5] text-left space-y-2.5">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[#CFE0D5]/70">
+                <span className="font-bold text-xs text-[#1C2E24] flex items-center gap-1.5">
+                  {roleOverview.iconType === 'landmark' && <Landmark className="w-4 h-4 text-[#115E39]" />}
+                  {roleOverview.iconType === 'briefcase' && <Briefcase className="w-4 h-4 text-[#115E39]" />}
+                  {roleOverview.iconType === 'file' && <FileCheck className="w-4 h-4 text-[#115E39]" />}
+                  {roleOverview.iconType === 'search' && <Search className="w-4 h-4 text-[#115E39]" />}
+                  {roleOverview.iconType === 'shield' && <Shield className="w-4 h-4 text-[#115E39]" />}
+                  {roleOverview.title}
+                </span>
+                <span className="text-[10px] font-bold text-[#115E39] bg-[#E5F3EB] px-2 py-0.5 rounded-full">
+                  {roleOverview.badge}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5]">
+                  <span className="text-[10px] text-[#526659] block font-medium">
+                    {roleOverview.stat1Label}
                   </span>
-                  <span className="text-[11px] font-bold text-[#115E39] flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {language === 'bn' ? 'যাচাইকৃত' : 'Verified'}
+                  <span className="font-bold text-sm text-[#115E39]">
+                    {roleOverview.stat1Value}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
-                  <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3 h-3 text-[#115E39]" />
-                    {language === 'bn' ? 'জাতীয় পরিচয়পত্র (NID)' : 'National ID (NID)'}
+                <div className="p-2.5 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5]">
+                  <span className="text-[10px] text-[#526659] block font-medium">
+                    {roleOverview.stat2Label}
                   </span>
-                  <span className="text-[11px] font-bold text-[#115E39] flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {language === 'bn' ? 'যাচাইকৃত' : 'Verified'}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
-                  <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3 h-3 text-[#115E39]" />
-                    {language === 'bn' ? 'অনলাইন ই-নামজারি আবেদন' : 'e-Mutation Submission'}
-                  </span>
-                  <span className="text-[11px] font-bold text-[#115E39] flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {language === 'bn' ? 'সক্ষম' : 'Eligible'}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
-                  <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3 h-3 text-[#115E39]" />
-                    {language === 'bn' ? 'ভূমি উন্নয়ন কর (LD Tax)' : 'Land Development Tax'}
-                  </span>
-                  <span className="text-[11px] font-bold text-[#115E39] flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {language === 'bn' ? 'পরিশোধযোগ্য' : 'Cleared'}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
-                  <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
-                    <Database className="w-3 h-3 text-[#115E39]" />
-                    {language === 'bn' ? 'খতিয়ান ও দাগ রেকর্ড' : 'Khatian & Dag Records'}
-                  </span>
-                  <span className="text-[11px] font-bold text-[#115E39] flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {language === 'bn' ? 'ভেরিফাইড' : 'Verified'}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F8FAF9]">
-                  <span className="text-[#526659] text-[11px] flex items-center gap-1.5">
-                    <Lock className="w-3 h-3 text-[#115E39]" />
-                    {language === 'bn' ? 'অডিট লেজার সিগনেচার' : 'Audit Trail Signature'}
-                  </span>
-                  <span className="text-[11px] font-mono font-bold text-[#115E39]">
-                    SHA-256
+                  <span className="font-bold text-sm text-[#1C2E24]">
+                    {roleOverview.stat2Value}
                   </span>
                 </div>
               </div>
+
+              <div className="p-2.5 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] space-y-1.5 text-xs">
+                <div className="flex justify-between items-center text-[11px]">
+                  <span className="text-[#526659]">{roleOverview.detail1Label}</span>
+                  <span className="font-bold text-[#1C2E24]">{roleOverview.detail1Value}</span>
+                </div>
+                <div className="flex justify-between items-center text-[11px]">
+                  <span className="text-[#526659]">{roleOverview.detail2Label}</span>
+                  <span className="font-bold text-[#1C2E24]">{roleOverview.detail2Value}</span>
+                </div>
+                <div className="flex justify-between items-center text-[11px]">
+                  <span className="text-[#526659]">{roleOverview.detail3Label}</span>
+                  <span className="font-bold text-[#115E39] flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    {roleOverview.detail3Value}
+                  </span>
+                </div>
+              </div>
+
+              <Link
+                to={roleOverview.actionTo}
+                className="w-full py-2 px-3 bg-[#F0F5F2] hover:bg-[#E2ECE5] text-[#115E39] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-xs border border-[#CFE0D5]"
+              >
+                <span>{roleOverview.actionText}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
@@ -757,7 +997,7 @@ export const ProfilePage: React.FC = () => {
                         {language === 'bn' ? 'বর্তমান ঠিকানা' : 'Present Address'}
                       </span>
                       <p className="text-[#1C2E24] text-xs leading-relaxed">
-                        {translateProfileValue(profile.present_address?.address_line, language)}
+                        {formatDisplayAddress(profile.present_address, language)}
                       </p>
                     </div>
                     <div className="p-3.5 bg-[#EDF5F0] rounded-xl border border-[#CFE0D5] space-y-1">
@@ -765,7 +1005,7 @@ export const ProfilePage: React.FC = () => {
                         {language === 'bn' ? 'স্থায়ী ঠিকানা' : 'Permanent Address'}
                       </span>
                       <p className="text-[#1C2E24] text-xs leading-relaxed">
-                        {translateProfileValue(profile.permanent_address?.address_line, language)}
+                        {formatDisplayAddress(profile.permanent_address, language)}
                       </p>
                     </div>
                   </div>

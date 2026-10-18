@@ -3130,26 +3130,32 @@ export const MutationPage: React.FC = () => {
 
       {/* Printable Certificate Modal (Matching Official Government Format) */}
       {showCertificateModal && createPortal(
-        <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 certificate-print-portal">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl relative border-4 border-gov-primary/20 max-h-[90vh] overflow-y-auto overflow-x-hidden certificate-print-card">
-            {/* Watermark Overlay - strictly clipped to prevent horizontal scrollbars */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05] select-none overflow-hidden">
-              <span className="text-4xl sm:text-5xl font-extrabold text-gov-primary text-center leading-tight rotate-[-30deg]">
-                {language === 'bn' ? (
-                  <>খসড়া ও যাচাইকরণ কপি<br />ভূমি মন্ত্রণালয়, বাংলাদেশ</>
-                ) : (
-                  <>DEMO PROTOTYPE ONLY<br />NOT A LEGAL DOCUMENT</>
-                )}
-              </span>
-            </div>
-
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setShowCertificateModal(false); }}
+          className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 certificate-print-portal"
+        >
+          <div className="relative max-w-2xl w-full max-h-[90vh] flex flex-col print:max-h-none print:h-auto print:block">
+            {/* Fixed Close Button: Always pinned and visible on screen */}
             <button
               type="button"
               onClick={() => setShowCertificateModal(false)}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg no-print cursor-pointer"
+              className="absolute top-3.5 right-3.5 z-50 p-2 text-gray-500 hover:text-gray-900 bg-white/95 hover:bg-gray-100 rounded-full shadow-md border border-gray-200 transition-all no-print cursor-pointer flex items-center justify-center hover:scale-105"
+              title={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
             >
               <X className="w-5 h-5" />
             </button>
+
+            <div className="bg-white rounded-2xl w-full p-5 sm:p-8 shadow-2xl relative border-4 border-gov-primary/20 max-h-[90vh] overflow-y-auto overflow-x-hidden certificate-print-card flex-1">
+              {/* Watermark Overlay - strictly clipped to prevent horizontal scrollbars */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05] select-none overflow-hidden">
+                <span className="text-4xl sm:text-5xl font-extrabold text-gov-primary text-center leading-tight rotate-[-30deg]">
+                  {language === 'bn' ? (
+                    <>খসড়া ও যাচাইকরণ কপি<br />ভূমি মন্ত্রণালয়, বাংলাদেশ</>
+                  ) : (
+                    <>DEMO PROTOTYPE ONLY<br />NOT A LEGAL DOCUMENT</>
+                  )}
+                </span>
+              </div>
 
             {/* Official Looking Document Header */}
             <div className="text-center space-y-1 pb-4 border-b-2 border-gov-primary">
@@ -3262,14 +3268,29 @@ export const MutationPage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        </div>
+      </div>,
+      document.body
+    )}
 
       {/* Printable Judicial Order Sheet Modal (সহকারী কমিশনার (ভূমি)-এর বিচারিক আদালত ও চূড়ান্ত আদেশনামা) */}
       {showOrderSheetModal && createPortal(
-        <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 certificate-print-portal">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-9 shadow-2xl relative border-4 border-gov-primary/20 max-h-[92vh] overflow-y-auto overflow-x-hidden certificate-print-card">
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setShowOrderSheetModal(false); }}
+          className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 certificate-print-portal"
+        >
+          <div className="relative max-w-3xl w-full max-h-[90vh] flex flex-col print:max-h-none print:h-auto print:block">
+            {/* Fixed Close Button: Always pinned and visible on screen */}
+            <button
+              type="button"
+              onClick={() => setShowOrderSheetModal(false)}
+              className="absolute top-3.5 right-3.5 z-50 p-2 text-gray-500 hover:text-gray-900 bg-white/95 hover:bg-gray-100 rounded-full shadow-md border border-gray-200 transition-all no-print cursor-pointer flex items-center justify-center hover:scale-105"
+              title={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="bg-white rounded-2xl w-full p-6 sm:p-9 shadow-2xl relative border-4 border-gov-primary/20 max-h-[90vh] overflow-y-auto overflow-x-hidden certificate-print-card flex-1">
             {/* Watermark Overlay */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.04] select-none overflow-hidden">
               <span className="text-4xl sm:text-5xl font-extrabold text-gov-primary text-center leading-tight rotate-[-30deg]">
@@ -3280,14 +3301,6 @@ export const MutationPage: React.FC = () => {
                 )}
               </span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setShowOrderSheetModal(false)}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 rounded-lg no-print cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
 
             {/* Official Order Sheet Header */}
             <div className="text-center space-y-1 pb-4 border-b-2 border-gov-primary">
@@ -3484,9 +3497,10 @@ export const MutationPage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        </div>
+      </div>,
+      document.body
+    )}
 
       {/* Interactive Civic DCR Payment Gateway Modal (bKash / Nagad / Sonali Bank e-Challan) */}
       {showPaymentModal && createPortal(
