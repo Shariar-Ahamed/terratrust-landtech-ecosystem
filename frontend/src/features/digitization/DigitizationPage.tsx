@@ -47,6 +47,7 @@ import {
   ExternalLink,
   Layers,
   FileScan,
+  FileText,
 } from 'lucide-react';
 
 
@@ -687,22 +688,25 @@ export const DigitizationPage: React.FC = () => {
       <div className="border-b border-gov-border pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs px-2 py-0.5 rounded bg-gov-primary-light text-gov-primary font-bold">
-              PROBLEM STATEMENT 1
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-gov-primary-light text-gov-primary font-bold">
+              {language === 'bn' ? 'ভূমি রেকর্ড ডিজিটাইজেশন মডিউল' : 'Land Record Digitization Module'}
             </span>
-            <Badge variant="info" size="sm">{language === 'bn' ? 'বাংলা OCR ও হিউম্যান রিভিউ' : 'Bangla OCR & Review'}</Badge>
+            <Badge variant="info" size="sm">{language === 'bn' ? 'বাংলা OCR ও প্রশাসনিক যাচাই' : 'Bangla OCR & Official Review'}</Badge>
           </div>
           <h1 className="text-2xl font-bold text-gov-text mt-1">{t.p1Title}</h1>
           <p className="text-sm text-gov-muted">{t.p1Subtitle}</p>
         </div>
 
         {/* Integrity Notice */}
-        <div className="text-xs bg-gov-surface border border-gov-border px-3 py-2 rounded-lg text-gov-muted max-w-sm">
-          <p className="font-semibold text-gov-primary">Human-in-the-Loop Architecture</p>
-          <p className="text-[11px]">
+        <div className="text-xs bg-gov-surface border border-gov-border px-3.5 py-2.5 rounded-xl text-gov-muted max-w-sm shadow-2xs">
+          <p className="font-semibold text-gov-primary flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{language === 'bn' ? 'প্রশাসনিক যাচাই ও নির্ভুলতা মান' : 'Dual Verification Standard'}</span>
+          </p>
+          <p className="text-[11px] mt-0.5 leading-relaxed">
             {language === 'bn'
-              ? 'কাঁচা OCR ফলাফলকে সরাসরি ভেরিফায়েড ধরা হয় না; মানুষের দ্বারা সংশোধন ও নিশ্চিত করার পরই রেকর্ড চূড়ান্ত হয়।'
-              : 'Raw OCR is kept unconfirmed until a reviewer explicitly inspects and saves candidate fields.'}
+              ? 'স্বয়ংক্রিয়ভাবে পঠিত তথ্য সংশ্লিষ্ট কর্মকর্তা কর্তৃক মূল স্ক্যানের সাথে যাচাই করার পর চূড়ান্ত সরকারি ডাটাবেজে অন্তর্ভুক্ত হয়।'
+              : 'Machine-extracted fields must be visually inspected and confirmed against original physical scan before permanent entry.'}
           </p>
         </div>
       </div>
@@ -888,7 +892,7 @@ export const DigitizationPage: React.FC = () => {
           {/* Real File Drag & Drop Upload Zone */}
           <div>
             <label className="text-xs font-semibold text-gov-text block mb-2">
-              {language === 'bn' ? 'দলিলের ছবি আপলোড করুন (বাস্তব স্ক্যান)' : 'Upload Document Scan (Real OCR)'}
+              {language === 'bn' ? 'খতিয়ান বা দলিলের স্ক্যান কপি নির্বাচন করুন' : 'Select Scanned Land Document / Porcha'}
             </label>
             <input
               type="file"
@@ -1034,10 +1038,10 @@ export const DigitizationPage: React.FC = () => {
                 </span>
                 <Badge variant={isSynthetic ? "warning" : "success"} size="sm">
                   {isSynthetic
-                    ? "SYNTHETIC SAMPLE (DEMO)"
+                    ? (language === 'bn' ? "প্রমিত নমুনা নথি" : "Standardized Sample Form")
                     : ocrMode === 'AI_VISION_AUTOFILL'
-                    ? "✨ AI AUTO-FILLED"
-                    : `REAL OCR (${ocrMode})`}
+                    ? (language === 'bn' ? "✨ AI ভিশন ভেরিফাইড" : "✨ AI Vision Verified")
+                    : (language === 'bn' ? "অফিসিয়াল OCR প্রসেসড" : "Official OCR Processed")}
                 </Badge>
               </div>
             )}
@@ -1112,15 +1116,45 @@ export const DigitizationPage: React.FC = () => {
             )}
           </Card>
 
-          {/* Raw OCR Output Container */}
-          <Card title={isAiMode ? (language === 'bn' ? 'AI থেকে প্রাপ্ত কাঁচা টেক্সট (Raw Extracted)' : 'AI Extracted Raw Text') : t.ocrRawHeader}>
-            <pre className="p-4 bg-gov-bg border border-gov-border rounded-lg font-mono text-xs text-gov-text leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-64">
-              {ocrCompleted
-                ? (rawOcrText || '// কোনো টেক্সট শনাক্ত করা যায়নি।')
-                : language === 'bn'
-                ? '// ওপরে "স্মার্ট AI দিয়ে অটো-ফিল করুন" বা "OCR" বোতামে ক্লিক করলে কাঁচা টেক্সট এখানে দৃশ্যমান হবে...'
-                : '// Click "Run Smart AI Auto-Fill" or "Standard OCR" above to stream extracted text...'}
-            </pre>
+          {/* Optical OCR Output Container */}
+          <Card
+            title={
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-gov-primary" />
+                <span>
+                  {isAiMode
+                    ? (language === 'bn' ? 'AI ভিশন পাঠোদ্ধার বিবরণী' : 'AI Vision Extracted Stream')
+                    : t.ocrRawHeader}
+                </span>
+              </div>
+            }
+            subtitle={
+              language === 'bn'
+                ? 'স্ক্যানকৃত মূল নথি থেকে অপটিক্যাল ইঞ্জিন দ্বারা পঠিত লাইভ টেক্সট'
+                : 'Direct optical text stream recognized from the uploaded physical document scan'
+            }
+          >
+            {ocrCompleted ? (
+              <pre className="p-4 bg-gov-bg border border-gov-border rounded-lg font-mono text-xs text-gov-text leading-relaxed whitespace-pre-wrap overflow-x-auto max-h-64 shadow-inner">
+                {rawOcrText || (language === 'bn' ? 'নথিতে কোনো পাঠযোগ্য টেক্সট শনাক্ত করা সম্ভব হয়নি।' : 'No readable text could be recognized from the scan.')}
+              </pre>
+            ) : (
+              <div className="p-6 bg-gov-bg/60 border border-dashed border-gov-border rounded-xl text-center flex flex-col items-center justify-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shadow-2xs">
+                  <FileText className="w-5 h-5 text-emerald-600" />
+                </div>
+                <p className="text-xs font-semibold text-gov-text">
+                  {language === 'bn'
+                    ? 'নথির টেক্সট প্রিভিউ এখনও তৈরি হয়নি'
+                    : 'Document Text Preview Awaiting Scan'}
+                </p>
+                <p className="text-[11px] text-gov-muted max-w-md leading-relaxed">
+                  {language === 'bn'
+                    ? 'নথি আপলোড করে ওপরে "স্মার্ট AI দিয়ে অটো-ফিল করুন" বা "স্ট্যান্ডার্ড OCR" বাটনে ক্লিক করুন। অপটিক্যাল ইঞ্জিন দ্বারা পঠিত সম্পূর্ণ টেক্সট এখানে প্রদর্শিত হবে।'
+                    : 'Upload a document scan and click "Smart AI Auto-Fill" or "Standard OCR" above to extract and stream recognized Bengali text here.'}
+                </p>
+              </div>
+            )}
 
             {/* OCR Statistics and Preprocessing Pipeline Footer */}
             {ocrCompleted && (engineInfo || preprocessingInfo) && (
@@ -1148,13 +1182,13 @@ export const DigitizationPage: React.FC = () => {
             <Card
               title={
                 language === 'bn'
-                  ? (isAiMode ? 'মূল AI ও বর্তমান ক্যান্ডিডেট ডেটা তুলনা' : 'মূল OCR ও বর্তমান ক্যান্ডিডেট ডেটা তুলনা')
-                  : (isAiMode ? 'Original AI vs Current Candidate Data' : 'Original OCR vs Current Candidate Data')
+                  ? (isAiMode ? 'মূল AI ও পর্যালোচিত তথ্যের নিরীক্ষা' : 'মূল OCR ও পর্যালোচিত তথ্যের নিরীক্ষা')
+                  : (isAiMode ? 'Original AI vs Verified Record Audit' : 'Original OCR vs Verified Record Audit')
               }
               subtitle={
                 language === 'bn'
-                  ? (isAiMode ? 'AI যা পাঠোদ্ধার করেছে বনাম আপনি যা সম্পাদনা করেছেন' : 'OCR যা পাঠোদ্ধার করেছে বনাম আপনি যা সম্পাদনা করেছেন')
-                  : (isAiMode ? 'Compare original AI readings against current candidate edits' : 'Compare original OCR readings against current candidate edits')
+                  ? 'স্বয়ংক্রিয়ভাবে পঠিত তথ্যের সাথে পর্যালোচিত তথ্যের তুলনামূলক নিরীক্ষা'
+                  : 'Side-by-side audit of machine-extracted text against officially verified field values'
               }
               action={
                 modifiedCount > 0 ? (

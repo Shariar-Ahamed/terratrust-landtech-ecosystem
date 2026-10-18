@@ -78,7 +78,7 @@ def login(creds: LoginRequest):
 @router.post("/demo-switch/{role}", response_model=TokenResponse)
 def demo_switch_role(role: str):
     """
-    1-Click Demo Persona Switcher for hackathon judges & reviewers in development/staging.
+    1-Click Role Switcher for platform evaluation, administrative simulation, and testing in development/staging.
     In production (ENVIRONMENT=production or ALLOW_DEMO_AUTH=false), this endpoint is strictly disabled.
     """
     if settings.is_production or not settings.ALLOW_DEMO_AUTH:

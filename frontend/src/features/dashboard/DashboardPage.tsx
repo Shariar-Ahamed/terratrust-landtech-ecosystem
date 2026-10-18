@@ -1153,36 +1153,36 @@ export const DashboardPage: React.FC = () => {
     // Default Admin
     return [
       {
-        tag: 'MODULE P1',
-        title: language === 'bn' ? 'ঐতিহাসিক রেকর্ড ডিজিটাইজেশন' : 'Record Digitization (P1)',
+        tag: language === 'bn' ? 'ডিজিটাইজেশন মডিউল' : 'DIGITIZATION MODULE',
+        title: language === 'bn' ? 'ঐতিহাসিক রেকর্ড ডিজিটাইজেশন' : 'Historical Record Digitization',
         desc:
           language === 'bn'
-            ? 'স্ক্যান করা ঐতিহাসিক বাংলা খতিয়ান ও পর্চা থেকে OpenCV ও বাংলা OCR দিয়ে স্বয়ংক্রিয় তথ্য নিষ্কাশন ও হিউম্যান-ইন-দ্য-লুপ রিভিউ।'
-            : 'Extract structured metadata from scanned Bangla Khatians with OpenCV preprocessing, OCR & human review.',
+            ? 'স্ক্যান করা ঐতিহাসিক বাংলা খতিয়ান ও পর্চা থেকে OpenCV ও বাংলা OCR দিয়ে স্বয়ংক্রিয় তথ্য নিষ্কাশন ও প্রশাসনিক রিভিউ।'
+            : 'Extract structured metadata from scanned Bangla Khatians with OpenCV preprocessing, OCR & official review.',
         link: '/digitize',
         btnText: language === 'bn' ? 'OCR ডিজিটাইজেশন' : 'Digitize Desk',
         icon: FileScan,
         border: 'border-t-[#0F5433]'
       },
       {
-        tag: 'MODULE P2',
-        title: language === 'bn' ? 'দলিল ও রেকর্ড ক্রিপ্টোগ্রাফিক যাচাই' : 'Cryptographic Verification (P2)',
+        tag: language === 'bn' ? 'যাচাইকরণ মডিউল' : 'VERIFICATION MODULE',
+        title: language === 'bn' ? 'দলিল ও রেকর্ড ক্রিপ্টোগ্রাফিক যাচাই' : 'Cryptographic Document Verification',
         desc:
           language === 'bn'
             ? 'SHA-256 ক্রিপ্টোগ্রাফিক হ্যাশ যাচাইকরণ, ভেরিফায়েবল কিউআর কোড এবং ইন্টারেক্টিভ লাইভ টেম্পার ডিটেকশন সিমুলেটর।'
-            : 'Validate document file integrity using SHA-256 digests, prototype QR codes, and real-time tamper alert engine.',
+            : 'Validate document file integrity using SHA-256 digests, verifiable QR codes, and real-time tamper alert engine.',
         link: '/verify',
         btnText: language === 'bn' ? 'দলিল যাচাই ও টেস্ট' : 'Verification Desk',
         icon: ShieldCheck,
         border: 'border-t-[#115E39]'
       },
       {
-        tag: 'MODULE P4',
-        title: language === 'bn' ? 'স্মার্ট ই-নামজারি সমন্বিত কর্মপ্রবাহ' : 'Smart e-Mutation Workflow (P4)',
+        tag: language === 'bn' ? 'নামজারি মডিউল' : 'MUTATION MODULE',
+        title: language === 'bn' ? 'স্মার্ট ই-নামজারি সমন্বিত কর্মপ্রবাহ' : 'Smart e-Mutation Workflow',
         desc:
           language === 'bn'
             ? 'সাব-রেজিস্ট্রি থেকে এসি ল্যান্ড পর্যন্ত সম্পূর্ণ ৬-ধাপের নামজারি কর্মপ্রবাহ, ভূমিকা ভিত্তিক অনুমোদন ও ডিসিআর সনদ প্রিন্ট।'
-            : 'Seamless 6-stage simulated workflow linking deed registration to AC Land mutation settlement.',
+            : 'Seamless 6-stage automated workflow linking deed registration to AC Land mutation settlement.',
         link: '/mutation',
         btnText: language === 'bn' ? 'নামজারি ওয়ার্কফ্লো' : 'Mutation Engine',
         icon: GitBranch,

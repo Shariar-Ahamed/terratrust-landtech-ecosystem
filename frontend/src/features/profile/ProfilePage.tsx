@@ -16,7 +16,10 @@ import {
   X,
   Camera,
   RefreshCw,
-  Database
+  Database,
+  ShieldCheck,
+  Users,
+  MapPin
 } from 'lucide-react';
 
 const getHydratedProfileForRole = (role: string): UserProfile => {
@@ -331,13 +334,13 @@ export const ProfilePage: React.FC = () => {
         <div className="lg:col-span-8">
           <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#CFE0D5] shadow-xs">
             {/* Header with Title and Mode Switch */}
-            <div className="flex items-center justify-between pb-4 border-b border-[#CFE0D5]">
-              <div>
-                <h1 className="text-xl font-bold text-[#1C2E24]">
-                  {language === 'bn' ? 'প্রোফাইল' : 'Profile Information'}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#CFE0D5]">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-bold text-[#1C2E24] tracking-tight">
+                  {language === 'bn' ? 'নাগরিক পরিচিতি ও প্রোফাইল বিবরণ' : 'Citizen Profile & Identity Dossier'}
                 </h1>
-                <p className="text-xs text-[#526659]">
-                  {language === 'bn' ? 'বাংলাদেশ জাতীয় ভূমি সেবা প্ল্যাটফর্ম ভেরিফাইড প্রোফাইল' : 'Bangladesh National Land Services Verified Citizen Dossier'}
+                <p className="text-xs text-[#526659] mt-0.5 leading-snug">
+                  {language === 'bn' ? 'বাংলাদেশ জাতীয় ভূমি সেবা প্ল্যাটফর্ম ভেরিফাইড নাগরিক ডসিয়ার' : 'Bangladesh National Land Services Verified Citizen Dossier'}
                 </p>
               </div>
 
@@ -348,7 +351,7 @@ export const ProfilePage: React.FC = () => {
                     setFormData(profile);
                     setIsEditing(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#115E39] hover:bg-[#0C4B2C] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#115E39] hover:bg-[#0C4B2C] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>{language === 'bn' ? 'প্রোফাইল আপডেট করুন' : 'Edit Profile'}</span>
@@ -357,7 +360,7 @@ export const ProfilePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#CFE0D5] hover:bg-[#F0F5F2] text-[#526659] text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 border border-[#CFE0D5] hover:bg-[#F0F5F2] text-[#526659] text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>{language === 'bn' ? 'বাতিল' : 'Cancel'}</span>
@@ -366,116 +369,205 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {/* --------------------------------------------------------------------- */}
-            {/* VIEW MODE (Matching Screenshot 1) */}
+            {/* VIEW MODE */}
             {/* --------------------------------------------------------------------- */}
             {!isEditing ? (
-              <div className="pt-6 space-y-6 text-xs">
-                {/* Personal Information Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">নাম</span>
-                    <span className="font-bold text-[#1C2E24] text-sm">{profile.name}</span>
+              <div className="pt-5 space-y-6 text-xs">
+                {/* 1. Identity & Personal Details */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#115E39]">
+                    <User className="w-4 h-4 text-emerald-700" />
+                    <span>{language === 'bn' ? '১. মৌলিক নাগরিক পরিচিতি' : '1. Core Citizen Identity'}</span>
                   </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">নাম (ইংরেজি)</span>
-                    <span className="font-bold text-[#1C2E24] text-sm">{profile.name_en || ''}</span>
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'পূর্ণ নাম (বাংলা)' : 'Full Name (Bengali)'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.name}
+                      </span>
+                    </div>
 
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">ফোন</span>
-                    <span className="font-bold font-mono text-[#1C2E24]">{profile.phone}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">ইমেইল</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.email}</span>
-                  </div>
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'পূর্ণ নাম (ইংরেজি)' : 'Full Name (English)'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.name_en || '—'}
+                      </span>
+                    </div>
 
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">পিতার নাম</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.father_name}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">পিতার নাম (ইংরেজি)</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.father_name_en}</span>
-                  </div>
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'জাতীয় পরিচয়পত্র নম্বর (NID)' : 'National ID Number (NID)'}
+                      </span>
+                      <span className="font-bold font-mono text-[#115E39] text-xs sm:text-sm flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>{profile.nid}</span>
+                      </span>
+                    </div>
 
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">মাতার নাম</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.mother_name}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">মাতার নাম (ইংরেজি)</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.mother_name_en}</span>
-                  </div>
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'জন্ম তারিখ' : 'Date of Birth'}
+                      </span>
+                      <span className="font-bold font-mono text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.dob}
+                      </span>
+                    </div>
 
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">বৈবাহিক অবস্থা</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.marital_status}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">জন্ম তারিখ</span>
-                    <span className="font-bold font-mono text-[#1C2E24]">{profile.dob}</span>
-                  </div>
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'জন্মস্থান' : 'Birth Place'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.birth_place}
+                      </span>
+                    </div>
 
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">জন্মস্থান</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.birth_place}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">ধর্ম</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.religion}</span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">লিঙ্গ</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.gender}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">জাতীয় পরিচয়পত্র নম্বর</span>
-                    <span className="font-bold font-mono text-[#115E39]">{profile.nid}</span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">রক্তের গ্রুপ</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.blood_group}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">জন্মনিবন্ধন নং</span>
-                    <span className="font-bold font-mono text-[#1C2E24]">{profile.birth_reg_no}</span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">পেশা</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.occupation}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">জাতীয়তা</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.nationality}</span>
-                  </div>
-
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">শারীরিক অক্ষমতা</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.disability}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#526659] block text-[11px] mb-0.5">প্রবাসী বাংলাদেশী</span>
-                    <span className="font-bold text-[#1C2E24]">{profile.is_expat}</span>
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'লিঙ্গ ও রক্তের গ্রুপ' : 'Gender & Blood Group'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.gender} • {profile.blood_group || 'N/A'}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Addresses Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#CFE0D5]">
-                  <div className="p-4 bg-[#EDF5F0] rounded-xl border border-[#CFE0D5] space-y-1">
-                    <span className="font-bold text-[#115E39] block text-xs">বর্তমান ঠিকানা</span>
-                    <p className="text-[#1C2E24] leading-relaxed">
-                      {profile.present_address?.address_line}
-                    </p>
+                {/* 2. Parental Information */}
+                <div className="space-y-3 pt-2 border-t border-[#CFE0D5]/70">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#115E39]">
+                    <Users className="w-4 h-4 text-emerald-700" />
+                    <span>{language === 'bn' ? '২. পিতা ও মাতার বিবরণ' : '2. Parental Records'}</span>
                   </div>
-                  <div className="p-4 bg-[#EDF5F0] rounded-xl border border-[#CFE0D5] space-y-1">
-                    <span className="font-bold text-[#115E39] block text-xs">স্থায়ী ঠিকানা</span>
-                    <p className="text-[#1C2E24] leading-relaxed">
-                      {profile.permanent_address?.address_line}
-                    </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'পিতার নাম (বাংলা)' : "Father's Name (Bengali)"}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.father_name}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'পিতার নাম (ইংরেজি)' : "Father's Name (English)"}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.father_name_en || '—'}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'মাতার নাম (বাংলা)' : "Mother's Name (Bengali)"}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.mother_name}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'মাতার নাম (ইংরেজি)' : "Mother's Name (English)"}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.mother_name_en || '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Contact & Civil Status */}
+                <div className="space-y-3 pt-2 border-t border-[#CFE0D5]/70">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#115E39]">
+                    <Phone className="w-4 h-4 text-emerald-700" />
+                    <span>{language === 'bn' ? '৩. যোগাযোগ ও নাগরিক অবস্থা' : '3. Contact & Civil Status'}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'মোবাইল নম্বর' : 'Mobile Phone'}
+                      </span>
+                      <span className="font-bold font-mono text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.phone}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'ইমেইল ঠিকানা' : 'Email Address'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm truncate">
+                        {profile.email}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'বৈবাহিক অবস্থা' : 'Marital Status'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.marital_status}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'ধর্ম' : 'Religion'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.religion}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'পেশা ও জাতীয়তা' : 'Occupation & Nationality'}
+                      </span>
+                      <span className="font-bold text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.occupation} • {profile.nationality}
+                      </span>
+                    </div>
+
+                    <div className="p-3 bg-[#F8FAF9] rounded-xl border border-[#E2ECE5] flex flex-col justify-center">
+                      <span className="text-[10px] font-semibold text-[#526659] mb-0.5">
+                        {language === 'bn' ? 'জন্মনিবন্ধন নম্বর' : 'Birth Registration No'}
+                      </span>
+                      <span className="font-bold font-mono text-[#1C2E24] text-xs sm:text-sm">
+                        {profile.birth_reg_no || '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Registered Addresses */}
+                <div className="space-y-3 pt-2 border-t border-[#CFE0D5]/70">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#115E39]">
+                    <MapPin className="w-4 h-4 text-emerald-700" />
+                    <span>{language === 'bn' ? '৪. নিবন্ধিত ঠিকানাসমূহ' : '4. Official Addresses'}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 bg-[#EDF5F0] rounded-xl border border-[#CFE0D5] space-y-1">
+                      <span className="font-bold text-[#115E39] block text-xs">
+                        {language === 'bn' ? 'বর্তমান ঠিকানা' : 'Present Address'}
+                      </span>
+                      <p className="text-[#1C2E24] text-xs leading-relaxed">
+                        {profile.present_address?.address_line}
+                      </p>
+                    </div>
+                    <div className="p-3.5 bg-[#EDF5F0] rounded-xl border border-[#CFE0D5] space-y-1">
+                      <span className="font-bold text-[#115E39] block text-xs">
+                        {language === 'bn' ? 'স্থায়ী ঠিকানা' : 'Permanent Address'}
+                      </span>
+                      <p className="text-[#1C2E24] text-xs leading-relaxed">
+                        {profile.permanent_address?.address_line}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>

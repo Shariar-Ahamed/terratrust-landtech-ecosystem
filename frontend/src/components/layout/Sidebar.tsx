@@ -48,9 +48,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
     {
       to: '/digitize',
       label: t.navDigitization,
-      desc: language === 'bn' ? 'বাংলা OCR ও হিউম্যান রিভিউ' : 'Bangla OCR & field review',
+      desc: language === 'bn' ? 'বাংলা OCR ও প্রশাসনিক যাচাই' : 'Bangla OCR & field review',
       icon: FileScan,
-      badge: 'P1',
+      badge: 'OCR',
       // Only officers and admin
       allowed: !isCitizen && !isAuditor
     },
@@ -61,9 +61,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
         : t.navVerification,
       desc: isCitizen
         ? (language === 'bn' ? 'কিউআর বা দলিল নম্বর দিয়ে সত্যতা যাচাই' : 'Verify authenticity with QR/Deed')
-        : (language === 'bn' ? 'SHA-256 হ্যাশ ও টেম্পার টেস্ট' : 'SHA-256 integrity check'),
+        : (language === 'bn' ? 'ডিজিটাল সুরক্ষা ও টেম্পার টেস্ট' : 'SHA-256 integrity check'),
       icon: ShieldCheck,
-      badge: 'P2',
+      badge: 'VERIFY',
       allowed: true
     },
     {
@@ -77,9 +77,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
         : t.navMutation,
       desc: isCitizen
         ? (language === 'bn' ? 'নতুন আবেদন ও লাইভ ট্র্যাকিং' : 'Apply & track live progress')
-        : (language === 'bn' ? '৬-ধাপের নামজারি কর্মপ্রবাহ' : '6-stage state machine'),
+        : (language === 'bn' ? 'স্বয়ংক্রিয় নামজারি কর্মপ্রবাহ' : 'Automated workflow engine'),
       icon: GitBranch,
-      badge: 'P4',
+      badge: 'MUTATION',
       allowed: true
     },
     {
@@ -102,9 +102,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onToggle }) =
     {
       to: '/docs',
       label: t.navDocs,
-      desc: language === 'bn' ? 'প্ল্যাটফর্ম গাইড ও ডকস' : 'Rules & architecture',
+      desc: language === 'bn' ? 'নীতিমালা ও নিরাপত্তা ম্যানুয়াল' : 'Governance & user guidelines',
       icon: BookOpen,
-      badge: null,
+      badge: 'GUIDE',
       allowed: !isCitizen
     }
   ];
