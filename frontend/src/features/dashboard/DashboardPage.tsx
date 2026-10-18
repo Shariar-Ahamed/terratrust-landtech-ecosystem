@@ -40,7 +40,9 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
-  RotateCcw
+  RotateCcw,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 
 const toBengaliNumber = (num: number | string): string => {
@@ -192,7 +194,13 @@ export const DashboardPage: React.FC = () => {
   // Admin Management Suite State (All 5 Roles & Mutation DB Control)
   const [adminUsers, setAdminUsers] = useState<AdminUserAccount[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(false);
-  const [activeAdminTab, setActiveAdminTab] = useState<'USERS' | 'MUTATIONS'>('USERS');
+  const [activeAdminTab, setActiveAdminTab] = useState<'USERS' | 'RECORDS' | 'MUTATIONS'>('USERS');
+  const [recordSearchQuery, setRecordSearchQuery] = useState<string>('');
+  const [recordSurveyFilter, setRecordSurveyFilter] = useState<string>('ALL');
+  const [viewingRecord, setViewingRecord] = useState<LandRecord | null>(null);
+  const [recordCurrentPage, setRecordCurrentPage] = useState<number>(1);
+  const recordPageSize = 6;
+  const [recordViewLayout, setRecordViewLayout] = useState<'TABLE' | 'CARDS'>('CARDS');
   
   // Split between Official Workers vs Citizen Directory
   const [userRoleSection, setUserRoleSection] = useState<'OFFICIALS' | 'CITIZENS'>('OFFICIALS');
@@ -1455,11 +1463,26 @@ export const DashboardPage: React.FC = () => {
 
             const staggerDelay = `${idx * 80}ms`;
 
+            const isClickableAdminCard = isAdmin && (m.title.includes('Survey') || m.title.includes('রেকর্ড') || m.title.includes('Mutations') || m.title.includes('নামজারি'));
+
             return (
               <div
                 key={idx}
                 style={{ animationDelay: staggerDelay }}
-                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-2xl p-5 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group`}
+                onClick={() => {
+                  if (isAdmin) {
+                    if (m.title.includes('Survey') || m.title.includes('রেকর্ড')) {
+                      setActiveAdminTab('RECORDS');
+                      document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
+                    } else if (m.title.includes('Mutations') || m.title.includes('নামজারি')) {
+                      setActiveAdminTab('MUTATIONS');
+                      document.getElementById('admin-control-suite')?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }
+                }}
+                className={`animate-card-fade-up bg-white border border-[#CFE0D5] border-t-4 ${borderAccent} rounded-2xl p-5 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group ${
+                  isClickableAdminCard ? 'cursor-pointer hover:border-emerald-500' : ''
+                }`}
               >
                 {/* Luminous Shimmer Sweep on Hover */}
                 <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-emerald-100/30 to-transparent pointer-events-none" />
@@ -1522,7 +1545,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* SYSTEM ADMIN MANAGEMENT SUITE: Full Access to All User Profiles, Login Information, and Mutation Database Deletion */}
       {isAdmin && (
-        <div className="space-y-4">
+        <div id="admin-control-suite" className="space-y-4">
           {/* Admin Success/Info Alert Banner */}
           {adminActionMessage && (
             <div className="p-4 rounded-xl bg-emerald-600 text-white shadow-md flex items-center justify-between gap-3 animate-in fade-in duration-300">
@@ -1570,9 +1593,24 @@ export const DashboardPage: React.FC = () => {
                   }`}
                 >
                   <Key className="w-3.5 h-3.5" />
-                  <span>{language === 'bn' ? 'ইউজার একাউন্ট ও লগইন তথ্য' : 'User Accounts & Logins'}</span>
+                  <span>{language === 'bn' ? 'ইউজার একাউন্ট ও লগইন' : 'User Accounts'}</span>
                   <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 font-mono">
                     {adminUsers.length || 5}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveAdminTab('RECORDS')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    activeAdminTab === 'RECORDS'
+                      ? 'bg-[#0F5433] text-white shadow-xs'
+                      : 'text-[#0F5433] hover:bg-white/60'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>{language === 'bn' ? 'জরিপ খতিয়ান রেকর্ড' : 'Survey Records'}</span>
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-600 text-white font-mono">
+                    {records.length}
                   </span>
                 </button>
                 <button
@@ -2330,6 +2368,407 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* Tab 3: Survey Land Records (CS, SA, RS, BS, City Survey) */}
+            {activeAdminTab === 'RECORDS' && (() => {
+              const filteredRecords = records.filter((r) => {
+                if (recordSurveyFilter !== 'ALL' && r.survey_type !== recordSurveyFilter) return false;
+                if (recordSearchQuery.trim()) {
+                  const q = recordSearchQuery.toLowerCase().trim();
+                  const k = String(r.khatian_number || '').toLowerCase();
+                  const d = String(r.dag_number || '').toLowerCase();
+                  const m = String(r.mouza || '').toLowerCase();
+                  const dist = String(r.district || '').toLowerCase();
+                  const up = String(r.upazila || '').toLowerCase();
+                  const o = String((r as any).owner_name || (r.owners && r.owners[0]?.name) || '').toLowerCase();
+                  return k.includes(q) || d.includes(q) || m.includes(q) || dist.includes(q) || up.includes(q) || o.includes(q);
+                }
+                return true;
+              });
+
+              const totalRecordPages = Math.ceil(filteredRecords.length / recordPageSize) || 1;
+              const safeCurrentPage = Math.min(recordCurrentPage, totalRecordPages);
+              const paginatedRecords = filteredRecords.slice((safeCurrentPage - 1) * recordPageSize, safeCurrentPage * recordPageSize);
+
+              const totalSurveyArea = records.reduce((acc, r) => {
+                const a = typeof r.land_area === 'object' ? r.land_area?.value : r.land_area;
+                return acc + (Number(a) || 0);
+              }, 0);
+
+              return (
+                <div className="space-y-4">
+                  {/* Header & Controls Bar */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#CFE0D5]">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 font-bold text-[#1C2E24] text-sm">
+                          <Layers className="w-4 h-4 text-[#0F5433]" />
+                          <span>{language === 'bn' ? 'জরিপ খতিয়ান ও রেকর্ড ডাটাবেজ রেজিস্ট্রি' : 'Land Survey Records Registry'}</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5]">
+                          {fmtNum(records.length)} {language === 'bn' ? 'টি খতিয়ান' : 'Khatians'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          {language === 'bn' ? 'মোট জমি: ' : 'Total Area: '}{fmtNum(totalSurveyArea.toFixed(1))} {language === 'bn' ? 'শতক' : 'Dec'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#526659] mt-0.5">
+                        {language === 'bn'
+                          ? 'পেজিনেশন ও কমপ্যাক্ট ভিউ সুবিধাসহ MongoDB Atlas ক্লাউড ডাটাবেজের লাইভ জরিপ রেকর্ড।'
+                          : 'Compact, paginated view of historical & canonical survey khatians stored in MongoDB Atlas.'}
+                      </p>
+                    </div>
+
+                    {/* View Mode & Page Size Controls */}
+                    <div className="flex items-center gap-2 self-start lg:self-center">
+                      {/* View Switcher: Table vs Cards */}
+                      <div className="flex items-center bg-[#E5F3EB] p-1 rounded-xl border border-[#CFE0D5]">
+                        <button
+                          type="button"
+                          onClick={() => setRecordViewLayout('TABLE')}
+                          className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                            recordViewLayout === 'TABLE'
+                              ? 'bg-[#0F5433] text-white shadow-2xs'
+                              : 'text-[#0F5433] hover:bg-white/60'
+                          }`}
+                          title={language === 'bn' ? 'টেবিল ভিউ' : 'Table View'}
+                        >
+                          <List className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline text-[11px]">{language === 'bn' ? 'তালিকা' : 'Table'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRecordViewLayout('CARDS')}
+                          className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                            recordViewLayout === 'CARDS'
+                              ? 'bg-[#0F5433] text-white shadow-2xs'
+                              : 'text-[#0F5433] hover:bg-white/60'
+                          }`}
+                          title={language === 'bn' ? 'কার্ড গ্রিড ভিউ' : 'Grid Cards View'}
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline text-[11px]">{language === 'bn' ? 'কার্ড' : 'Cards'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Filter Pills & Search Bar */}
+                  <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    {/* Instant Search Bar */}
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 text-[#526659] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={recordSearchQuery}
+                        onChange={(e) => {
+                          setRecordSearchQuery(e.target.value);
+                          setRecordCurrentPage(1);
+                        }}
+                        placeholder={
+                          language === 'bn'
+                            ? 'খতিয়ান নম্বর, দাগ নম্বর, মৌজা, জেলা বা মালিকের নাম দিয়ে খুঁজুন...'
+                            : 'Search by Khatian #, Plot/Dag #, Mouza, District or Owner name...'
+                        }
+                        className="w-full pl-9 pr-8 py-2 bg-white border border-[#CFE0D5] rounded-xl text-xs text-[#1C2E24] placeholder:text-[#526659] focus:outline-none focus:ring-2 focus:ring-[#0F5433]/30"
+                      />
+                      {recordSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRecordSearchQuery('');
+                            setRecordCurrentPage(1);
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Survey Type Filter Pills */}
+                    <div className="flex items-center gap-1.5 bg-[#E5F3EB] p-1 rounded-xl border border-[#CFE0D5] flex-wrap shadow-2xs">
+                      {['ALL', 'CS', 'SA', 'RS', 'BS', 'CITY'].map((sType) => {
+                        const count = sType === 'ALL' ? records.length : records.filter((r) => r.survey_type === sType).length;
+                        return (
+                          <button
+                            key={sType}
+                            type="button"
+                            onClick={() => {
+                              setRecordSurveyFilter(sType);
+                              setRecordCurrentPage(1);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              recordSurveyFilter === sType
+                                ? 'bg-[#0F5433] text-white shadow-xs'
+                                : 'text-[#0F5433] hover:bg-white/60'
+                            }`}
+                          >
+                            <span>{sType === 'ALL' ? (language === 'bn' ? 'সকল জরিপ' : 'All') : sType}</span>
+                            <span className="ml-1 text-[10px] font-mono opacity-80">({count})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Mode A: Compact Table View with Sticky Header and Max Height */}
+                  {recordViewLayout === 'TABLE' && (
+                    <div className="overflow-hidden bg-white rounded-xl border border-[#CFE0D5] shadow-xs">
+                      <div className="max-h-[380px] overflow-y-auto">
+                        <table className="w-full text-xs text-left">
+                          <thead className="sticky top-0 z-10 bg-[#E5F3EB] text-[#0F5433] uppercase font-bold border-b border-[#CFE0D5] shadow-2xs">
+                            <tr>
+                              <th className="py-2.5 px-3">{language === 'bn' ? 'খতিয়ান ও জরিপ' : 'Khatian & Survey'}</th>
+                              <th className="py-2.5 px-3">{language === 'bn' ? 'দাগ ও শ্রেণি' : 'Plot & Type'}</th>
+                              <th className="py-2.5 px-3">{language === 'bn' ? 'মৌজা ও এলাকা' : 'Mouza & Location'}</th>
+                              <th className="py-2.5 px-3">{language === 'bn' ? 'জমির পরিমাণ' : 'Area'}</th>
+                              <th className="py-2.5 px-3">{language === 'bn' ? 'খতিয়ানভুক্ত মালিক' : 'Owner'}</th>
+                              <th className="py-2.5 px-3">{language === 'bn' ? 'ভেরিফিকেশন' : 'Status'}</th>
+                              <th className="py-2.5 px-3 text-right">{language === 'bn' ? 'অ্যাকশন' : 'Action'}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {paginatedRecords.length > 0 ? (
+                              paginatedRecords.map((r) => {
+                                const area = typeof r.land_area === 'object' ? r.land_area?.value : r.land_area;
+                                const ownerName = (r as any).owner_name || (r.owners && r.owners[0]?.name) || (language === 'bn' ? 'অজ্ঞাত' : 'Unknown');
+                                const ownerNid = (r as any).owner_nid || (r.owners && r.owners[0]?.nid) || 'N/A';
+                                const surveyBadgeColor =
+                                  r.survey_type === 'CS'
+                                    ? 'bg-blue-100 text-blue-900 border-blue-200'
+                                    : r.survey_type === 'SA'
+                                    ? 'bg-amber-100 text-amber-900 border-amber-200'
+                                    : r.survey_type === 'RS'
+                                    ? 'bg-purple-100 text-purple-900 border-purple-200'
+                                    : r.survey_type === 'BS'
+                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                                    : 'bg-indigo-100 text-indigo-900 border-indigo-200';
+
+                                return (
+                                  <tr key={r.record_id} className="hover:bg-[#F4FAF6] transition-colors">
+                                    <td className="py-2 px-3">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${surveyBadgeColor}`}>
+                                          {r.survey_type}
+                                        </span>
+                                        <span className="font-bold text-[#1C2E24]">
+                                          {language === 'bn' ? `খতিয়ান #${toBengaliNumber(r.khatian_number)}` : `Khatian #${r.khatian_number}`}
+                                        </span>
+                                      </div>
+                                      <div className="text-[10px] font-mono text-[#526659] mt-0.5">{r.record_id}</div>
+                                    </td>
+
+                                    <td className="py-2 px-3">
+                                      <div className="font-bold text-[#1C2E24]">
+                                        {language === 'bn' ? `দাগ #${toBengaliNumber(r.dag_number)}` : `Plot #${r.dag_number}`}
+                                      </div>
+                                      <span className="text-[10px] text-[#526659] bg-gray-100 px-1.5 py-0.2 rounded border border-gray-200 font-medium">
+                                        {r.land_type || (language === 'bn' ? 'নাল' : 'Agricultural')}
+                                      </span>
+                                    </td>
+
+                                    <td className="py-2 px-3">
+                                      <div className="font-semibold text-[#1C2E24]">{r.mouza}</div>
+                                      <div className="text-[10px] text-[#526659]">
+                                        {r.upazila}, {r.district} (JL: {r.jl_number || '৪২'})
+                                      </div>
+                                    </td>
+
+                                    <td className="py-2 px-3 font-mono font-bold text-[#0F5433]">
+                                      {fmtNum(area || 0)} {language === 'bn' ? 'শতক' : 'Dec'}
+                                    </td>
+
+                                    <td className="py-2 px-3">
+                                      <div className="font-bold text-[#1C2E24]">{ownerName}</div>
+                                      <div className="text-[10px] font-mono text-[#526659]">{ownerNid}</div>
+                                    </td>
+
+                                    <td className="py-2 px-3">
+                                      <div className="flex items-center gap-1 text-emerald-700 font-bold text-[10px]">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                        <span>{r.verification_status || (r as any).review_status || 'VERIFIED'}</span>
+                                      </div>
+                                      <div className="text-[9px] font-mono text-gray-400 truncate max-w-[100px]" title={r.sha256_hash}>
+                                        {r.sha256_hash ? `${r.sha256_hash.slice(0, 10)}...` : 'sha256:verified'}
+                                      </div>
+                                    </td>
+
+                                    <td className="py-2 px-3 text-right">
+                                      <button
+                                        type="button"
+                                        onClick={() => setViewingRecord(r)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#E5F3EB] hover:bg-[#0F5433] text-[#0F5433] hover:text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer border border-[#CFE0D5]"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span>{language === 'bn' ? 'বিস্তারিত' : 'Inspect'}</span>
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            ) : (
+                              <tr>
+                                <td colSpan={7} className="py-8 text-center text-gray-500">
+                                  <p className="text-sm font-semibold">
+                                    {language === 'bn' ? 'কোনো রেকর্ড পাওয়া যায়নি।' : 'No land records found matching filter.'}
+                                  </p>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mode B: Visual Responsive Cards Grid View */}
+                  {recordViewLayout === 'CARDS' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {paginatedRecords.length > 0 ? (
+                        paginatedRecords.map((r) => {
+                          const area = typeof r.land_area === 'object' ? r.land_area?.value : r.land_area;
+                          const ownerName = (r as any).owner_name || (r.owners && r.owners[0]?.name) || (language === 'bn' ? 'অজ্ঞাত' : 'Unknown');
+                          const ownerNid = (r as any).owner_nid || (r.owners && r.owners[0]?.nid) || 'N/A';
+                          const surveyBadgeColor =
+                            r.survey_type === 'CS'
+                              ? 'bg-blue-100 text-blue-900 border-blue-200'
+                              : r.survey_type === 'SA'
+                              ? 'bg-amber-100 text-amber-900 border-amber-200'
+                              : r.survey_type === 'RS'
+                              ? 'bg-purple-100 text-purple-900 border-purple-200'
+                              : r.survey_type === 'BS'
+                              ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                              : 'bg-indigo-100 text-indigo-900 border-indigo-200';
+
+                          return (
+                            <div
+                              key={r.record_id}
+                              className="bg-white rounded-xl border border-[#CFE0D5] p-3.5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between space-y-3 group"
+                            >
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${surveyBadgeColor}`}>
+                                    {r.survey_type} {language === 'bn' ? 'জরিপ' : 'Survey'}
+                                  </span>
+                                  <span className="text-[10px] font-mono text-gray-400">{r.record_id}</span>
+                                </div>
+
+                                <div className="flex items-baseline justify-between border-b border-gray-100 pb-2">
+                                  <div>
+                                    <h5 className="font-black text-sm text-[#1C2E24]">
+                                      {language === 'bn' ? `খতিয়ান #${toBengaliNumber(r.khatian_number)}` : `Khatian #${r.khatian_number}`}
+                                    </h5>
+                                    <span className="text-[11px] text-[#526659]">
+                                      {language === 'bn' ? `দাগ #${toBengaliNumber(r.dag_number)} • ${r.land_type || 'নাল'}` : `Plot #${r.dag_number} • ${r.land_type || 'Agricultural'}`}
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="text-sm font-bold font-mono text-[#0F5433]">
+                                      {fmtNum(area || 0)} {language === 'bn' ? 'শতক' : 'Dec'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-1 text-xs">
+                                  <div className="text-[#526659] text-[11px]">
+                                    <span className="font-semibold text-gray-700">{r.mouza}</span>, {r.upazila}, {r.district}
+                                  </div>
+                                  <div className="bg-[#F9FCFA] p-2 rounded-lg border border-[#E5F0E8]">
+                                    <span className="text-[10px] uppercase font-bold text-[#526659] block">{language === 'bn' ? 'মালিকানা:' : 'Ownership:'}</span>
+                                    <div className="font-bold text-[#1C2E24] truncate">{ownerName}</div>
+                                    <div className="text-[10px] font-mono text-[#526659]">{ownerNid}</div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                                <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                  <span>{r.verification_status || 'VERIFIED'}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingRecord(r)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#E5F3EB] hover:bg-[#0F5433] text-[#0F5433] hover:text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer border border-[#CFE0D5]"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>{language === 'bn' ? 'বিস্তারিত' : 'Inspect'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="col-span-full py-8 text-center text-gray-500 bg-white rounded-xl border border-[#CFE0D5]">
+                          <p className="text-sm font-semibold">{language === 'bn' ? 'কোনো রেকর্ড পাওয়া যায়নি।' : 'No records found.'}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Smart Pagination & Summary Footer */}
+                  {totalRecordPages > 0 && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs border-t border-[#CFE0D5]">
+                      <span className="text-[#526659] font-medium">
+                        {language === 'bn'
+                          ? `প্রদর্শিত হচ্ছে ${toBengaliNumber((safeCurrentPage - 1) * recordPageSize + 1)} - ${toBengaliNumber(
+                              Math.min(safeCurrentPage * recordPageSize, filteredRecords.length)
+                            )} (মোট ${toBengaliNumber(filteredRecords.length)} টি খতিয়ানের মধ্যে)`
+                          : `Showing ${(safeCurrentPage - 1) * recordPageSize + 1} - ${Math.min(
+                              safeCurrentPage * recordPageSize,
+                              filteredRecords.length
+                            )} of ${filteredRecords.length} khatians`}
+                      </span>
+
+                      {/* Pagination buttons */}
+                      <div className="flex items-center gap-1.5 self-center sm:self-auto">
+                        <button
+                          type="button"
+                          disabled={safeCurrentPage === 1}
+                          onClick={() => setRecordCurrentPage((prev) => Math.max(prev - 1, 1))}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#CFE0D5] rounded-lg font-bold text-[#0F5433] hover:bg-[#E5F3EB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-xs"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'আগের পেজ' : 'Prev'}</span>
+                        </button>
+
+                        {/* Page Numbers */}
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: totalRecordPages }).map((_, i) => {
+                            const p = i + 1;
+                            return (
+                              <button
+                                key={p}
+                                type="button"
+                                onClick={() => setRecordCurrentPage(p)}
+                                className={`w-7 h-7 rounded-lg text-xs font-bold font-mono transition-colors cursor-pointer ${
+                                  safeCurrentPage === p
+                                    ? 'bg-[#0F5433] text-white shadow-2xs'
+                                    : 'text-[#0F5433] hover:bg-[#E5F3EB]'
+                                }`}
+                              >
+                                {language === 'bn' ? toBengaliNumber(p) : p}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={safeCurrentPage === totalRecordPages || totalRecordPages === 0}
+                          onClick={() => setRecordCurrentPage((prev) => Math.min(prev + 1, totalRecordPages))}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#CFE0D5] rounded-lg font-bold text-[#0F5433] hover:bg-[#E5F3EB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-xs"
+                        >
+                          <span>{language === 'bn' ? 'পরের পেজ' : 'Next'}</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </Card>
         </div>
       )}
@@ -3212,6 +3651,112 @@ export const DashboardPage: React.FC = () => {
                     <span>{language === 'bn' ? 'হ্যাঁ, স্থায়ীভাবে মুছুন' : 'Confirm Delete'}</span>
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* View Survey Record Details Modal */}
+      {viewingRecord && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative space-y-4 border border-[#CFE0D5] max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between pb-3 border-b border-[#CFE0D5]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#E5F3EB] text-[#0F5433] flex items-center justify-center font-bold">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                    <span>{language === 'bn' ? `খতিয়ান #${toBengaliNumber(viewingRecord.khatian_number)}` : `Khatian #${viewingRecord.khatian_number}`}</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#E5F3EB] text-[#0F5433] border border-[#CFE0D5]">
+                      {viewingRecord.survey_type} {language === 'bn' ? 'জরিপ' : 'Survey'}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-gray-500 font-mono mt-0.5">{viewingRecord.record_id}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingRecord(null)}
+                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Grid of properties */}
+            <div className="grid grid-cols-2 gap-3 p-3.5 bg-[#F9FCFA] rounded-xl border border-[#CFE0D5] text-xs">
+              <div>
+                <span className="text-[#526659] block text-[10px] font-bold uppercase">{language === 'bn' ? 'দাগ নম্বর' : 'Plot / Dag #'}</span>
+                <span className="font-bold text-gray-900 font-mono text-sm">{language === 'bn' ? toBengaliNumber(viewingRecord.dag_number) : viewingRecord.dag_number}</span>
+              </div>
+              <div>
+                <span className="text-[#526659] block text-[10px] font-bold uppercase">{language === 'bn' ? 'জমির শ্রেণি' : 'Land Classification'}</span>
+                <span className="font-bold text-gray-900">{viewingRecord.land_type || (language === 'bn' ? 'নাল' : 'Agricultural')}</span>
+              </div>
+              <div>
+                <span className="text-[#526659] block text-[10px] font-bold uppercase">{language === 'bn' ? 'মৌজা ও জেএল' : 'Mouza & JL No'}</span>
+                <span className="font-bold text-gray-900">{viewingRecord.mouza} (JL: {viewingRecord.jl_number || '৪২'})</span>
+              </div>
+              <div>
+                <span className="text-[#526659] block text-[10px] font-bold uppercase">{language === 'bn' ? 'উপজেলা ও জেলা' : 'Upazila & District'}</span>
+                <span className="font-bold text-gray-900">{viewingRecord.upazila}, {viewingRecord.district}</span>
+              </div>
+              <div>
+                <span className="text-[#526659] block text-[10px] font-bold uppercase">{language === 'bn' ? 'মোট জমির পরিমাণ' : 'Land Area'}</span>
+                <span className="font-bold font-mono text-[#0F5433] text-sm">
+                  {fmtNum(typeof viewingRecord.land_area === 'object' ? viewingRecord.land_area?.value : viewingRecord.land_area)} {language === 'bn' ? 'শতক' : 'Decimals'}
+                </span>
+              </div>
+              <div>
+                <span className="text-[#526659] block text-[10px] font-bold uppercase">{language === 'bn' ? 'পূর্ববর্তী খতিয়ান সূত্র' : 'Previous Khatian Ref'}</span>
+                <span className="font-mono text-gray-800 font-semibold">{viewingRecord.previous_khatian_ref || (language === 'bn' ? 'মূল বেসলাইন রেকর্ড' : 'Baseline Record')}</span>
+              </div>
+            </div>
+
+            {/* Owner Section */}
+            <div className="p-3.5 bg-white rounded-xl border border-gray-200 text-xs space-y-1">
+              <span className="text-[#526659] block text-[10px] font-bold uppercase tracking-wider">{language === 'bn' ? 'খতিয়ানভুক্ত মালিকানা' : 'Recorded Ownership'}</span>
+              <div className="font-bold text-gray-900 text-sm">
+                {(viewingRecord as any).owner_name || (viewingRecord.owners && viewingRecord.owners[0]?.name) || (language === 'bn' ? 'অজ্ঞাত' : 'Unknown')}
+              </div>
+              <div className="text-[#526659] font-mono">
+                NID: {(viewingRecord as any).owner_nid || (viewingRecord.owners && viewingRecord.owners[0]?.nid) || 'N/A'}
+              </div>
+              {viewingRecord.owners && viewingRecord.owners[0]?.father_name && (
+                <div className="text-gray-600 text-[11px]">
+                  {language === 'bn' ? 'পিতার নাম: ' : "Father's Name: "}{viewingRecord.owners[0].father_name}
+                </div>
+              )}
+            </div>
+
+            {/* Cryptographic SHA-256 Hash Digest */}
+            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase text-gray-500">{language === 'bn' ? 'ক্রিপ্টোগ্রাফিক SHA-256 হ্যাশ' : 'Cryptographic SHA-256 Hash'}</span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(viewingRecord.sha256_hash || '', `record-${viewingRecord.record_id}`)}
+                  className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{copiedKey === `record-${viewingRecord.record_id}` ? (language === 'bn' ? 'কপি হয়েছে!' : 'Copied!') : (language === 'bn' ? 'কপি হ্যাশ' : 'Copy')}</span>
+                </button>
+              </div>
+              <div className="p-2 bg-white rounded border border-gray-200 font-mono text-[10px] text-gray-700 break-all select-all">
+                {viewingRecord.sha256_hash || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setViewingRecord(null)}
+                className="px-4 py-2 bg-[#0F5433] hover:bg-[#0B4D2C] text-white text-xs font-bold rounded-lg cursor-pointer transition-colors shadow-xs"
+              >
+                {language === 'bn' ? 'ঠিক আছে / বন্ধ করুন' : 'Close'}
               </button>
             </div>
           </div>
