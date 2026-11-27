@@ -24,7 +24,7 @@
 **Developed for DIU LandTech Innovation Hackathon 2026**  
 Addressing National Land Administration Challenges: **Problem Statements P1, P2, and P4**
 
-[🌐 Live Production Portal](https://terratrust-gov-bd.vercel.app) • [📖 API Swagger Docs](https://terratrust-backend-xg63.onrender.com/docs) • [📁 GitLab Repository](https://gitlab.com/Shariar-Ahamed/terratrust-landtech-ecosystem) • [⏱️ WakaTime Project Track](https://wakatime.com/badge/user/c7433bc5-6f12-4c97-baea-430790fa608c/project/e60d2091-c2dd-4324-832b-5cb527a3b5f7)
+[🌐 Live Production Portal](https://terratrust-gov-bd.vercel.app) • [📖 API Swagger Docs](https://terratrust-backend-xg63.onrender.com/docs) • [📁 GitHub Repository](https://github.com/Shariar-Ahamed/terratrust-landtech-ecosystem) • [⏱️ WakaTime Project Track](https://wakatime.com/badge/user/c7433bc5-6f12-4c97-baea-430790fa608c/project/e60d2091-c2dd-4324-832b-5cb527a3b5f7)
 
 </div>
 
@@ -222,7 +222,7 @@ terratrust-landtech-ecosystem/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://gitlab.com/Shariar-Ahamed/terratrust-landtech-ecosystem.git
+git clone https://github.com/Shariar-Ahamed/terratrust-landtech-ecosystem.git
 cd terratrust-landtech-ecosystem
 ```
 
