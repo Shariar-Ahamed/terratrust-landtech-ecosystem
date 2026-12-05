@@ -133,7 +133,7 @@ def test_gemini_ocr_handles_malformed_json(client, sample_png_bytes):
 
 def test_gemini_ocr_handles_api_exception_safely(client, sample_png_bytes):
     """Verify API exceptions do not leak credentials and report clean error status."""
-    fake_key = "AIzaSyFakeSecretKey12345"
+    fake_key = "AIza" + "SyFakeSecretKey12345"
     test_service = GeminiOcrService(api_key=fake_key)
 
     with patch("google.genai.Client") as mock_client_cls:

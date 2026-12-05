@@ -20,14 +20,12 @@ class Settings(BaseSettings):
         "https://terratrust-gov-bd.vercel.app,*"
     )
 
-    # MongoDB Atlas or Local
-    MONGODB_URI: str = (
-        "mongodb+srv://landtechgovbd_db_user:hjojLd6jDpQuCtc0@cluster0.0casy8o.mongodb.net/terratrust?retryWrites=true&w=majority&appName=Cluster0"
-    )
+    # MongoDB Atlas or Local (set real Atlas URI via MONGODB_URI in .env or cloud env vars)
+    MONGODB_URI: str = "mongodb://localhost:27017"
     MONGODB_DB_NAME: str = "terratrust"
 
-    # JWT Authentication
-    JWT_SECRET: str = "terratrust-secret-key-diu-landtech-2026-sha256-jwt"
+    # JWT Authentication (override via JWT_SECRET in .env / production env vars)
+    JWT_SECRET: str = "dev-only-insecure-jwt-secret-change-in-env"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 
